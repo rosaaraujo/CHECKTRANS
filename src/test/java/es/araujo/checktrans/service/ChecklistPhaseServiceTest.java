@@ -226,6 +226,54 @@ class ChecklistPhaseServiceTest {
     }
 
     @Test
+    void shouldAutoAssignPhaseOrderWhenNull() {
+        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setId(1L);
+
+        ChecklistPhase existingPhase = new ChecklistPhase();
+        existingPhase.setPhaseOrder(3);
+
+        ChecklistPhaseCreateDTO createDTO = new ChecklistPhaseCreateDTO();
+        createDTO.setCode("FASE-002");
+        createDTO.setPhaseOrder(null);
+        createDTO.setName("Nueva Fase");
+
+        when(versionRepository.findById(1L)).thenReturn(Optional.of(version));
+        when(phaseRepository.existsByVersionIdAndCode(1L, "FASE-002")).thenReturn(false);
+        when(phaseRepository.findTopByVersionIdOrderByPhaseOrderDesc(1L))
+                .thenReturn(Optional.of(existingPhase));
+
+        ChecklistPhaseDTO result = phaseService.create(1L, createDTO);
+
+        assertNotNull(result);
+        assertEquals(4, result.getPhaseOrder());
+        assertEquals("Nueva Fase", result.getName());
+        verify(versionRepository).save(any(ChecklistTemplateVersion.class));
+    }
+
+    @Test
+    void shouldAutoAssignPhaseOrderOneWhenNoPhases() {
+        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setId(1L);
+
+        ChecklistPhaseCreateDTO createDTO = new ChecklistPhaseCreateDTO();
+        createDTO.setCode("FASE-001");
+        createDTO.setPhaseOrder(null);
+        createDTO.setName("Primera Fase");
+
+        when(versionRepository.findById(1L)).thenReturn(Optional.of(version));
+        when(phaseRepository.existsByVersionIdAndCode(1L, "FASE-001")).thenReturn(false);
+        when(phaseRepository.findTopByVersionIdOrderByPhaseOrderDesc(1L))
+                .thenReturn(Optional.empty());
+
+        ChecklistPhaseDTO result = phaseService.create(1L, createDTO);
+
+        assertNotNull(result);
+        assertEquals(1, result.getPhaseOrder());
+        verify(versionRepository).save(any(ChecklistTemplateVersion.class));
+    }
+
+    @Test
     void shouldMovePhaseUp() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
         version.setId(1L);

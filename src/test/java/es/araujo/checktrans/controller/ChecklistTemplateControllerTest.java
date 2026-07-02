@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -102,6 +103,31 @@ class ChecklistTemplateControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("template/form"))
                 .andExpect(model().attributeExists("template"))
+                .andExpect(model().attributeExists("templateId"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
+        when(templateService.create(any(ChecklistTemplateCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Template", "TMP-001"));
+
+        mockMvc.perform(post("/templates")
+                        .param("code", "TMP-001")
+                        .param("name", "Inspeccion"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("template/form"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnUpdate() throws Exception {
+        when(templateService.update(any(Long.class), any(ChecklistTemplateCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Template", "TMP-002"));
+
+        mockMvc.perform(post("/templates/1/edit")
+                        .param("code", "TMP-002")
+                        .param("name", "Inspeccion Detallada"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("template/form"))
                 .andExpect(model().attributeExists("templateId"));
     }
 

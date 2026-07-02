@@ -53,7 +53,7 @@ public class ChecklistTemplateService {
         log.debug("Creating template with code: {}", createDTO.getCode());
 
         if (templateRepository.existsByCode(createDTO.getCode())) {
-            throw new DuplicateCodeException(createDTO.getCode());
+            throw new DuplicateCodeException("Template", createDTO.getCode());
         }
 
         ChecklistTemplate template = new ChecklistTemplate();
@@ -86,7 +86,7 @@ public class ChecklistTemplateService {
 
         if (!template.getCode().equals(updateDTO.getCode())
                 && templateRepository.existsByCode(updateDTO.getCode())) {
-            throw new DuplicateCodeException(updateDTO.getCode());
+            throw new DuplicateCodeException("Template", updateDTO.getCode());
         }
 
         template.setCode(updateDTO.getCode());

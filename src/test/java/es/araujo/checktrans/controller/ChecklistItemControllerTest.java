@@ -5,8 +5,10 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistItemService;
 import es.araujo.checktrans.service.ChecklistPhaseService;
 import java.util.List;
@@ -119,6 +121,51 @@ class ChecklistItemControllerTest {
                 .andExpect(view().name("item/form"))
                 .andExpect(model().attributeExists("phase"))
                 .andExpect(model().attributeExists("item"))
+                .andExpect(model().attributeExists("itemId"))
+                .andExpect(model().attributeExists("itemTypes"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
+        ChecklistPhaseDTO phaseDto = new ChecklistPhaseDTO();
+        phaseDto.setId(1L);
+        phaseDto.setVersionId(1L);
+
+        when(phaseService.findById(1L, 1L)).thenReturn(phaseDto);
+        when(itemService.create(any(Long.class), any(ChecklistTemplateItemCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Item", "ITEM-001"));
+
+        mockMvc.perform(post("/templates/1/versions/1/phases/1/items")
+                        .param("code", "ITEM-001")
+                        .param("itemOrder", "1")
+                        .param("description", "Verificar")
+                        .param("itemType", "YES_NO_NA")
+                        .param("required", "true"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("item/form"))
+                .andExpect(model().attributeExists("phase"))
+                .andExpect(model().attributeExists("itemTypes"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnUpdate() throws Exception {
+        ChecklistPhaseDTO phaseDto = new ChecklistPhaseDTO();
+        phaseDto.setId(1L);
+        phaseDto.setVersionId(1L);
+
+        when(phaseService.findById(1L, 1L)).thenReturn(phaseDto);
+        when(itemService.update(any(Long.class), any(Long.class), any(ChecklistTemplateItemCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Item", "ITEM-002"));
+
+        mockMvc.perform(post("/templates/1/versions/1/phases/1/items/10/edit")
+                        .param("code", "ITEM-002")
+                        .param("itemOrder", "2")
+                        .param("description", "Actualizado")
+                        .param("itemType", "YES_NO_NA")
+                        .param("required", "false"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("item/form"))
+                .andExpect(model().attributeExists("phase"))
                 .andExpect(model().attributeExists("itemId"))
                 .andExpect(model().attributeExists("itemTypes"));
     }

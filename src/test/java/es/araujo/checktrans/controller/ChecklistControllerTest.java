@@ -6,8 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
+import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.time.LocalDateTime;
@@ -81,6 +83,48 @@ class ChecklistControllerTest {
         mockMvc.perform(post("/checklists/1/delete"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/checklists"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
+        Page<ChecklistTemplateDTO> emptyTemplates = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
+        when(templateService.findAll(any(Pageable.class))).thenReturn(emptyTemplates);
+        when(checklistService.create(any(ChecklistCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Checklist", "CT-001"));
+
+        mockMvc.perform(post("/checklists")
+                        .param("code", "CT-001")
+                        .param("inspectorName", "Inspector 1")
+                        .param("checkDate", "2024-01-15T10:00"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("checklist/form"))
+                .andExpect(model().attributeExists("statuses"))
+                .andExpect(model().attributeExists("templates"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnCreateWithTemplate() throws Exception {
+        ChecklistTemplateDTO template = new ChecklistTemplateDTO();
+        template.setId(1L);
+        template.setCode("TPL-001");
+        template.setName("Template 1");
+        Page<ChecklistTemplateDTO> templatePage = new PageImpl<>(List.of(template), PageRequest.of(0, 10), 1);
+        when(templateService.findAll(any(Pageable.class))).thenReturn(templatePage);
+        when(templateService.findById(1L)).thenReturn(template);
+        when(checklistService.create(any(ChecklistCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Checklist", "CT-001"));
+
+        mockMvc.perform(post("/checklists")
+                        .param("code", "CT-001")
+                        .param("inspectorName", "Inspector 1")
+                        .param("checkDate", "2024-01-15T10:00")
+                        .param("templateId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("checklist/form"))
+                .andExpect(model().attributeExists("statuses"))
+                .andExpect(model().attributeExists("templates"))
+                .andExpect(model().attributeExists("selectedTemplate"))
+                .andExpect(model().attribute("selectedTemplate", template));
     }
 
     @Test

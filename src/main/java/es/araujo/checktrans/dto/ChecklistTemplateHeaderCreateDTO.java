@@ -14,7 +14,6 @@ public class ChecklistTemplateHeaderCreateDTO {
     @Size(max = 200, message = "{header.label.max}")
     private String label;
 
-    @NotNull(message = "{header.order.required}")
     private Integer headerOrder;
 
     @NotBlank(message = "{header.type.required}")

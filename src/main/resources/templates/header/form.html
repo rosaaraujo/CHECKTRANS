@@ -31,21 +31,17 @@
                         <form th:action="${headerId != null} ? @{/templates/{id}/headers/{hId}/edit(id=${template.id}, hId=${headerId})} : @{/templates/{id}/headers(id=${template.id})}"
                               th:object="${header}" method="post">
                             <div class="row">
-                                <div class="col-md-4 mb-3">
+                                <div th:if="${headerId != null}" class="col-md-4 mb-3">
                                     <label for="headerOrder" class="form-label">Orden <span class="text-danger">*</span></label>
-                                    <input type="number" id="headerOrder" name="headerOrder"
-                                           class="form-control" min="1"
-                                           th:value="${header.headerOrder}"
-                                           th:errorclass="is-invalid" required>
+                                    <input type="number" id="headerOrder" th:field="*{headerOrder}"
+                                           class="form-control" min="1">
                                     <div class="invalid-feedback" th:if="${#fields.hasErrors('headerOrder')}"
                                          th:errors="*{headerOrder}">Error</div>
                                 </div>
                                 <div class="col-md-8 mb-3">
                                     <label for="code" class="form-label">C&oacute;digo <span class="text-danger">*</span></label>
-                                    <input type="text" id="code" name="code"
-                                           class="form-control" maxlength="20"
-                                           th:value="${header.code}"
-                                           th:errorclass="is-invalid" required>
+                                    <input type="text" id="code" th:field="*{code}"
+                                           class="form-control" maxlength="20">
                                     <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}"
                                          th:errors="*{code}">Error</div>
                                 </div>
@@ -53,24 +49,20 @@
 
                             <div class="mb-3">
                                 <label for="label" class="form-label">Etiqueta <span class="text-danger">*</span></label>
-                                <input type="text" id="label" name="label"
-                                       class="form-control" maxlength="200"
-                                       th:value="${header.label}"
-                                       th:errorclass="is-invalid" required>
+                                <input type="text" id="label" th:field="*{label}"
+                                       class="form-control" maxlength="200">
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('label')}"
                                      th:errors="*{label}">Error</div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="headerType" class="form-label">Tipo <span class="text-danger">*</span></label>
-                                <select id="headerType" name="headerType"
-                                        class="form-select"
-                                        th:errorclass="is-invalid" required>
+                                <select id="headerType" th:field="*{headerType}"
+                                        class="form-select">
                                     <option value="">Seleccione un tipo</option>
                                     <option th:each="type : ${headerTypes}"
                                             th:value="${type}"
-                                            th:text="${type}"
-                                            th:selected="${header.headerType == type}"></option>
+                                            th:text="${type}"></option>
                                 </select>
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('headerType')}"
                                      th:errors="*{headerType}">Error</div>
@@ -78,10 +70,9 @@
 
                             <div class="mb-3" id="optionsGroup" style="display:none;">
                                 <label for="options" class="form-label">Opciones</label>
-                                <textarea id="options" name="options"
+                                <textarea id="options" th:field="*{options}"
                                           class="form-control" rows="3" maxlength="4000"
-                                          placeholder="Una opci&oacute;n por l&iacute;nea"
-                                          th:errorclass="is-invalid" th:text="${header.options}"></textarea>
+                                          placeholder="Una opci&oacute;n por l&iacute;nea"></textarea>
                                 <div class="form-text">Ingrese una opci&oacute;n por l&iacute;nea (solo para tipo Selecci&oacute;n)</div>
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('options')}"
                                      th:errors="*{options}">Error</div>
@@ -89,10 +80,8 @@
 
                             <div class="mb-3">
                                 <div class="form-check form-switch">
-                                    <input type="checkbox" id="required" name="required"
-                                           class="form-check-input" value="true"
-                                           th:checked="${header.required}"
-                                           th:errorclass="is-invalid">
+                                    <input type="checkbox" id="required" th:field="*{required}"
+                                           class="form-check-input" value="true">
                                     <label class="form-check-label" for="required">Campo obligatorio</label>
                                 </div>
                             </div>
@@ -108,6 +97,9 @@
                         </form>
                     </div>
                 </div>
+            </div>
+            <div class="col-md-4">
+                <div th:replace="~{fragments/template-actions :: template-actions(templateId=${template.id}, versionId=null, phaseId=null, activePage='headers')}"></div>
             </div>
         </div>
     </div>

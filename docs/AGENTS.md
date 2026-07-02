@@ -211,9 +211,10 @@ docker compose up --build
 | 6    | Completada  | Versionado de plantillas                        |
 | 7    | Completada  | Gestión de fases                                |
 | 8    | En progreso | Ejecución de Checklists + Dashboard + Documentos (Fase 8-B: cabeceras, creación desde plantilla, items extra en fase 0) |
-| 9    | Pendiente   | API REST                                        |
-| 10   | Pendiente   | Notificaciones y alertas                        |
-| 11   | Pendiente   | Despliegue en Railway                           |
+| 9    | Completada  | Ejecución de Checklists (workflow: start, save, complete, vistas) |
+| 10   | Pendiente   | API REST                                        |
+| 11   | Pendiente   | Notificaciones y alertas                        |
+| 12   | Pendiente   | Despliegue en Railway                           |
 
 ## Funcionalidades Principales (Completadas)
 
@@ -277,9 +278,9 @@ docker compose up --build
 
 ## Fase Actual
 
-**Fase 7**: Gestión de fases (completada)
 **Fase 8 (8-B)**: Cabeceras de plantilla, creación de checklist desde plantilla con items extra en fase 0 (en progreso)
-**Siguiente**: Fase 8 — Ejecución de listas de chequeo + Dashboard y reportes
+**Fase 9**: Ejecución de Checklists (workflow: start, save, complete, vistas) (completada)
+**Siguiente**: Fase 10 — API REST
 
 ## Archivos Creados en Fase 4
 
@@ -404,6 +405,38 @@ docker compose up --build
 | `src/main/resources/templates/template/detail.html` | Botones "Gestionar Cabeceras", "Gestionar Fases" directo, "Crear Lista desde Plantilla" |
 | `src/main/resources/templates/template/list.html` | Botón "Crear Lista" por fila |
 | `src/main/resources/templates/fragments/navbar.html` | Añadido enlace "Plantillas" |
+
+## Archivos Creados en Fase 9
+
+| Archivo | Propósito |
+|---------|-----------|
+| `src/main/java/.../domain/enums/ExecutionStatus.java` | Enum con estados IN_PROGRESS, COMPLETED para ejecuciones |
+| `src/main/java/.../domain/ChecklistExecution.java` | Entidad raíz de ejecución con checklist, startDateTime, endDateTime, observations, status y OneToMany a fases |
+| `src/main/java/.../domain/ChecklistExecutionPhase.java` | Fase de ejecución con code, name, phaseOrder, observations y OneToMany a items |
+| `src/main/java/.../domain/ChecklistExecutionItem.java` | Ítem de ejecución con code, description, itemOrder, value (SI/NO/NA) y observations |
+| `src/main/java/.../dto/ChecklistExecutionDTO.java` | DTO de ejecución con checklistCode, checklistInspectorName, fases con items |
+| `src/main/java/.../dto/ChecklistExecutionPhaseDTO.java` | DTO de fase de ejecución con code, name, phaseOrder, observations, items |
+| `src/main/java/.../dto/ChecklistExecutionItemDTO.java` | DTO de ítem de ejecución con code, description, value, observations |
+| `src/main/java/.../dto/ExecutionSaveDTO.java` | DTO de formulario con observations generales y lista de ItemForm (itemId, value, observations, phaseId, phaseObservations) |
+| `src/main/java/.../repository/ChecklistExecutionRepository.java` | Repositorio con findAllByOrderByCreatedAtDesc, findTopByChecklistIdOrderByCreatedAtDesc |
+| `src/main/java/.../repository/ChecklistExecutionPhaseRepository.java` | Repositorio con findByExecutionIdOrderByPhaseOrderAsc |
+| `src/main/java/.../repository/ChecklistExecutionItemRepository.java` | Repositorio con findByExecutionPhaseIdOrderByItemOrderAsc |
+| `src/main/java/.../service/ChecklistExecutionService.java` | Servicio con startExecution (crea desde checklist copiando fases/items), findById, findAll, saveItems, complete |
+| `src/main/java/.../controller/ChecklistExecutionController.java` | MVC controller con endpoints GET /executions (list), GET /executions/{id} (execute/detail según status), GET /executions/start/{checklistId}, POST /executions/{id}/save, POST /executions/{id}/complete |
+| `src/main/resources/templates/execution/list.html` | Vista de listado con tabla responsive, paginación, badges de estado |
+| `src/main/resources/templates/execution/execute.html` | Vista de ejecución con botones SI/NO/NA, observaciones por item/fase/general, resumen en vivo, guardar/completar |
+| `src/main/resources/templates/execution/detail.html` | Vista de detalle read-only con resultados coloreados, resumen, enlace a checklist |
+| `src/test/java/.../service/ChecklistExecutionServiceTest.java` | 7 tests unitarios: start, checklist not found, findById, not found, pagination, complete, saveItems |
+| `src/test/java/.../controller/ChecklistExecutionControllerTest.java` | 6 tests MVC: list, execute page, detail page, start redirect, save redirect, complete redirect |
+
+## Modificaciones en Fase 9
+
+| Archivo | Cambio |
+|---------|--------|
+| `src/main/resources/templates/fragments/navbar.html` | Añadido enlace "Ejecuciones" en la barra de navegación |
+| `src/main/resources/templates/checklist/detail.html` | Añadido botón "Ejecutar Lista" en la columna de acciones |
+| `src/main/resources/ValidationMessages.properties` | Añadido mensaje execution.observations.max |
+| `docs/AGENTS.md` | Actualizada tabla de fases, estado actual, archivos creados y modificaciones |
 
 ## Notas Técnicas
 

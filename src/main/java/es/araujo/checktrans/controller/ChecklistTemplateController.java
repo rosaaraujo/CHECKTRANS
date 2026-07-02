@@ -3,6 +3,7 @@ package es.araujo.checktrans.controller;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -74,9 +75,14 @@ public class ChecklistTemplateController {
             return VIEW_FORM;
         }
 
-        ChecklistTemplateDTO created = templateService.create(createDTO);
-        redirectAttributes.addFlashAttribute("success", "Plantilla creada correctamente");
-        return REDIRECT_TEMPLATES + "/" + created.getId();
+        try {
+            ChecklistTemplateDTO created = templateService.create(createDTO);
+            redirectAttributes.addFlashAttribute("success", "Plantilla creada correctamente");
+            return REDIRECT_TEMPLATES + "/" + created.getId();
+        } catch (DuplicateCodeException e) {
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @GetMapping("/{id}")
@@ -109,9 +115,15 @@ public class ChecklistTemplateController {
             return VIEW_FORM;
         }
 
-        templateService.update(id, updateDTO);
-        redirectAttributes.addFlashAttribute("success", "Plantilla actualizada correctamente");
-        return REDIRECT_TEMPLATES + "/" + id;
+        try {
+            templateService.update(id, updateDTO);
+            redirectAttributes.addFlashAttribute("success", "Plantilla actualizada correctamente");
+            return REDIRECT_TEMPLATES + "/" + id;
+        } catch (DuplicateCodeException e) {
+            model.addAttribute("templateId", id);
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @PostMapping("/{id}/deactivate")

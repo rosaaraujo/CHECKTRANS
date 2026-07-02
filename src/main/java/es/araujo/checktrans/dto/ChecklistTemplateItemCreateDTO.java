@@ -10,7 +10,6 @@ public class ChecklistTemplateItemCreateDTO {
     @Size(max = 20, message = "{item.code.max}")
     private String code;
 
-    @NotNull(message = "{item.order.required}")
     private Integer itemOrder;
 
     @NotBlank(message = "{item.description.required}")

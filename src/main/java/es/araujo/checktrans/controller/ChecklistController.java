@@ -6,6 +6,8 @@ import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
@@ -98,12 +100,24 @@ public class ChecklistController {
                          RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
             model.addAttribute("statuses", ChecklistStatus.values());
+            List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
+            model.addAttribute("templates", templates);
+            addSelectedTemplate(model, createDTO.getTemplateId());
             return VIEW_FORM;
         }
 
-        ChecklistDTO created = checklistService.create(createDTO);
-        redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
-        return REDIRECT_CHECKLISTS + "/" + created.getId();
+        try {
+            ChecklistDTO created = checklistService.create(createDTO);
+            redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
+            return REDIRECT_CHECKLISTS + "/" + created.getId();
+        } catch (DuplicateCodeException e) {
+            model.addAttribute("statuses", ChecklistStatus.values());
+            List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
+            model.addAttribute("templates", templates);
+            addSelectedTemplate(model, createDTO.getTemplateId());
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @GetMapping("/{id}")
@@ -147,5 +161,15 @@ public class ChecklistController {
         checklistService.delete(id);
         redirectAttributes.addFlashAttribute("success", "Lista de chequeo eliminada correctamente");
         return REDIRECT_CHECKLISTS;
+    }
+
+    private void addSelectedTemplate(Model model, Long templateId) {
+        if (templateId != null) {
+            try {
+                model.addAttribute("selectedTemplate", templateService.findById(templateId));
+            } catch (ResourceNotFoundException e) {
+                // plantilla eliminada entre medias, ignorar
+            }
+        }
     }
 }

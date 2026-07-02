@@ -66,7 +66,7 @@ public class ChecklistService {
         log.debug("Creating checklist with code: {}", createDTO.getCode());
 
         if (checklistRepository.existsByCode(createDTO.getCode())) {
-            throw new DuplicateCodeException(createDTO.getCode());
+            throw new DuplicateCodeException("Checklist", createDTO.getCode());
         }
 
         Checklist checklist = new Checklist();

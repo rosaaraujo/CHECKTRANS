@@ -54,7 +54,14 @@ public class ChecklistPhaseService {
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistTemplateVersion", versionId));
 
         if (phaseRepository.existsByVersionIdAndCode(versionId, createDTO.getCode())) {
-            throw new DuplicateCodeException(createDTO.getCode());
+            throw new DuplicateCodeException("Phase", createDTO.getCode());
+        }
+
+        if (createDTO.getPhaseOrder() == null) {
+            Integer maxOrder = phaseRepository.findTopByVersionIdOrderByPhaseOrderDesc(versionId)
+                    .map(ChecklistPhase::getPhaseOrder)
+                    .orElse(0);
+            createDTO.setPhaseOrder(maxOrder + 1);
         }
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -79,7 +86,7 @@ public class ChecklistPhaseService {
 
         if (!phase.getCode().equals(updateDTO.getCode())
                 && phaseRepository.existsByVersionIdAndCode(versionId, updateDTO.getCode())) {
-            throw new DuplicateCodeException(updateDTO.getCode());
+            throw new DuplicateCodeException("Phase", updateDTO.getCode());
         }
 
         phase.setCode(updateDTO.getCode());

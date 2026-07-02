@@ -4,6 +4,7 @@ import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistPhaseService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
@@ -68,9 +69,16 @@ public class ChecklistPhaseController {
             return VIEW_FORM;
         }
 
-        phaseService.create(versionId, createDTO);
-        redirectAttributes.addFlashAttribute("success", "Fase creada correctamente");
-        return redirectToPhases(templateId, versionId);
+        try {
+            phaseService.create(versionId, createDTO);
+            redirectAttributes.addFlashAttribute("success", "Fase creada correctamente");
+            return redirectToPhases(templateId, versionId);
+        } catch (DuplicateCodeException e) {
+            ChecklistTemplateVersionDTO version = templateService.findVersionById(templateId, versionId);
+            model.addAttribute("version", version);
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @GetMapping("/{phaseId}/edit")
@@ -106,9 +114,17 @@ public class ChecklistPhaseController {
             return VIEW_FORM;
         }
 
-        phaseService.update(versionId, phaseId, updateDTO);
-        redirectAttributes.addFlashAttribute("success", "Fase actualizada correctamente");
-        return redirectToPhases(templateId, versionId);
+        try {
+            phaseService.update(versionId, phaseId, updateDTO);
+            redirectAttributes.addFlashAttribute("success", "Fase actualizada correctamente");
+            return redirectToPhases(templateId, versionId);
+        } catch (DuplicateCodeException e) {
+            ChecklistTemplateVersionDTO version = templateService.findVersionById(templateId, versionId);
+            model.addAttribute("version", version);
+            model.addAttribute("phaseId", phaseId);
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @PostMapping("/{phaseId}/delete")

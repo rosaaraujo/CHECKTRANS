@@ -4,6 +4,7 @@ import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateHeaderDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistTemplateHeaderService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
@@ -66,9 +67,17 @@ public class ChecklistTemplateHeaderController {
             return VIEW_FORM;
         }
 
-        headerService.create(templateId, createDTO);
-        redirectAttributes.addFlashAttribute("success", "Cabecera creada correctamente");
-        return "redirect:/templates/" + templateId + "/headers";
+        try {
+            headerService.create(templateId, createDTO);
+            redirectAttributes.addFlashAttribute("success", "Cabecera creada correctamente");
+            return "redirect:/templates/" + templateId + "/headers";
+        } catch (DuplicateCodeException e) {
+            ChecklistTemplateDTO template = templateService.findById(templateId);
+            model.addAttribute("template", template);
+            model.addAttribute("headerTypes", getAvailableHeaderTypes());
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @GetMapping("/{headerId}/edit")
@@ -107,9 +116,18 @@ public class ChecklistTemplateHeaderController {
             return VIEW_FORM;
         }
 
-        headerService.update(templateId, headerId, updateDTO);
-        redirectAttributes.addFlashAttribute("success", "Cabecera actualizada correctamente");
-        return "redirect:/templates/" + templateId + "/headers";
+        try {
+            headerService.update(templateId, headerId, updateDTO);
+            redirectAttributes.addFlashAttribute("success", "Cabecera actualizada correctamente");
+            return "redirect:/templates/" + templateId + "/headers";
+        } catch (DuplicateCodeException e) {
+            ChecklistTemplateDTO template = templateService.findById(templateId);
+            model.addAttribute("template", template);
+            model.addAttribute("headerId", headerId);
+            model.addAttribute("headerTypes", getAvailableHeaderTypes());
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @PostMapping("/{headerId}/delete")

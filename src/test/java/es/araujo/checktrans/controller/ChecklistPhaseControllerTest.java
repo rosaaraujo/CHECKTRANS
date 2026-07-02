@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistPhaseService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.util.List;
@@ -115,6 +116,45 @@ class ChecklistPhaseControllerTest {
                 .andExpect(view().name("phase/form"))
                 .andExpect(model().attributeExists("version"))
                 .andExpect(model().attributeExists("phase"))
+                .andExpect(model().attributeExists("phaseId"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
+        ChecklistTemplateVersionDTO versionDto = new ChecklistTemplateVersionDTO();
+        versionDto.setId(1L);
+        versionDto.setTemplateId(1L);
+
+        when(templateService.findVersionById(1L, 1L)).thenReturn(versionDto);
+        when(phaseService.create(any(Long.class), any(ChecklistPhaseCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Phase", "FASE-001"));
+
+        mockMvc.perform(post("/templates/1/versions/1/phases")
+                        .param("code", "FASE-001")
+                        .param("phaseOrder", "1")
+                        .param("name", "Documentacion"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("phase/form"))
+                .andExpect(model().attributeExists("version"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnUpdate() throws Exception {
+        ChecklistTemplateVersionDTO versionDto = new ChecklistTemplateVersionDTO();
+        versionDto.setId(1L);
+        versionDto.setTemplateId(1L);
+
+        when(templateService.findVersionById(1L, 1L)).thenReturn(versionDto);
+        when(phaseService.update(any(Long.class), any(Long.class), any(ChecklistPhaseCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Phase", "FASE-002"));
+
+        mockMvc.perform(post("/templates/1/versions/1/phases/10/edit")
+                        .param("code", "FASE-002")
+                        .param("phaseOrder", "2")
+                        .param("name", "Actualizado"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("phase/form"))
+                .andExpect(model().attributeExists("version"))
                 .andExpect(model().attributeExists("phaseId"));
     }
 

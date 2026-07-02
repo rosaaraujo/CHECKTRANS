@@ -243,6 +243,57 @@ class ChecklistItemServiceTest {
     }
 
     @Test
+    void shouldAutoAssignItemOrderWhenNull() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setId(1L);
+
+        ChecklistItem existingItem = new ChecklistItem();
+        existingItem.setItemOrder(5);
+
+        ChecklistTemplateItemCreateDTO createDTO = new ChecklistTemplateItemCreateDTO();
+        createDTO.setCode("ITEM-002");
+        createDTO.setItemOrder(null);
+        createDTO.setDescription("Nuevo item");
+        createDTO.setItemType("YES_NO_NA");
+        createDTO.setRequired(true);
+
+        when(phaseRepository.findById(1L)).thenReturn(Optional.of(phase));
+        when(itemRepository.existsByPhaseIdAndCode(1L, "ITEM-002")).thenReturn(false);
+        when(itemRepository.findTopByPhaseIdOrderByItemOrderDesc(1L))
+                .thenReturn(Optional.of(existingItem));
+
+        ChecklistTemplateItemDTO result = itemService.create(1L, createDTO);
+
+        assertNotNull(result);
+        assertEquals(6, result.getItemOrder());
+        verify(itemRepository).save(any(ChecklistItem.class));
+    }
+
+    @Test
+    void shouldAutoAssignItemOrderOneWhenNoItems() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setId(1L);
+
+        ChecklistTemplateItemCreateDTO createDTO = new ChecklistTemplateItemCreateDTO();
+        createDTO.setCode("ITEM-001");
+        createDTO.setItemOrder(null);
+        createDTO.setDescription("Primer item");
+        createDTO.setItemType("YES_NO_NA");
+        createDTO.setRequired(true);
+
+        when(phaseRepository.findById(1L)).thenReturn(Optional.of(phase));
+        when(itemRepository.existsByPhaseIdAndCode(1L, "ITEM-001")).thenReturn(false);
+        when(itemRepository.findTopByPhaseIdOrderByItemOrderDesc(1L))
+                .thenReturn(Optional.empty());
+
+        ChecklistTemplateItemDTO result = itemService.create(1L, createDTO);
+
+        assertNotNull(result);
+        assertEquals(1, result.getItemOrder());
+        verify(itemRepository).save(any(ChecklistItem.class));
+    }
+
+    @Test
     void shouldMoveItemUp() {
         ChecklistPhase phase = new ChecklistPhase();
         phase.setId(1L);
