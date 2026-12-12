@@ -154,24 +154,7 @@
                 <script>
                     document.addEventListener('DOMContentLoaded', function() {
                         var si = 0, no = 0, na = 0, pending = 0;
-                        document.querySelectorAll('#detailSummary').forEach(function() {
-                            document.querySelectorAll('.result-si').forEach(function() { si++; });
-                            document.querySelectorAll('.result-no').forEach(function() { no++; });
-                            document.querySelectorAll('span.result-na:not(:has(~))').forEach(function(span) {
-                                if (span.textContent.trim() === 'N/A') na++;
-                                else if (span.textContent.trim() === 'Pendiente') pending++;
-                            });
-                        });
-                        document.querySelectorAll('td[data-label="Resultado"]').forEach(function(td) {
-                            var text = td.textContent.trim();
-                            if (text.includes('Correcto')) si++;
-                            else if (text.includes('Incorrecto')) no++;
-                            else if (text.includes('N/A')) na++;
-                            else if (text.includes('Pendiente')) pending++;
-                        });
-                        // Use unique counts per cell
                         var items = document.querySelectorAll('td[data-label="Resultado"]');
-                        si = 0; no = 0; na = 0; pending = 0;
                         items.forEach(function(td) {
                             if (td.querySelector('.result-si')) si++;
                             else if (td.querySelector('.result-no')) no++;

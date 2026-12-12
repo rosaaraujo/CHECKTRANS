@@ -29,7 +29,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B04 | La lista nueva usa la última versión, no la activa | 1 | Hecho | 12/12/2026 | `shouldCopyItemsFromActiveVersion_whenLatestVersionIsNotActive`; 182 en verde | Consulta nueva `findFirstByTemplateIdAndActiveVersionTrue` en el repositorio de versiones |
 | B05 | Borrar una lista con ejecuciones da error 500 | 1 | Hecho | 12/12/2026 | `shouldNotDeleteChecklist_whenItHasExecutions` y `shouldRedirectToDetailWithError_whenDeletingChecklistWithExecutions`; 184 en verde; probado en el navegador | Se impide el borrado y se avisa, para conservar el histórico (`ChecklistInUseException`) |
 | B06 | El orden de fases e items de plantilla no está garantizado | 2 | Hecho | 12/12/2026 | `shouldLoadPhasesAndItemsByOrder_whenSavedOutOfOrder`; 185 en verde; comprobado en la app (perfil dev) | `@OrderBy` en fases de la versión e items de la fase |
-| B07 | El resumen de una ejecución completada muestra siempre 0 | 2 | Pendiente | | |  |
+| B07 | El resumen de una ejecución completada muestra siempre 0 | 2 | Hecho | 12/12/2026 | `shouldShowDetailPageForCompleted` comprueba que no hay `:has(`; 185 en verde; probado en el navegador | Se deja solo el recuento final del script |
 | B08 | El error de código duplicado no se ve en cabeceras | 2 | Pendiente | | |  |
 | B09 | Los errores de validación de listas salen como `{checklist.code.required}` | 2 | Pendiente | | |  |
 | B10 | Cada clic en "Ejecutar Lista" crea otra ejecución | 3 | Pendiente | | |  |
@@ -101,7 +101,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 **Ejecuciones**
 - Listado paginado.
 - Pantalla de valoración SI/NO/NA (contador y botón de completar corregidos en B30).
-- Consulta de una ejecución completada (su resumen se corrige en B07).
+- Consulta de una ejecución completada (resumen corregido en B07).
 
 **Interfaz**
 - Layout, navbar, footer y mensajes flash.

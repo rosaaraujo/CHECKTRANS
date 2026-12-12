@@ -2,6 +2,7 @@ package es.araujo.checktrans.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -80,7 +81,9 @@ class ChecklistExecutionControllerTest {
         mockMvc.perform(get("/executions/1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("execution/detail"))
-                .andExpect(model().attributeExists("execution"));
+                .andExpect(model().attributeExists("execution"))
+                .andExpect(content().string(containsString("detailPending")))
+                .andExpect(content().string(not(containsString(":has("))));
     }
 
     @Test
