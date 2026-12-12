@@ -136,7 +136,6 @@ public class ChecklistService {
             for (ChecklistItemDTO itemDTO : createDTO.getItems()) {
                 ChecklistItem item = new ChecklistItem();
                 item.setDescription(itemDTO.getDescription());
-                item.setIsPass(itemDTO.getIsPass());
                 item.setObservations(itemDTO.getObservations());
                 item.setItemOrder(itemDTO.getItemOrder());
                 item.setPhaseOrder(0);
@@ -279,7 +278,6 @@ public class ChecklistService {
         dto.setId(item.getId());
         dto.setCode(item.getCode());
         dto.setDescription(item.getDescription());
-        dto.setIsPass(item.getIsPass());
         dto.setObservations(item.getObservations());
         dto.setItemOrder(item.getItemOrder());
         dto.setItemType(item.getItemType());

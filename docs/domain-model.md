@@ -21,7 +21,7 @@ PLANTILLA (definicion)
                               LISTA DE CHEQUEO (instancia)
                                     |
                                     +-- Item de ejecucion (1..*)
-                                    |       +-- isPass / observaciones
+                                    |       +-- observaciones
                                     |
                                     +-- se ejecuta en ----------------+
                                                                      v
@@ -69,7 +69,6 @@ Elemento individual dentro de una lista de chequeo.
 | Atributo     | Tipo      | Descripcion                    |
 |--------------|-----------|--------------------------------|
 | description  | String    | Descripcion del elemento       |
-| isPass       | Boolean   | Resultado (true/false/null)    |
 | observations | String    | Observaciones del item         |
 | itemOrder    | Integer   | Orden del item en la lista     |
 | checklist    | Checklist | Lista a la que pertenece       |
@@ -277,7 +276,7 @@ User                        1 ----- * Execution (executedBy)
 | Termino              | Definicion                                         |
 |----------------------|----------------------------------------------------|
 | Lista de Chequeo     | Conjunto de items a verificar sobre un transporte  |
-| Item (ejecucion)     | Elemento individual con resultado (isPass/obs)     |
+| Item (ejecucion)     | Elemento de una lista, con observaciones; el resultado esta en la ejecucion |
 | Item (definicion)    | Elemento de plantilla con tipo (YES_NO_NA, TEXT...)|
 | Plantilla            | Definicion reutilizable con versionado y fases     |
 | Version              | Version concreta de una plantilla con su ciclo     |

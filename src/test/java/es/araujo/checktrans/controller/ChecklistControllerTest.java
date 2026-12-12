@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
+import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.exception.HeaderValueRejectedException;
 import org.mockito.ArgumentCaptor;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
@@ -195,6 +196,25 @@ class ChecklistControllerTest {
         dto.setStatus(status);
         dto.setHeaderValues(List.of(header));
         return dto;
+    }
+
+    @Test
+    void shouldNotShowAResultForChecklistItems() throws Exception {
+        ChecklistItemDTO item = new ChecklistItemDTO();
+        item.setDescription("Revisar luces");
+        item.setItemOrder(1);
+        ChecklistDTO dto = checklistWithHeader(ChecklistStatus.DRAFT);
+        dto.setItems(List.of(item));
+        when(checklistService.findById(1L)).thenReturn(dto);
+        when(templateService.findActive()).thenReturn(List.of());
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("Revisar luces")))
+                .andExpect(content().string(not(containsString(">Resultado<"))))
+                .andExpect(content().string(not(containsString("Pendiente"))));
+        mockMvc.perform(post("/checklists").param("items[0].description", "Revisar luces"))
+                .andExpect(content().string(containsString("items[0].description")))
+                .andExpect(content().string(not(containsString("isPass"))));
     }
 
     @Test

@@ -50,7 +50,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B24 | Sobra `index.html` | 4 | Hecho | 12/12/2026 | Sin test nuevo (`HomeControllerTest` cubre la redirección); 208 en verde; enlaces probados en el navegador | Fichero borrado. Quedan sin uso `ChecktransProperties` y el estilo `mobile-stack` |
 | B25 | Rellenar cabeceras: guardado | 5 | Hecho | 12/12/2026 | 4 de servicio y 2 de controlador; 214 en verde; comprobado por HTTP | `POST /checklists/{id}/headers`, solo en Borrador. Sin pantalla hasta B26 |
 | B26 | Rellenar cabeceras: pantalla | 5 | Hecho | 12/12/2026 | 3 de servicio y 3 de controlador; 220 en verde; probado en el navegador | Columnas nuevas `required` y `options` en `checklist_header_values`. Las listas anteriores no exigen ninguna |
-| B27 | Resultado duplicado | 5 | Pendiente | | | Requiere decisión |
+| B27 | Resultado duplicado | 5 | Hecho | 12/12/2026 | `shouldNotShowAResultForChecklistItems`; 219 en verde; probado en el navegador | Opción A: quitado de entidad, DTO, servicio, alta y detalle. Se eliminan 2 tests que solo probaban ese campo |
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
 | B29 | Poner al día la documentación | 5 | Pendiente | | |  |
 | B30 | Tres pantallas no cargan su script | 1 | Hecho | 12/12/2026 | `shouldShowExecutePageForInProgress` y los dos `shouldShowCreateForm` comprueban el script; 181 en verde; las tres pantallas probadas en el navegador | Detectado al probar B03. Los scripts van dentro del fragmento de contenido |
@@ -283,6 +283,19 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 
 **B27. Resultado duplicado.** La lista guarda Correcto/Incorrecto y la ejecución SI/NO/NA, sin relación. Propongo quitar el de la lista: `checklist/form.html`, `checklist/detail.html`, `static/js/checklist-form.js`. **Requiere tu decisión.**
 
+*Qué pasa hoy.* Hay dos sitios para el resultado de un elemento:
+- **Ejecución** (SI/NO/NA): se valora con "Ejecutar Lista", admite repetirse y queda cerrada al completarla.
+- **Lista** (`isPass`, Correcto/Incorrecto): solo se puede elegir al crear la lista, y solo en los elementos añadidos a mano. No se puede cambiar después.
+
+La ejecución no escribe nada en la lista. Por eso el detalle de una lista muestra "Pendiente" en los elementos de plantilla aunque se hayan ejecutado todos.
+
+*Opciones.*
+- **A. Quitar el resultado de la lista** (recomendada). La lista dice qué hay que revisar y la ejecución, cómo salió. Se quitan el desplegable del alta (y su JavaScript) y la columna del detalle, además del campo en DTO, entidad y servicio.
+- **B. Mostrar en la lista el de la última ejecución completada.** Se quita el desplegable del alta y la columna pasa a leer la ejecución. Más código.
+- **C. Dejarlo como está.**
+
+*Efecto de A.* Los Correcto/Incorrecto ya guardados en elementos manuales dejan de verse. En PostgreSQL la columna quedaría sin uso (a tener en cuenta en B28).
+
 **B28. PostgreSQL no arranca con la base vacía.** `ddl-auto: validate` sin esquema y `sql/init.sql` obsoleto. Propongo Flyway: `pom.xml`, `application.yml`, script inicial nuevo, borrar `sql/init.sql`. **Requiere tu visto bueno** (dependencia nueva). Súbelo a prioridad 1 si vas a desplegar pronto.
 
 **B29. Poner al día la documentación:** numeración de fases, versión y la "API REST" que figura como hecha y no existe. `docs/AGENTS.md`, `docs/roadmap.md`, `docs/architecture.md`, `README.md`.
@@ -351,3 +364,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B24 | Clic y HTTP | Pedir `/` por HTTP; en Plantillas, pulsar "Inicio" en la barra superior y en la miga | Las tres llevan a `/checklists` |
 | B25 | HTTP | Cabeceras de texto, número y fecha en T1 y lista CT2 desde ella. Guardar valores válidos; enviar un número no válido; completar la lista e intentar cambiar | Se guardan y el detalle los muestra; con error o fuera de Borrador avisa y no cambia nada |
 | B26 | Clic y código | Cabeceras Matrícula (obligatoria), Kilómetros, Caducidad y Turno (selección, obligatoria); lista CT2. Rellenar (código) y guardar (clic) sin Turno; completar (clic); elegir Turno, guardar y completar | Primero avisa de que falta Turno; después se completa y los datos quedan como texto, con la fecha `31/12/2026` |
+| B27 | Clic y código | Nueva lista sin plantilla: "Añadir Elemento" (clic), rellenar (código), "Guardar Lista" (clic); ver su detalle y el de CT1 | La fila manual no tiene desplegable de resultado y la tabla del detalle no tiene columna "Resultado" |

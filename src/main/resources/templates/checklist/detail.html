@@ -145,7 +145,6 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Descripci&oacute;n</th>
-                                    <th>Resultado</th>
                                     <th>Observaciones</th>
                                 </tr>
                             </thead>
@@ -153,23 +152,10 @@
                                 <tr th:each="item : ${group.items}">
                                     <td data-label="#" th:text="${item.itemOrder}">1</td>
                                     <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
-                                    <td data-label="Resultado">
-                                        <span th:if="${item.isPass != null}">
-                                            <span th:if="${item.isPass}" class="result-si">
-                                                <i class="fas fa-check-circle"></i> Correcto
-                                            </span>
-                                            <span th:unless="${item.isPass}" class="result-no">
-                                                <i class="fas fa-times-circle"></i> Incorrecto
-                                            </span>
-                                        </span>
-                                        <span th:if="${item.isPass == null}" class="result-na">
-                                            <i class="fas fa-minus-circle"></i> Pendiente
-                                        </span>
-                                    </td>
                                     <td data-label="Observaciones" th:text="${item.observations}">-</td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(group.items)}">
-                                    <td colspan="4" class="text-center py-4 text-muted">
+                                    <td colspan="3" class="text-center py-4 text-muted">
                                         <i class="fas fa-inbox me-2"></i>Sin elementos registrados
                                     </td>
                                 </tr>

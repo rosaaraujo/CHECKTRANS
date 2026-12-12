@@ -94,17 +94,9 @@
 
                             <div id="items-container">
                                 <div class="row g-2 mb-2 item-row" th:each="item, iterStat : *{items}">
-                                    <div class="col-md-6">
+                                    <div class="col-md-8">
                                         <input type="text" th:field="*{items[__${iterStat.index}__].description}"
                                                class="form-control form-control-sm" placeholder="Descripci&oacute;n del elemento">
-                                    </div>
-                                    <div class="col-md-2">
-                                        <select th:field="*{items[__${iterStat.index}__].isPass}"
-                                                class="form-select form-select-sm">
-                                            <option value="">Seleccionar</option>
-                                            <option th:value="true">Correcto</option>
-                                            <option th:value="false">Incorrecto</option>
-                                        </select>
                                     </div>
                                     <div class="col-md-3">
                                         <input type="text" th:field="*{items[__${iterStat.index}__].observations}"

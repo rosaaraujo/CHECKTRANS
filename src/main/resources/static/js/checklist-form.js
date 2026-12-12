@@ -13,15 +13,8 @@
         div.className = 'row g-2 mb-2 item-row';
 
         div.innerHTML =
-            '<div class="col-md-6">' +
+            '<div class="col-md-8">' +
                 '<input type="text" name="items[' + index + '].description" class="form-control form-control-sm" placeholder="Descripci\u00f3n del elemento">' +
-            '</div>' +
-            '<div class="col-md-2">' +
-                '<select name="items[' + index + '].isPass" class="form-select form-select-sm">' +
-                    '<option value="">Seleccionar</option>' +
-                    '<option value="true">Correcto</option>' +
-                    '<option value="false">Incorrecto</option>' +
-                '</select>' +
             '</div>' +
             '<div class="col-md-3">' +
                 '<input type="text" name="items[' + index + '].observations" class="form-control form-control-sm" placeholder="Observaciones">' +
