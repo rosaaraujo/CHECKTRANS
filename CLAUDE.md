@@ -4,7 +4,7 @@
 
 ## Fase actual: Fase B (refactorización)
 
-El detalle y el seguimiento de cada punto (B00-B30) están en `docs/fase B - refactorizacion.md`.
+El detalle y el seguimiento de cada punto (B00-B31) están en `docs/fase B - refactorizacion.md`.
 
 ### Ciclo de trabajo
 

@@ -7,6 +7,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -18,6 +19,14 @@ public class GlobalExceptionHandler {
     public String handleResourceNotFound(ResourceNotFoundException ex, Model model) {
         log.warn("Resource not found: {}", ex.getMessage());
         model.addAttribute("error", ex.getMessage());
+        return "error/404";
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleUnknownUrl(NoResourceFoundException ex, Model model) {
+        log.warn("Unknown URL: {}", ex.getResourcePath());
+        model.addAttribute("error", "La p\u00e1gina solicitada no existe");
         return "error/404";
     }
 

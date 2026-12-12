@@ -36,6 +36,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldReturn404_whenUrlDoesNotExist() throws Exception {
+        mockMvc.perform(get("/no-existe"))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error/404"))
+                .andExpect(model().attribute("error", "La p\u00e1gina solicitada no existe"));
+    }
+
+    @Test
     void shouldReturn500ForGeneralError() throws Exception {
         mockMvc.perform(get("/test/error"))
                 .andExpect(status().isInternalServerError())

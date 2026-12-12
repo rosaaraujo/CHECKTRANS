@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-**Fase B (refactorización)**: corrección de fallos y cierre de funcionalidad a medias. Puntos B00-B30 y seguimiento en `docs/fase B - refactorizacion.md`. Cada punto se hace solo cuando se pide, de uno en uno.
+**Fase B (refactorización)**: corrección de fallos y cierre de funcionalidad a medias. Puntos B00-B31 y seguimiento en `docs/fase B - refactorizacion.md`. Cada punto se hace solo cuando se pide, de uno en uno.
 
 ## Requisitos implementados
 

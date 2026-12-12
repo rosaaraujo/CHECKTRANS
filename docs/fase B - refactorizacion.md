@@ -45,7 +45,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B20 | No hay botón para desactivar una plantilla | 4 | Hecho | 12/12/2026 | `shouldOfferDeactivation_onlyWhenTemplateIsActive`; 204 en verde; probado en el navegador | Botón en el detalle, solo si está activa. No hay forma de reactivarla |
 | B21 | Las plantillas inactivas se siguen ofreciendo al crear listas | 4 | Hecho | 12/12/2026 | `shouldOfferOnlyActiveTemplates_whenCreatingChecklist`, `shouldRedirectWithError_whenCreatingFromInactiveTemplate`; 206 en verde; probado en el navegador | El desplegable solo ofrece activas; "Crear Lista" en una inactiva avisa. El botón sigue visible |
 | B22 | El mensaje de código duplicado sale en inglés | 4 | Hecho | 12/12/2026 | `DuplicateCodeExceptionTest`; 207 en verde; probado en el navegador | El mensaje nombra el recurso en español |
-| B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Pendiente | | |  |
+| B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Hecho | 12/12/2026 | `shouldReturn404_whenUrlDoesNotExist`; 208 en verde; probado en el navegador | También los ficheros estáticos inexistentes dan 404 |
 | B24 | Sobra `index.html` | 4 | Pendiente | | |  |
 | B25 | Rellenar cabeceras: guardado | 5 | Pendiente | | |  |
 | B26 | Rellenar cabeceras: pantalla | 5 | Pendiente | | | Depende de B25 |
@@ -53,6 +53,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
 | B29 | Poner al día la documentación | 5 | Pendiente | | |  |
 | B30 | Tres pantallas no cargan su script | 1 | Hecho | 12/12/2026 | `shouldShowExecutePageForInProgress` y los dos `shouldShowCreateForm` comprueban el script; 181 en verde; las tres pantallas probadas en el navegador | Detectado al probar B03. Los scripts van dentro del fragmento de contenido |
+| B31 | Una petición mal formada devuelve 500 | 4 | Pendiente | | | Detectado al explicar B23 |
 
 ## A. Hecho y sin modificación propuesta
 
@@ -215,6 +216,8 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 
 **B24. Sobra `index.html`** desde que `/` redirige a las listas. Borrar el fichero.
 
+**B31. Una petición mal formada devuelve 500** (detectado al explicar B23). Dos casos: abrir por dirección (GET) una ruta que solo admite POST, como `/executions/start/1`, debe dar 405; un texto donde va un número, como `/templates/abc`, debe dar 404 (deducido del código, sin probar). `exception/GlobalExceptionHandler.java` y su test.
+
 ### Prioridad 5: completar lo que quedó a medias
 
 **B25. Rellenar cabeceras: guardado.** Hoy se copian a la lista pero quedan "Pendiente". `dto/` (nuevo DTO), `ChecklistService`, `ChecklistController` y sus tests.
@@ -287,3 +290,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B20 | Clic | Abrir el detalle de T1 y pulsar "Desactivar"; volver al detalle | Aviso y plantilla "NO" activa en el listado; el botón desaparece |
 | B21 | Clic y código | Con T1 desactivada (HTTP) y T2 activa: leer el desplegable de nueva lista (código); pulsar "Crear Lista" en el detalle de T1 (clic) | El desplegable solo ofrece T2; T1 muestra el aviso y no abre el formulario |
 | B22 | Clic | Crear una plantilla con el código de otra existente (campos rellenados con código, botón "Guardar Plantilla" con clic) | "Ya existe una plantilla con el código 'T1'" junto al campo. Fases, items, cabeceras y listas, solo por test |
+| B23 | Clic y HTTP | Abrir `/no-existe` y pulsar "Volver a Listas"; pedir por HTTP otra URL y un CSS inexistentes | Responden 404 con la página de no encontrado; el botón lleva a las listas |
