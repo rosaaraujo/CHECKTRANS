@@ -54,7 +54,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Hecho | 12/12/2026 | `shouldMatchEntities_whenSchemaIsCreatedByMigrations`; 220 en verde; probado con PostgreSQL 16 en Docker | Flyway con `V1__esquema.sql`; borrado `sql/init.sql`. Sin datos previos que adaptar |
 | B29 | Poner al día la documentación | 5 | Hecho | 12/12/2026 | Sin tests: solo documentación | Numeración de fases de `docs/AGENTS.md`; autenticación pasa a Fase 13 |
 | B30 | Tres pantallas no cargan su script | 1 | Hecho | 12/12/2026 | `shouldShowExecutePageForInProgress` y los dos `shouldShowCreateForm` comprueban el script; 181 en verde; las tres pantallas probadas en el navegador | Detectado al probar B03. Los scripts van dentro del fragmento de contenido |
-| B31 | Una petición mal formada devuelve 500 | 4 | Pendiente | | | Detectado al explicar B23 |
+| B31 | Una petición mal formada devuelve 500 | 4 | Hecho | 12/12/2026 | 3 en `GlobalExceptionHandlerTest`; 223 en verde; probado en el navegador | 405, 404 y 400, con `error/405.html` y `error/400.html`. Un número de página negativo sigue dando 500 |
 
 ## A. Hecho y sin modificación propuesta
 
@@ -406,3 +406,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B27 | Clic y código | Nueva lista sin plantilla: "Añadir Elemento" (clic), rellenar (código), "Guardar Lista" (clic); ver su detalle y el de CT1 | La fila manual no tiene desplegable de resultado y la tabla del detalle no tiene columna "Resultado" |
 | B28 | Docker y HTTP | `docker compose up --build` con volumen nuevo. Crear plantilla, cabeceras, fase e item; editar la plantilla; crear lista, guardar cabeceras, ejecutar, completar y cambiar el estado; reiniciar la aplicación | Arranca, Flyway aplica V1 (11 tablas), los datos quedan guardados sin errores en el registro y al reiniciar no migra de nuevo |
 | B29 | No aplica | Revisar que los encabezados de fases coinciden, que los ficheros del árbol de `docs/AGENTS.md` existen y que no quedan las afirmaciones erróneas | Sin contradicciones en lo detectado; no se ejecutó la aplicación |
+| B31 | HTTP y navegador | Pedir las rutas de la tabla de B31; abrir `/executions/start/1` y `/checklists?page=abc` en el navegador | Responden 405, 404 y 400 con su página; solo queda un "Unexpected error" en el registro, el de `?page=-1` |

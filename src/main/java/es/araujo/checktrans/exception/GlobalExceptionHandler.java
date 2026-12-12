@@ -1,12 +1,17 @@
 package es.araujo.checktrans.exception;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @ControllerAdvice
@@ -28,6 +33,32 @@ public class GlobalExceptionHandler {
         log.warn("Unknown URL: {}", ex.getResourcePath());
         model.addAttribute("error", "La p\u00e1gina solicitada no existe");
         return "error/404";
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
+    public String handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex,
+                                         HttpServletResponse response, Model model) {
+        log.warn("Method not allowed: {}", ex.getMessage());
+        if (ex.getSupportedMethods() != null) {
+            response.setHeader(HttpHeaders.ALLOW, String.join(", ", ex.getSupportedMethods()));
+        }
+        model.addAttribute("message", "Esta direcci\u00f3n no se puede abrir directamente");
+        return "error/405";
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public String handleTypeMismatch(MethodArgumentTypeMismatchException ex,
+                                     HttpServletResponse response, Model model) {
+        log.warn("Invalid value for '{}': {}", ex.getName(), ex.getValue());
+        if (ex.getParameter().hasParameterAnnotation(PathVariable.class)) {
+            response.setStatus(HttpStatus.NOT_FOUND.value());
+            model.addAttribute("error", "La p\u00e1gina solicitada no existe");
+            return "error/404";
+        }
+        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        model.addAttribute("message", "El valor de '" + ex.getName() + "' no es v\u00e1lido");
+        return "error/400";
     }
 
     @ExceptionHandler(DuplicateCodeException.class)

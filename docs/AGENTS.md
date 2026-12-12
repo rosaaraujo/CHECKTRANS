@@ -100,7 +100,9 @@ checktrans/
 │   │       │       └── checklist-form.js
 │   │       └── templates/
 │   │           ├── error/
+│   │           │   ├── 400.html
 │   │           │   ├── 404.html
+│   │           │   ├── 405.html
 │   │           │   ├── 409.html
 │   │           │   └── 500.html
 │   │           ├── fragments/

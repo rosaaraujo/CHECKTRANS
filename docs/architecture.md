@@ -197,6 +197,8 @@ Commit → Tests → Package → Build Docker → Deploy Railway
 |-------------------------------|-------------|-----------|
 | Recurso no encontrado         | 404         | error/404 |
 | Código duplicado              | 409         | error/409 |
+| Parámetro con valor no válido | 400         | error/400 |
+| Método no permitido           | 405         | error/405 |
 | Error interno                 | 500         | error/500 |
 | Validación fallida            | 400         | mismo form |
 
