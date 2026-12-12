@@ -216,7 +216,23 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 
 **B24. Sobra `index.html`** desde que `/` redirige a las listas. Borrar el fichero.
 
-**B31. Una petición mal formada devuelve 500** (detectado al explicar B23). Dos casos: abrir por dirección (GET) una ruta que solo admite POST, como `/executions/start/1`, debe dar 405; un texto donde va un número, como `/templates/abc`, debe dar 404 (deducido del código, sin probar). `exception/GlobalExceptionHandler.java` y su test.
+**B31. Una petición mal formada devuelve 500** (detectado al explicar B23). `exception/GlobalExceptionHandler.java` y su test.
+
+*Qué pasa.* La aplicación contesta "500 · Ha ocurrido un error inesperado" a peticiones que están mal hechas, como si hubiera fallado ella. El número de la respuesta indica de quién es el problema: los 400 son de la petición y los 500 del servidor.
+
+*Por qué.* `GlobalExceptionHandler` tiene un método que recoge cualquier excepción sin tratamiento propio (`Exception.class`) y responde 500. Spring ya distingue estos errores con sus excepciones, pero caen en ese método general. B23 sacó de ahí solo las URL inexistentes.
+
+*Casos,* reproducidos el 12/12/2026 en la aplicación (perfil `dev`):
+
+| Caso | Ejemplo | Excepción | Hoy | Debe dar |
+|---|---|---|---|---|
+| Abrir por dirección (GET) una ruta que solo admite POST | `/executions/start/1`, `/checklists/1/delete`, `/checklists/1/status`, `/templates/1/deactivate` | `HttpRequestMethodNotSupportedException` | 500 | 405 |
+| Texto donde la ruta espera un número | `/templates/abc`, `/checklists/abc` | `MethodArgumentTypeMismatchException` | 500 | 404 |
+| Texto en un parámetro numérico | `/checklists?page=abc` | `MethodArgumentTypeMismatchException` | 500 | 400 |
+
+*Cuándo ocurre.* Al escribir o retocar la dirección a mano, o con un enlace guardado antiguo (hasta B10, "Ejecutar Lista" era un enlace GET). Con los botones de la aplicación no ocurre.
+
+*Consecuencias.* No se pierden ni se modifican datos. La pantalla parece una avería y el registro anota "Unexpected error" con la traza completa, lo que puede ocultar fallos reales.
 
 ### Prioridad 5: completar lo que quedó a medias
 
