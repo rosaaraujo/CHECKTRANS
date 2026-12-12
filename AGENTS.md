@@ -78,3 +78,48 @@
   - CRUD completo + DuplicateCodeException en create y update + validación
 - `ChecklistControllerTest`:
   - `shouldReturnFormOnDuplicateCodeOnCreate` — DuplicateCodeException devuelve formulario
+  - `shouldReturnFormOnDuplicateCodeOnCreateWithTemplate` — DuplicateCodeException con templateId preserva selectedTemplate
+
+### R004 - Sidebar persistente en vistas de configuración
+**Descripción**: Las vistas de detalle/edición de plantillas, versiones, cabeceras, fases, items y checklists muestran un sidebar persistente con accesos directos a todas las secciones configurables de la plantilla.
+
+**Implementación**:
+- Fragmento `fragments/template-actions.html` reutilizable con parámetros `templateId`, `versionId`, `phaseId`, `activePage`
+- El sidebar se incluye en todas las vistas usando `th:replace`
+- El enlace "Fases" se muestra solo si `versionId != null`; el enlace "Items" solo si `versionId != null and phaseId != null`
+- El sidebar se oculta completamente en formularios de creación de plantilla (`th:if="${templateId != null}"`)
+
+**Archivos**:
+- `fragments/template-actions.html` — fragmento del sidebar
+- `template/detail.html`, `form.html`, `versions.html`, `version-detail.html` — sidebar integrado
+- `header/list.html`, `form.html` — sidebar integrado
+- `phase/list.html`, `form.html` — sidebar integrado
+- `item/list.html`, `form.html` — sidebar integrado
+- `checklist/form.html` — sidebar condicional a selectedTemplate
+
+### R005 - Preservar selectedTemplate en ChecklistController
+**Descripción**: Al re-renderizar el formulario de creación de checklist por errores de validación o DuplicateCodeException, se pierde el atributo `selectedTemplate` del modelo, lo que oculta el alert informativo y el sidebar. Se ha añadido el método `addSelectedTemplate()` para restaurarlo.
+
+**Archivos**:
+- `controller/ChecklistController.java` — método `addSelectedTemplate()` + llamado desde ambos paths de error
+
+### R006 - Pantalla inicial con cards de listas de chequeo
+**Descripción**: La pantalla de listado de checklists (`/checklists`) muestra cada checklist como una tarjeta (card) en lugar de una tabla. Cada card incluye:
+- Código y estado (badge)
+- Inspector y fecha
+- Nombre de la plantilla base (si aplica)
+- Contadores: número de cabeceras, fases e items de la lista
+
+**Implementación**:
+- Se añadieron campos `headerCount`, `phaseCount`, `itemCount` a `ChecklistDTO`
+- `ChecklistService.toDTO()` calcula los contadores desde las colecciones ya cargadas (items y headerValues)
+  - `itemCount = items.size()`
+  - `headerCount = headerValues.size()`
+  - `phaseCount = distinct phaseName no vacíos en items`
+- La vista `checklist/list.html` reemplaza la tabla por un grid de cards (`row g-4` con `col-md-6 col-lg-4`)
+- Se usan iconos FontAwesome para inspector, calendario y plantilla
+
+**Archivos modificados**:
+- `dto/ChecklistDTO.java` — +headerCount, phaseCount, itemCount con getters/setters
+- `service/ChecklistService.java` — populate counts en toDTO()
+- `templates/checklist/list.html` — tabla reemplazada por cards

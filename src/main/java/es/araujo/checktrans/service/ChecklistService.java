@@ -173,15 +173,24 @@ public class ChecklistService {
         dto.setTemplateName(checklist.getTemplateName());
 
         if (checklist.getItems() != null) {
-            dto.setItems(checklist.getItems().stream()
+            List<ChecklistItemDTO> itemDTOs = checklist.getItems().stream()
                     .map(this::toItemDTO)
-                    .toList());
+                    .toList();
+            dto.setItems(itemDTOs);
+            dto.setItemCount(itemDTOs.size());
+            dto.setPhaseCount((int) itemDTOs.stream()
+                    .map(ChecklistItemDTO::getPhaseName)
+                    .filter(n -> n != null && !n.isBlank())
+                    .distinct()
+                    .count());
         }
 
         if (checklist.getHeaderValues() != null) {
-            dto.setHeaderValues(checklist.getHeaderValues().stream()
+            List<ChecklistHeaderValueDTO> headerDTOs = checklist.getHeaderValues().stream()
                     .map(this::toHeaderValueDTO)
-                    .toList());
+                    .toList();
+            dto.setHeaderValues(headerDTOs);
+            dto.setHeaderCount(headerDTOs.size());
         }
 
         return dto;

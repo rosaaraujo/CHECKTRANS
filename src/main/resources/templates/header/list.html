@@ -104,7 +104,7 @@
                 </div>
             </div>
             <div class="col-md-4">
-                <div th:replace="~{fragments/template-actions :: template-actions(templateId=${template.id}, versionId=null, phaseId=null, activePage='headers')}"></div>
+                <div th:replace="~{fragments/template-actions :: template-actions(templateId=${template.id}, versionId=${template.currentVersionId}, phaseId=null, activePage='headers')}"></div>
             </div>
         </div>
     </div>
