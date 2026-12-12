@@ -41,7 +41,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B16 | Lo mismo en items | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
 | B17 | Lo mismo en cabeceras | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
 | B18 | La miga "Versiones" en items lleva a otra plantilla | 4 | Hecho | 12/12/2026 | `shouldLinkVersionsOfTemplate_whenTemplateAndVersionIdsDiffer`; 202 en verde; comprobado en la app (perfil dev) | Las dos migas usan `templateId` |
-| B19 | La paginación de listas se descoloca entre las tarjetas | 4 | Pendiente | | |  |
+| B19 | La paginación de listas se descoloca entre las tarjetas | 4 | Hecho | 12/12/2026 | `shouldPlacePaginationOutsideCardGrid`; 203 en verde; probado en el navegador | La paginación queda debajo de las tarjetas, fuera de la rejilla |
 | B20 | No hay botón para desactivar una plantilla | 4 | Pendiente | | |  |
 | B21 | Las plantillas inactivas se siguen ofreciendo al crear listas | 4 | Pendiente | | |  |
 | B22 | El mensaje de código duplicado sale en inglés | 4 | Pendiente | | |  |
@@ -246,3 +246,41 @@ Son funcionalidades nuevas; se detallan cuando toque.
 - Por punto: `.\mvnw.cmd test` en verde.
 - Si el punto se ve en pantalla: `.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'` y comprobación en el navegador.
 - B28: `docker compose up --build` con volumen vacío.
+
+## Comprobaciones en la aplicación
+
+Qué se hizo, además de los tests automáticos, para dar por bueno cada punto. Los puntos B02 a B19 y B30 están reconstruidos a partir de la sesión del 12/12/2026. No se guardan capturas. Cada punto nuevo añade aquí su fila.
+
+**Preparación:** aplicación compilada, perfil `dev` (H2 en memoria), puerto 8099. Datos creados con peticiones HTTP: plantilla T1 con las fases F1 y F2, un item obligatorio en cada una (Elemento1 y Elemento2) y la lista CT1.
+
+**Cómo se comprobó:**
+
+- **Clic:** navegador integrado de Claude, pulsando los controles.
+- **Código:** navegador integrado, enviando el formulario o pulsando con JavaScript. Comprueba la respuesta, no que el control se pueda pulsar.
+- **HTTP:** peticiones directas, sin mirar pantallas.
+
+Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
+
+**Sin probar:** móvil y otros tamaños de ventana, otros navegadores y PostgreSQL.
+
+| Punto | Cómo | Pasos | Resultado |
+|---|---|---|---|
+| B02 | HTTP | Editar la plantilla y crear una lista desde ella | La versión nueva tiene F1 y F2; la lista sale con las dos fases y sus items |
+| B03 | Clic | Ejecutar CT1: Elemento1 SI, Elemento2 NO, observaciones de fase y de item; "Guardar Progreso". Después, completar por HTTP | Se guarda y se conserva todo; el detalle muestra los datos |
+| B04 | No probado | Desde la aplicación no se puede activar una versión antigua | Cubierto solo por test |
+| B05 | Clic y HTTP | "Eliminar Lista" en una lista con ejecución (clic); borrar una sin ejecuciones (HTTP) | La primera se conserva con aviso; la segunda se borra |
+| B06 | HTTP | Subir la fase 2, crear otra lista y ejecutarla | Elemento2 sale primero en la lista y en la ejecución |
+| B07 | Código | Completar con Elemento1 NA y Elemento2 sin responder; abrir el detalle. Desde B12 hace falta que Elemento2 no sea obligatorio | Resumen: SI 0, NO 0, NA 1, Pendientes 1 |
+| B08 | Código | Crear la cabecera H1 y enviar otra con el mismo código | Campo marcado en rojo con el mensaje |
+| B09 | Código | Enviar vacío el formulario de nueva lista, saltando la validación del navegador | Mensajes en español en código, inspector y fecha. Los demás mensajes, solo por test |
+| B10 | Clic | "Ejecutar Lista" dos veces en CT1 | Las dos llevan a la misma ejecución; el listado muestra una |
+| B11 | HTTP | Completar con SI y después guardar y completar con NO | Aviso en ambos casos; sigue "Correcto" |
+| B12 | Código | Marcar solo Elemento1 y completar; marcar Elemento2 NA y completar | Primero avisa de que falta Elemento2 y conserva lo marcado; después se completa |
+| B13 | Código y HTTP | Pasar CT1 a Completada y a Aprobada; pedir por HTTP la vuelta a Borrador | El desplegable solo ofrece los estados siguientes y desaparece al final; la vuelta se rechaza |
+| B14 | HTTP y código | Editar la plantilla; añadir fase y subir item en la versión 1, añadir fase en la 2; borrar una fase de la 1 desde la pantalla | La versión 1 responde 409; la 2 admite cambios |
+| B15 | HTTP | Renombrar la fase 2 con "Orden" vacío | Se guarda y conserva el orden 2 |
+| B16 | HTTP | Editar el item de la fase 1 con "Orden" vacío | Se guarda y conserva el orden 1 |
+| B17 | HTTP | Editar la cabecera H1 con "Orden" vacío | Se guarda y conserva el orden 1 |
+| B18 | HTTP | Con dos plantillas, una editada, seguir la miga "Versiones" desde los items de cada una | Cada una llega a su propio historial |
+| B19 | Código | Crear 11 listas y abrir `/checklists` y `/checklists?page=1` por dirección, sin pulsar la paginación | Paginación debajo de las tarjetas en las dos páginas |
+| B30 | Clic y código | Ejecución: marcar y "Completar" (clic). Nueva lista: añadir dos filas (clic) y quitar una (código). Cabecera: elegir SELECT y después TEXT (código) | El resumen cuenta y se completa; las filas se añaden y se quitan; "Opciones" aparece y se oculta |

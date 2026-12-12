@@ -1,6 +1,7 @@
 package es.araujo.checktrans.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -49,6 +50,25 @@ class ChecklistControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/list"))
                 .andExpect(model().attributeExists("checklists"));
+    }
+
+    @Test
+    void shouldPlacePaginationOutsideCardGrid() throws Exception {
+        ChecklistDTO dto = new ChecklistDTO();
+        dto.setId(1L);
+        dto.setCode("CT-001");
+        dto.setCheckDate(LocalDateTime.now());
+        dto.setStatus(ChecklistStatus.DRAFT);
+        when(checklistService.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(dto), PageRequest.of(0, 10), 25));
+
+        String html = mockMvc.perform(get("/checklists"))
+                .andReturn().getResponse().getContentAsString();
+
+        String gridToPagination = html.substring(html.indexOf("class=\"row g-4\""), html.indexOf("class=\"pagination\""));
+        int openedDivs = 1 + gridToPagination.split("<div", -1).length - 1;
+        int closedDivs = gridToPagination.split("</div>", -1).length - 1;
+        assertEquals(1, openedDivs - closedDivs);
     }
 
     @Test

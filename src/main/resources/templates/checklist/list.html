@@ -115,38 +115,38 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div th:if="${checklists.totalPages > 1}" class="d-flex justify-content-center mt-4">
-                <nav>
-                    <ul class="pagination">
-                        <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=0, search=${search})}">
-                                <i class="fas fa-angle-double-left"></i>
-                            </a>
-                        </li>
-                        <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=${checklists.number - 1}, search=${search})}">
-                                <i class="fas fa-angle-left"></i>
-                            </a>
-                        </li>
-                        <li class="page-item" th:each="i : ${#numbers.sequence(0, checklists.totalPages - 1)}"
-                            th:classappend="${i == checklists.number} ? 'active'">
-                            <a class="page-link" th:href="@{/checklists(page=${i}, search=${search})}"
-                               th:text="${i + 1}">1</a>
-                        </li>
-                        <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=${checklists.number + 1}, search=${search})}">
-                                <i class="fas fa-angle-right"></i>
-                            </a>
-                        </li>
-                        <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=${checklists.totalPages - 1}, search=${search})}">
-                                <i class="fas fa-angle-double-right"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
+        <div th:if="${checklists.totalPages > 1}" class="d-flex justify-content-center mt-4">
+            <nav>
+                <ul class="pagination">
+                    <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=0, search=${search})}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=${checklists.number - 1}, search=${search})}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, checklists.totalPages - 1)}"
+                        th:classappend="${i == checklists.number} ? 'active'">
+                        <a class="page-link" th:href="@{/checklists(page=${i}, search=${search})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=${checklists.number + 1}, search=${search})}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=${checklists.totalPages - 1}, search=${search})}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </div>
 </body>
