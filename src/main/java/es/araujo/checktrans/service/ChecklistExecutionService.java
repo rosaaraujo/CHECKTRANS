@@ -15,6 +15,7 @@ import es.araujo.checktrans.repository.ChecklistRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,12 @@ public class ChecklistExecutionService {
     public ChecklistExecutionDTO startExecution(Long checklistId) {
         Checklist checklist = checklistRepository.findById(checklistId)
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", checklistId));
+
+        Optional<ChecklistExecution> inProgress = executionRepository
+                .findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(checklistId, ExecutionStatus.IN_PROGRESS);
+        if (inProgress.isPresent()) {
+            return toDTO(inProgress.get());
+        }
 
         ChecklistExecution execution = new ChecklistExecution();
         execution.setChecklist(checklist);

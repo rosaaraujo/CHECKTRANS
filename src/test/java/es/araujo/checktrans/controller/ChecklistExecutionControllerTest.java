@@ -93,7 +93,7 @@ class ChecklistExecutionControllerTest {
 
         when(executionService.startExecution(1L)).thenReturn(dto);
 
-        mockMvc.perform(get("/executions/start/1"))
+        mockMvc.perform(post("/executions/start/1"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/executions/1"));
     }

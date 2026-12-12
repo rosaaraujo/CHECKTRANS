@@ -75,6 +75,26 @@ class ChecklistExecutionServiceTest {
     }
 
     @Test
+    void shouldReopenExecution_whenOneIsInProgress() {
+        Checklist checklist = new Checklist();
+        checklist.setId(1L);
+        checklist.setCode("CT-001");
+        ChecklistExecution inProgress = new ChecklistExecution();
+        inProgress.setId(7L);
+        inProgress.setChecklist(checklist);
+        inProgress.setStatus(ExecutionStatus.IN_PROGRESS);
+
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+        when(executionRepository.findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(1L, ExecutionStatus.IN_PROGRESS))
+                .thenReturn(Optional.of(inProgress));
+
+        ChecklistExecutionDTO result = executionService.startExecution(1L);
+
+        assertEquals(7L, result.getId());
+        verify(executionRepository, never()).save(any());
+    }
+
+    @Test
     void shouldThrowExceptionWhenChecklistNotFound() {
         when(checklistRepository.findById(999L)).thenReturn(Optional.empty());
 

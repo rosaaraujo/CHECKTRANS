@@ -188,10 +188,11 @@
                             </div>
                         </form>
 
-                        <a th:href="@{/executions/start/{checklistId}(checklistId=${checklist.id})}"
-                           class="btn btn-success w-100 mb-2">
-                            <i class="fas fa-play me-1"></i>Ejecutar Lista
-                        </a>
+                        <form th:action="@{/executions/start/{checklistId}(checklistId=${checklist.id})}" method="post">
+                            <button type="submit" class="btn btn-success w-100 mb-2">
+                                <i class="fas fa-play me-1"></i>Ejecutar Lista
+                            </button>
+                        </form>
 
                         <form th:action="@{/checklists/{id}/delete(id=${checklist.id})}" method="post"
                               onsubmit="return confirm('¿Está seguro de eliminar esta lista de chequeo')">

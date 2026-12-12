@@ -426,7 +426,7 @@ docker compose up --build
 | `src/main/java/.../repository/ChecklistExecutionPhaseRepository.java` | Repositorio con findByExecutionIdOrderByPhaseOrderAsc |
 | `src/main/java/.../repository/ChecklistExecutionItemRepository.java` | Repositorio con findByExecutionPhaseIdOrderByItemOrderAsc |
 | `src/main/java/.../service/ChecklistExecutionService.java` | Servicio con startExecution (crea desde checklist copiando fases/items), findById, findAll, saveItems, complete |
-| `src/main/java/.../controller/ChecklistExecutionController.java` | MVC controller con endpoints GET /executions (list), GET /executions/{id} (execute/detail según status), GET /executions/start/{checklistId}, POST /executions/{id}/save, POST /executions/{id}/complete |
+| `src/main/java/.../controller/ChecklistExecutionController.java` | MVC controller con endpoints GET /executions (list), GET /executions/{id} (execute/detail según status), POST /executions/start/{checklistId} (reabre la ejecución en curso si existe), POST /executions/{id}/save, POST /executions/{id}/complete |
 | `src/main/resources/templates/execution/list.html` | Vista de listado con tabla responsive, paginación, badges de estado |
 | `src/main/resources/templates/execution/execute.html` | Vista de ejecución con botones SI/NO/NA, observaciones por item/fase/general, resumen en vivo, guardar/completar |
 | `src/main/resources/templates/execution/detail.html` | Vista de detalle read-only con resultados coloreados, resumen, enlace a checklist |

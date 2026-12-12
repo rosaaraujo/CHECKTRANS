@@ -1,6 +1,7 @@
 package es.araujo.checktrans.repository;
 
 import es.araujo.checktrans.domain.ChecklistExecution;
+import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,4 +16,6 @@ public interface ChecklistExecutionRepository extends JpaRepository<ChecklistExe
     Optional<ChecklistExecution> findTopByChecklistIdOrderByCreatedAtDesc(Long checklistId);
 
     boolean existsByChecklistId(Long checklistId);
+
+    Optional<ChecklistExecution> findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(Long checklistId, ExecutionStatus status);
 }

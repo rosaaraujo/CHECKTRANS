@@ -49,10 +49,10 @@ public class ChecklistExecutionController {
         return "execution/detail";
     }
 
-    @GetMapping("/start/{checklistId}")
+    @PostMapping("/start/{checklistId}")
     public String start(@PathVariable Long checklistId, RedirectAttributes redirectAttributes) {
         ChecklistExecutionDTO execution = executionService.startExecution(checklistId);
-        redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n iniciada correctamente");
+        redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n en curso abierta correctamente");
         return "redirect:/executions/" + execution.getId();
     }
 
