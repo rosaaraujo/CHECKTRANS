@@ -13,6 +13,7 @@ import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
+import es.araujo.checktrans.exception.RequiredItemsPendingException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -140,6 +141,16 @@ class ChecklistExecutionControllerTest {
                     .andExpect(redirectedUrl("/executions/1"))
                     .andExpect(flash().attribute("error", "La ejecuci\u00f3n ya est\u00e1 completada y no se puede modificar"));
         }
+    }
+
+    @Test
+    void shouldRedirectWithError_whenRequiredItemsArePending() throws Exception {
+        when(executionService.complete(1L)).thenThrow(new RequiredItemsPendingException(List.of("Permiso")));
+
+        mockMvc.perform(post("/executions/1/complete"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/executions/1"))
+                .andExpect(flash().attribute("error", "Faltan elementos obligatorios por responder: Permiso"));
     }
 
     @Test

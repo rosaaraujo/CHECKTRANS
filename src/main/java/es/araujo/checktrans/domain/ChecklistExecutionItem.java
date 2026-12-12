@@ -37,6 +37,9 @@ public class ChecklistExecutionItem {
     @Column(columnDefinition = "TEXT")
     private String observations;
 
+    @Column
+    private Boolean required;
+
     public ChecklistExecutionItem() {}
 
     public Long getId() { return id; }
@@ -49,6 +52,8 @@ public class ChecklistExecutionItem {
     public void setDescription(String description) { this.description = description; }
     public Integer getItemOrder() { return itemOrder; }
     public void setItemOrder(Integer itemOrder) { this.itemOrder = itemOrder; }
+    public Boolean getRequired() { return required; }
+    public void setRequired(Boolean required) { this.required = required; }
     public String getValue() { return value; }
     public void setValue(String value) { this.value = value; }
     public String getObservations() { return observations; }

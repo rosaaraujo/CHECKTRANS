@@ -63,6 +63,7 @@ checktrans/
 │   │   │   │   ├── DuplicateCodeException.java
 │   │   │   │   ├── ChecklistInUseException.java
 │   │   │   │   ├── ExecutionClosedException.java
+│   │   │   │   ├── RequiredItemsPendingException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java

@@ -13,6 +13,7 @@ import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
+import es.araujo.checktrans.exception.RequiredItemsPendingException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
@@ -24,6 +25,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -205,6 +207,52 @@ class ChecklistExecutionServiceTest {
         execution.setStatus(ExecutionStatus.COMPLETED);
         execution.setEndDateTime(LocalDateTime.of(2026, 1, 1, 10, 0));
         return execution;
+    }
+
+    @Test
+    void shouldCopyRequiredToExecutionItems_whenStarting() {
+        es.araujo.checktrans.domain.ChecklistItem checklistItem = new es.araujo.checktrans.domain.ChecklistItem();
+        checklistItem.setDescription("Permiso");
+        checklistItem.setItemOrder(1);
+        checklistItem.setRequired(true);
+        Checklist checklist = new Checklist();
+        checklist.setId(1L);
+        checklist.addItem(checklistItem);
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+        when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        ArgumentCaptor<ChecklistExecution> captor = ArgumentCaptor.forClass(ChecklistExecution.class);
+
+        executionService.startExecution(1L);
+
+        verify(executionRepository).save(captor.capture());
+        assertTrue(captor.getValue().getPhases().get(0).getItems().get(0).getRequired());
+    }
+
+    @Test
+    void shouldNotComplete_whenRequiredItemsArePending() {
+        ChecklistExecutionPhase phase = new ChecklistExecutionPhase();
+        phase.addItem(executionItem("Permiso", true, null));
+        phase.addItem(executionItem("Estiba", false, null));
+        phase.addItem(executionItem("Seguro", true, "NA"));
+        ChecklistExecution execution = new ChecklistExecution();
+        execution.setStatus(ExecutionStatus.IN_PROGRESS);
+        execution.addPhase(phase);
+        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
+
+        RequiredItemsPendingException exception =
+                assertThrows(RequiredItemsPendingException.class, () -> executionService.complete(1L));
+
+        assertEquals("Faltan elementos obligatorios por responder: Permiso", exception.getMessage());
+        assertEquals(ExecutionStatus.IN_PROGRESS, execution.getStatus());
+        verify(executionRepository, never()).save(any());
+    }
+
+    private ChecklistExecutionItem executionItem(String description, boolean required, String value) {
+        ChecklistExecutionItem item = new ChecklistExecutionItem();
+        item.setDescription(description);
+        item.setRequired(required);
+        item.setValue(value);
+        return item;
     }
 
     @Test

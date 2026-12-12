@@ -10,6 +10,7 @@ import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
+import es.araujo.checktrans.exception.RequiredItemsPendingException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
@@ -91,6 +92,7 @@ public class ChecklistExecutionService {
                     execItem.setCode(checklistItem.getCode() != null ? checklistItem.getCode() : "ITEM_" + checklistItem.getItemOrder());
                     execItem.setDescription(checklistItem.getDescription());
                     execItem.setItemOrder(checklistItem.getItemOrder());
+                    execItem.setRequired(checklistItem.getRequired());
                     phase.addItem(execItem);
                 }
                 execution.addPhase(phase);
@@ -120,12 +122,26 @@ public class ChecklistExecutionService {
     public ChecklistExecutionDTO complete(Long executionId) {
         ChecklistExecution execution = findOpenExecution(executionId);
 
+        List<String> pendingItems = execution.getPhases().stream()
+                .flatMap(phase -> phase.getItems().stream())
+                .filter(this::isRequiredAndUnanswered)
+                .map(ChecklistExecutionItem::getDescription)
+                .toList();
+        if (!pendingItems.isEmpty()) {
+            throw new RequiredItemsPendingException(pendingItems);
+        }
+
         execution.setStatus(ExecutionStatus.COMPLETED);
         execution.setEndDateTime(LocalDateTime.now());
 
         ChecklistExecution saved = executionRepository.save(execution);
         log.info("ChecklistExecution {} completed", executionId);
         return toDTO(saved);
+    }
+
+    private boolean isRequiredAndUnanswered(ChecklistExecutionItem item) {
+        return Boolean.TRUE.equals(item.getRequired())
+                && (item.getValue() == null || item.getValue().isBlank());
     }
 
     private ChecklistExecution findOpenExecution(Long executionId) {
