@@ -1,5 +1,6 @@
 package es.araujo.checktrans.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -56,7 +57,8 @@ class ChecklistControllerTest {
         mockMvc.perform(get("/checklists/new"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/form"))
-                .andExpect(model().attributeExists("checklist"));
+                .andExpect(model().attributeExists("checklist"))
+                .andExpect(content().string(containsString("/js/checklist-form.js")));
     }
 
     @Test

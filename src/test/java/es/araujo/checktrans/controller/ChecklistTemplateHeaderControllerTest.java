@@ -1,5 +1,6 @@
 package es.araujo.checktrans.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -58,7 +59,8 @@ class ChecklistTemplateHeaderControllerTest {
                 .andExpect(view().name("header/form"))
                 .andExpect(model().attributeExists("template"))
                 .andExpect(model().attributeExists("header"))
-                .andExpect(model().attributeExists("headerTypes"));
+                .andExpect(model().attributeExists("headerTypes"))
+                .andExpect(content().string(containsString("toggleOptions")));
     }
 
     @Test
