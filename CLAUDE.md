@@ -9,6 +9,7 @@ El detalle y el seguimiento de cada punto (B00-B31) están en `docs/fase B - ref
 ### Ciclo de trabajo
 
 - Cada punto se hace solo cuando se pide por su número, y de uno en uno.
+- Antes de ejecutar un punto, explicarlo con detalle y añadir la explicación a su apartado del documento de la Fase B; se implementa cuando se confirme.
 - Implementar, test nuevo o ajustado (patrón AAA), `.\mvnw.cmd test`, anotar estado, fecha, tests, notas y la comprobación hecha en la aplicación (sección "Comprobaciones") en el documento de la Fase B (y en los `.md` afectados) y enseñar el resultado.
 - Commit solo si se pide.
 - B27 requiere una decisión y B28 requiere visto bueno (dependencia nueva) antes de empezar.

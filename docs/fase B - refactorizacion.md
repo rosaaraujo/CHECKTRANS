@@ -8,11 +8,12 @@ El inventario y los fallos salen de **leer** el código: a la apertura de la fas
 
 Cada punto se hace solo cuando se pide por su número, y de uno en uno:
 
-1. Implementar.
-2. Test nuevo o ajustado (patrón AAA).
-3. `.\mvnw.cmd test`.
-4. Anotar aquí estado, fecha, tests y notas (y en los `.md` afectados).
-5. Enseñar el resultado. Commit solo si se pide.
+1. Explicar el punto con detalle, añadir la explicación a su apartado y esperar confirmación.
+2. Implementar.
+3. Test nuevo o ajustado (patrón AAA).
+4. `.\mvnw.cmd test`.
+5. Anotar aquí estado, fecha, tests, notas y la comprobación en la aplicación (y en los `.md` afectados).
+6. Enseñar el resultado. Commit solo si se pide.
 
 **Estándares:** Controller → Service → Repository, DTOs, sin Lombok ni comentarios, inyección por constructor, Thymeleaf + Vanilla JS.
 
@@ -46,7 +47,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B21 | Las plantillas inactivas se siguen ofreciendo al crear listas | 4 | Hecho | 12/12/2026 | `shouldOfferOnlyActiveTemplates_whenCreatingChecklist`, `shouldRedirectWithError_whenCreatingFromInactiveTemplate`; 206 en verde; probado en el navegador | El desplegable solo ofrece activas; "Crear Lista" en una inactiva avisa. El botón sigue visible |
 | B22 | El mensaje de código duplicado sale en inglés | 4 | Hecho | 12/12/2026 | `DuplicateCodeExceptionTest`; 207 en verde; probado en el navegador | El mensaje nombra el recurso en español |
 | B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Hecho | 12/12/2026 | `shouldReturn404_whenUrlDoesNotExist`; 208 en verde; probado en el navegador | También los ficheros estáticos inexistentes dan 404 |
-| B24 | Sobra `index.html` | 4 | Pendiente | | |  |
+| B24 | Sobra `index.html` | 4 | Hecho | 12/12/2026 | Sin test nuevo (`HomeControllerTest` cubre la redirección); 208 en verde; enlaces probados en el navegador | Fichero borrado. Quedan sin uso `ChecktransProperties` y el estilo `mobile-stack` |
 | B25 | Rellenar cabeceras: guardado | 5 | Pendiente | | |  |
 | B26 | Rellenar cabeceras: pantalla | 5 | Pendiente | | | Depende de B25 |
 | B27 | Resultado duplicado | 5 | Pendiente | | | Requiere decisión |
@@ -216,6 +217,16 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 
 **B24. Sobra `index.html`** desde que `/` redirige a las listas. Borrar el fichero.
 
+*Qué es.* `src/main/resources/templates/index.html` era la portada: versión de la aplicación y dos botones, "Ver Listas" y "Nueva Lista".
+
+*Por qué sobra.* Desde B01, `HomeController` responde a `/` redirigiendo a `/checklists` y ningún controlador devuelve ya esa vista. Los enlaces "Inicio" apuntan a `/`, así que llevan a las listas.
+
+*Consecuencias de dejarlo.* Ninguna para quien usa la aplicación: no se puede llegar a esa pantalla. Confunde al leer el código y usa un dato (`appVersion`) que ya nadie rellena.
+
+*Qué se hará.* Borrar el fichero y quitarlo del árbol de `docs/AGENTS.md`. No lleva test nuevo: `HomeControllerTest` ya comprueba la redirección. Se comprobará que `/` y los enlaces "Inicio" siguen llevando a las listas.
+
+*Qué no incluye.* La clase `ChecktransProperties` quedó sin uso con el mismo cambio, y la regla CSS `mobile-stack` solo la usaba la portada. Los estilos `stat-*` siguen en uso en `demo-ui.html`.
+
 **B31. Una petición mal formada devuelve 500** (detectado al explicar B23). `exception/GlobalExceptionHandler.java` y su test.
 
 *Qué pasa.* La aplicación contesta "500 · Ha ocurrido un error inesperado" a peticiones que están mal hechas, como si hubiera fallado ella. El número de la respuesta indica de quién es el problema: los 400 son de la petición y los 500 del servidor.
@@ -307,3 +318,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B21 | Clic y código | Con T1 desactivada (HTTP) y T2 activa: leer el desplegable de nueva lista (código); pulsar "Crear Lista" en el detalle de T1 (clic) | El desplegable solo ofrece T2; T1 muestra el aviso y no abre el formulario |
 | B22 | Clic | Crear una plantilla con el código de otra existente (campos rellenados con código, botón "Guardar Plantilla" con clic) | "Ya existe una plantilla con el código 'T1'" junto al campo. Fases, items, cabeceras y listas, solo por test |
 | B23 | Clic y HTTP | Abrir `/no-existe` y pulsar "Volver a Listas"; pedir por HTTP otra URL y un CSS inexistentes | Responden 404 con la página de no encontrado; el botón lleva a las listas |
+| B24 | Clic y HTTP | Pedir `/` por HTTP; en Plantillas, pulsar "Inicio" en la barra superior y en la miga | Las tres llevan a `/checklists` |

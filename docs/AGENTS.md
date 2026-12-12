@@ -98,7 +98,6 @@ checktrans/
 │   │       │       ├── app.js
 │   │       │       └── checklist-form.js
 │   │       └── templates/
-│   │           ├── index.html
 │   │           ├── error/
 │   │           │   ├── 404.html
 │   │           │   ├── 409.html
