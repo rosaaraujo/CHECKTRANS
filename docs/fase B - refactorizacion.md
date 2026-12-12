@@ -30,7 +30,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B05 | Borrar una lista con ejecuciones da error 500 | 1 | Hecho | 12/12/2026 | `shouldNotDeleteChecklist_whenItHasExecutions` y `shouldRedirectToDetailWithError_whenDeletingChecklistWithExecutions`; 184 en verde; probado en el navegador | Se impide el borrado y se avisa, para conservar el histórico (`ChecklistInUseException`) |
 | B06 | El orden de fases e items de plantilla no está garantizado | 2 | Hecho | 12/12/2026 | `shouldLoadPhasesAndItemsByOrder_whenSavedOutOfOrder`; 185 en verde; comprobado en la app (perfil dev) | `@OrderBy` en fases de la versión e items de la fase |
 | B07 | El resumen de una ejecución completada muestra siempre 0 | 2 | Hecho | 12/12/2026 | `shouldShowDetailPageForCompleted` comprueba que no hay `:has(`; 185 en verde; probado en el navegador | Se deja solo el recuento final del script |
-| B08 | El error de código duplicado no se ve en cabeceras | 2 | Pendiente | | |  |
+| B08 | El error de código duplicado no se ve en cabeceras | 2 | Hecho | 12/12/2026 | `shouldReturnFormOnDuplicateCodeOnCreate` (cabeceras) comprueba `is-invalid`; 185 en verde; probado en el navegador | El mensaje sigue en inglés (B22) |
 | B09 | Los errores de validación de listas salen como `{checklist.code.required}` | 2 | Pendiente | | |  |
 | B10 | Cada clic en "Ejecutar Lista" crea otra ejecución | 3 | Pendiente | | |  |
 | B11 | Una ejecución completada todavía se puede modificar | 3 | Pendiente | | |  |

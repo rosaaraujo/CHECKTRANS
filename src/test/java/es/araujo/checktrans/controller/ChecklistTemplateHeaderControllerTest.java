@@ -112,7 +112,8 @@ class ChecklistTemplateHeaderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("header/form"))
                 .andExpect(model().attributeExists("template"))
-                .andExpect(model().attributeExists("headerTypes"));
+                .andExpect(model().attributeExists("headerTypes"))
+                .andExpect(content().string(containsString("is-invalid")));
     }
 
     @Test

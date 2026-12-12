@@ -34,14 +34,14 @@
                                 <div th:if="${headerId != null}" class="col-md-4 mb-3">
                                     <label for="headerOrder" class="form-label">Orden <span class="text-danger">*</span></label>
                                     <input type="number" id="headerOrder" th:field="*{headerOrder}"
-                                           class="form-control" min="1">
+                                           class="form-control" th:classappend="${#fields.hasErrors('headerOrder')} ? 'is-invalid'" min="1">
                                     <div class="invalid-feedback" th:if="${#fields.hasErrors('headerOrder')}"
                                          th:errors="*{headerOrder}">Error</div>
                                 </div>
                                 <div class="col-md-8 mb-3">
                                     <label for="code" class="form-label">C&oacute;digo <span class="text-danger">*</span></label>
                                     <input type="text" id="code" th:field="*{code}"
-                                           class="form-control" maxlength="20">
+                                           class="form-control" th:classappend="${#fields.hasErrors('code')} ? 'is-invalid'" maxlength="20">
                                     <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}"
                                          th:errors="*{code}">Error</div>
                                 </div>
@@ -50,7 +50,7 @@
                             <div class="mb-3">
                                 <label for="label" class="form-label">Etiqueta <span class="text-danger">*</span></label>
                                 <input type="text" id="label" th:field="*{label}"
-                                       class="form-control" maxlength="200">
+                                       class="form-control" th:classappend="${#fields.hasErrors('label')} ? 'is-invalid'" maxlength="200">
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('label')}"
                                      th:errors="*{label}">Error</div>
                             </div>
@@ -58,7 +58,7 @@
                             <div class="mb-3">
                                 <label for="headerType" class="form-label">Tipo <span class="text-danger">*</span></label>
                                 <select id="headerType" th:field="*{headerType}"
-                                        class="form-select">
+                                        class="form-select" th:classappend="${#fields.hasErrors('headerType')} ? 'is-invalid'">
                                     <option value="">Seleccione un tipo</option>
                                     <option th:each="type : ${headerTypes}"
                                             th:value="${type}"
@@ -71,7 +71,7 @@
                             <div class="mb-3" id="optionsGroup" style="display:none;">
                                 <label for="options" class="form-label">Opciones</label>
                                 <textarea id="options" th:field="*{options}"
-                                          class="form-control" rows="3" maxlength="4000"
+                                          class="form-control" th:classappend="${#fields.hasErrors('options')} ? 'is-invalid'" rows="3" maxlength="4000"
                                           placeholder="Una opci&oacute;n por l&iacute;nea"></textarea>
                                 <div class="form-text">Ingrese una opci&oacute;n por l&iacute;nea (solo para tipo Selecci&oacute;n)</div>
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('options')}"
