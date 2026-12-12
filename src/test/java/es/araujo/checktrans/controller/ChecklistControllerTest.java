@@ -73,14 +73,37 @@ class ChecklistControllerTest {
 
     @Test
     void shouldShowCreateForm() throws Exception {
-        Page<ChecklistTemplateDTO> emptyTemplates = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
-        when(templateService.findAll(any(Pageable.class))).thenReturn(emptyTemplates);
+        when(templateService.findActive()).thenReturn(List.of());
 
         mockMvc.perform(get("/checklists/new"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/form"))
                 .andExpect(model().attributeExists("checklist"))
                 .andExpect(content().string(containsString("/js/checklist-form.js")));
+    }
+
+    @Test
+    void shouldOfferOnlyActiveTemplates_whenCreatingChecklist() throws Exception {
+        ChecklistTemplateDTO active = new ChecklistTemplateDTO();
+        active.setId(1L);
+        active.setActive(true);
+        when(templateService.findActive()).thenReturn(List.of(active));
+
+        mockMvc.perform(get("/checklists/new"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("templates", List.of(active)));
+    }
+
+    @Test
+    void shouldRedirectWithError_whenCreatingFromInactiveTemplate() throws Exception {
+        ChecklistTemplateDTO inactive = new ChecklistTemplateDTO();
+        inactive.setId(2L);
+        inactive.setActive(false);
+        when(templateService.findById(2L)).thenReturn(inactive);
+
+        mockMvc.perform(get("/checklists/from-template/2"))
+                .andExpect(redirectedUrl("/templates/2"))
+                .andExpect(flash().attributeExists("error"));
     }
 
     @Test
@@ -131,8 +154,7 @@ class ChecklistControllerTest {
 
     @Test
     void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
-        Page<ChecklistTemplateDTO> emptyTemplates = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
-        when(templateService.findAll(any(Pageable.class))).thenReturn(emptyTemplates);
+        when(templateService.findActive()).thenReturn(List.of());
         when(checklistService.create(any(ChecklistCreateDTO.class)))
                 .thenThrow(new DuplicateCodeException("Checklist", "CT-001"));
 
@@ -152,8 +174,7 @@ class ChecklistControllerTest {
         template.setId(1L);
         template.setCode("TPL-001");
         template.setName("Template 1");
-        Page<ChecklistTemplateDTO> templatePage = new PageImpl<>(List.of(template), PageRequest.of(0, 10), 1);
-        when(templateService.findAll(any(Pageable.class))).thenReturn(templatePage);
+        when(templateService.findActive()).thenReturn(List.of(template));
         when(templateService.findById(1L)).thenReturn(template);
         when(checklistService.create(any(ChecklistCreateDTO.class)))
                 .thenThrow(new DuplicateCodeException("Checklist", "CT-001"));

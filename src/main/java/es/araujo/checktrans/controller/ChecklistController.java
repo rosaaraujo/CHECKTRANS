@@ -77,20 +77,25 @@ public class ChecklistController {
     public String showCreateForm(Model model) {
         model.addAttribute("checklist", new ChecklistCreateDTO());
         model.addAttribute("statuses", ChecklistStatus.values());
-        List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
-        model.addAttribute("templates", templates);
+        model.addAttribute("templates", templateService.findActive());
         return VIEW_FORM;
     }
 
     @GetMapping("/from-template/{templateId}")
-    public String showCreateFromTemplate(@PathVariable Long templateId, Model model) {
+    public String showCreateFromTemplate(@PathVariable Long templateId,
+                                         Model model,
+                                         RedirectAttributes redirectAttributes) {
         ChecklistTemplateDTO template = templateService.findById(templateId);
+        if (!Boolean.TRUE.equals(template.getActive())) {
+            redirectAttributes.addFlashAttribute("error",
+                    "La plantilla est\u00e1 desactivada y no admite listas nuevas");
+            return "redirect:/templates/" + templateId;
+        }
         ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
         createDTO.setTemplateId(templateId);
         model.addAttribute("checklist", createDTO);
         model.addAttribute("statuses", ChecklistStatus.values());
-        List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
-        model.addAttribute("templates", templates);
+        model.addAttribute("templates", templateService.findActive());
         model.addAttribute("selectedTemplate", template);
         return VIEW_FORM;
     }
@@ -102,8 +107,7 @@ public class ChecklistController {
                          RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
             model.addAttribute("statuses", ChecklistStatus.values());
-            List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
-            model.addAttribute("templates", templates);
+            model.addAttribute("templates", templateService.findActive());
             addSelectedTemplate(model, createDTO.getTemplateId());
             return VIEW_FORM;
         }
@@ -114,8 +118,7 @@ public class ChecklistController {
             return REDIRECT_CHECKLISTS + "/" + created.getId();
         } catch (DuplicateCodeException e) {
             model.addAttribute("statuses", ChecklistStatus.values());
-            List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
-            model.addAttribute("templates", templates);
+            model.addAttribute("templates", templateService.findActive());
             addSelectedTemplate(model, createDTO.getTemplateId());
             result.rejectValue("code", "duplicate", e.getMessage());
             return VIEW_FORM;

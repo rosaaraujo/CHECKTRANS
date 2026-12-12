@@ -44,6 +44,14 @@ public class ChecklistTemplateService {
     }
 
     @Transactional(readOnly = true)
+    public List<ChecklistTemplateDTO> findActive() {
+        return templateRepository.findByActiveTrue()
+                .stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ChecklistTemplateDTO findById(Long id) {
         log.debug("Finding template by id: {}", id);
         ChecklistTemplate template = templateRepository.findById(id)
