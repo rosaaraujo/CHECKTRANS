@@ -3,9 +3,15 @@ package es.araujo.checktrans.controller;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
+import es.araujo.checktrans.exception.ChecklistInUseException;
+import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.HeaderValueRejectedException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
+import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
@@ -73,20 +79,25 @@ public class ChecklistController {
     public String showCreateForm(Model model) {
         model.addAttribute("checklist", new ChecklistCreateDTO());
         model.addAttribute("statuses", ChecklistStatus.values());
-        List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
-        model.addAttribute("templates", templates);
+        model.addAttribute("templates", templateService.findActive());
         return VIEW_FORM;
     }
 
     @GetMapping("/from-template/{templateId}")
-    public String showCreateFromTemplate(@PathVariable Long templateId, Model model) {
+    public String showCreateFromTemplate(@PathVariable Long templateId,
+                                         Model model,
+                                         RedirectAttributes redirectAttributes) {
         ChecklistTemplateDTO template = templateService.findById(templateId);
+        if (!Boolean.TRUE.equals(template.getActive())) {
+            redirectAttributes.addFlashAttribute("error",
+                    "La plantilla est\u00e1 desactivada y no admite listas nuevas");
+            return "redirect:/templates/" + templateId;
+        }
         ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
         createDTO.setTemplateId(templateId);
         model.addAttribute("checklist", createDTO);
         model.addAttribute("statuses", ChecklistStatus.values());
-        List<ChecklistTemplateDTO> templates = templateService.findAll(Pageable.unpaged()).getContent();
-        model.addAttribute("templates", templates);
+        model.addAttribute("templates", templateService.findActive());
         model.addAttribute("selectedTemplate", template);
         return VIEW_FORM;
     }
@@ -98,12 +109,22 @@ public class ChecklistController {
                          RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
             model.addAttribute("statuses", ChecklistStatus.values());
+            model.addAttribute("templates", templateService.findActive());
+            addSelectedTemplate(model, createDTO.getTemplateId());
             return VIEW_FORM;
         }
 
-        ChecklistDTO created = checklistService.create(createDTO);
-        redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
-        return REDIRECT_CHECKLISTS + "/" + created.getId();
+        try {
+            ChecklistDTO created = checklistService.create(createDTO);
+            redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
+            return REDIRECT_CHECKLISTS + "/" + created.getId();
+        } catch (DuplicateCodeException e) {
+            model.addAttribute("statuses", ChecklistStatus.values());
+            model.addAttribute("templates", templateService.findActive());
+            addSelectedTemplate(model, createDTO.getTemplateId());
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @GetMapping("/{id}")
@@ -137,15 +158,47 @@ public class ChecklistController {
     public String updateStatus(@PathVariable Long id,
                                @RequestParam ChecklistStatus status,
                                RedirectAttributes redirectAttributes) {
-        checklistService.updateStatus(id, status);
-        redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
+        try {
+            checklistService.updateStatus(id, status);
+            redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
+        } catch (InvalidStatusTransitionException | HeaderValueRejectedException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return REDIRECT_CHECKLISTS + "/" + id;
+    }
+
+    @PostMapping("/{id}/headers")
+    public String saveHeaders(@PathVariable Long id,
+                              @ModelAttribute ChecklistHeaderSaveDTO saveDTO,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            checklistService.saveHeaderValues(id, saveDTO);
+            redirectAttributes.addFlashAttribute("success", "Datos de cabecera guardados");
+        } catch (HeaderValueRejectedException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
         return REDIRECT_CHECKLISTS + "/" + id;
     }
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
-        checklistService.delete(id);
+        try {
+            checklistService.delete(id);
+        } catch (ChecklistInUseException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return REDIRECT_CHECKLISTS + "/" + id;
+        }
         redirectAttributes.addFlashAttribute("success", "Lista de chequeo eliminada correctamente");
         return REDIRECT_CHECKLISTS;
+    }
+
+    private void addSelectedTemplate(Model model, Long templateId) {
+        if (templateId != null) {
+            try {
+                model.addAttribute("selectedTemplate", templateService.findById(templateId));
+            } catch (ResourceNotFoundException e) {
+                // plantilla eliminada entre medias, ignorar
+            }
+        }
     }
 }

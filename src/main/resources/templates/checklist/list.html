@@ -61,78 +61,92 @@
             </div>
         </div>
 
-        <div th:if="${not #lists.isEmpty(checklists.content)}">
-            <div class="card card-checktrans">
-                <div class="table-responsive">
-                    <table class="table table-checktrans">
-                        <thead>
-                            <tr>
-                                <th>C&oacute;digo</th>
-                                <th>Inspector</th>
-                                <th class="d-none d-md-table-cell">Fecha</th>
-                                <th>Estado</th>
-                                <th class="text-end">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="checklist : ${checklists.content}">
-                                <td data-label="C&oacute;digo">
-                                    <strong th:text="${checklist.code}">CT-001</strong>
-                                </td>
-                                <td data-label="Inspector" th:text="${checklist.inspectorName}">Inspector</td>
-                                <td data-label="Fecha" class="d-none d-md-table-cell"
-                                    th:text="${#temporals.format(checklist.checkDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
-                                <td data-label="Estado">
-                                    <th:block th:switch="${checklist.status.name()}">
-                                        <span th:case="'DRAFT'" class="badge badge-status badge-draft">DRAFT</span>
-                                        <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETED</span>
-                                        <span th:case="'APPROVED'" class="badge badge-status badge-approved">APPROVED</span>
-                                        <span th:case="'REJECTED'" class="badge badge-status badge-rejected">REJECTED</span>
-                                    </th:block>
-                                </td>
-                                <td data-label="Acciones" class="text-end">
-                                    <a th:href="@{/checklists/{id}(id=${checklist.id})}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+        <div th:if="${not #lists.isEmpty(checklists.content)}" class="row g-4">
+            <div th:each="checklist : ${checklists.content}" class="col-md-6 col-lg-4">
+                <div class="card card-checktrans h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong th:text="${checklist.code}">CT-001</strong>
+                        <th:block th:switch="${checklist.status.name()}">
+                            <span th:case="'DRAFT'" class="badge badge-status badge-draft">DRAFT</span>
+                            <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETED</span>
+                            <span th:case="'APPROVED'" class="badge badge-status badge-approved">APPROVED</span>
+                            <span th:case="'REJECTED'" class="badge badge-status badge-rejected">REJECTED</span>
+                        </th:block>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <i class="fas fa-user me-1 text-muted"></i>
+                            <span th:text="${checklist.inspectorName}">Inspector</span>
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-calendar me-1 text-muted"></i>
+                            <span th:text="${#temporals.format(checklist.checkDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                        </div>
+                        <div th:if="${checklist.templateId != null}" class="mb-3">
+                            <i class="fas fa-file-alt me-1 text-muted"></i>
+                            <span th:text="${checklist.templateName}">Plantilla</span>
+                        </div>
+                        <div class="row text-center g-2 mt-auto">
+                            <div class="col-4">
+                                <div class="border rounded p-2">
+                                    <div class="fw-bold fs-5" th:text="${checklist.headerCount}">0</div>
+                                    <small class="text-muted">Cabeceras</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="border rounded p-2">
+                                    <div class="fw-bold fs-5" th:text="${checklist.phaseCount}">0</div>
+                                    <small class="text-muted">Fases</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="border rounded p-2">
+                                    <div class="fw-bold fs-5" th:text="${checklist.itemCount}">0</div>
+                                    <small class="text-muted">Items</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer text-end bg-transparent">
+                        <a th:href="@{/checklists/{id}(id=${checklist.id})}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye me-1"></i>Ver Detalle
+                        </a>
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <div th:if="${checklists.totalPages > 1}" class="d-flex justify-content-center mt-4">
-                <nav>
-                    <ul class="pagination">
-                        <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=0, search=${search})}">
-                                <i class="fas fa-angle-double-left"></i>
-                            </a>
-                        </li>
-                        <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=${checklists.number - 1}, search=${search})}">
-                                <i class="fas fa-angle-left"></i>
-                            </a>
-                        </li>
-                        <li class="page-item" th:each="i : ${#numbers.sequence(0, checklists.totalPages - 1)}"
-                            th:classappend="${i == checklists.number} ? 'active'">
-                            <a class="page-link" th:href="@{/checklists(page=${i}, search=${search})}"
-                               th:text="${i + 1}">1</a>
-                        </li>
-                        <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=${checklists.number + 1}, search=${search})}">
-                                <i class="fas fa-angle-right"></i>
-                            </a>
-                        </li>
-                        <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/checklists(page=${checklists.totalPages - 1}, search=${search})}">
-                                <i class="fas fa-angle-double-right"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
+        <div th:if="${checklists.totalPages > 1}" class="d-flex justify-content-center mt-4">
+            <nav>
+                <ul class="pagination">
+                    <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=0, search=${search})}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${checklists.number == 0} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=${checklists.number - 1}, search=${search})}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, checklists.totalPages - 1)}"
+                        th:classappend="${i == checklists.number} ? 'active'">
+                        <a class="page-link" th:href="@{/checklists(page=${i}, search=${search})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=${checklists.number + 1}, search=${search})}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item" th:classappend="${checklists.number == checklists.totalPages - 1} ? 'disabled'">
+                        <a class="page-link" th:href="@{/checklists(page=${checklists.totalPages - 1}, search=${search})}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </div>
 </body>

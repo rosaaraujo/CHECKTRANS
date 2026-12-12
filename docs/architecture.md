@@ -32,7 +32,7 @@ CHECKTRANS es una aplicación web corporativa monolítica para la gestión de li
 ┌───────────────────────▼─────────────────────────────────┐
 │                   SERVICE (Aplicación)                   │
 │   @Service  │  @Transactional  │  Lógica de negocio     │
-│   Mappers (Entity ↔ DTO)  │  Excepciones de dominio    │
+│   Conversión Entity ↔ DTO │  Excepciones de dominio    │
 └───────────────────────┬─────────────────────────────────┘
                         │
 ┌───────────────────────▼─────────────────────────────────┐
@@ -75,7 +75,8 @@ es.araujo.checktrans
 ├── config/                             # Configuración Spring
 ├── controller/                         # Controladores MVC
 ├── domain/                             # Entidades JPA y lógica de dominio
-│   └── enums/                          # Enumeraciones del dominio
+│   ├── enums/                          # Enumeraciones del dominio
+│   └── template/                       # Entidades de plantillas
 ├── dto/                                # Data Transfer Objects
 ├── exception/                          # Excepciones y manejadores globales
 ├── repository/                         # Repositorios Spring Data JPA
@@ -90,6 +91,8 @@ es.araujo.checktrans
 | dev       | Desarrollo local       | H2         | create-drop | true     | false           |
 | test      | Tests automatizados    | H2         | create-drop | false    | n/a             |
 
+El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main/resources/db/migration` (desactivado en `dev` y `test`). Cada cambio en una entidad necesita un script nuevo (`V2__...`); uno ya aplicado no se modifica.
+
 ## Estrategia de Versionado
 
 **Formato:** SemVer estricto `MAJOR.MINOR.PATCH`
@@ -98,7 +101,7 @@ es.araujo.checktrans
 - **MINOR**: Nueva funcionalidad sin rotura (ej: nueva fase completa)
 - **PATCH**: Correcciones, refactors, documentación
 
-**Versión actual:** `2.0.0-SNAPSHOT` (Fase 7 completada — Gestión de fases)
+**Versión actual:** `2.0.0-SNAPSHOT` (Fase B — Refactorización, en progreso)
 
 ## Estrategia de Despliegue
 
@@ -162,9 +165,9 @@ Commit → Tests → Package → Build Docker → Deploy Railway
 - **Constantes:** UPPER_SNAKE_CASE (DRAFT)
 - **Paquetes:** minúsculas (es.araujo.checktrans.service)
 - **Tablas BD:** snake_case plural (checklists, checklist_items)
-- **Columnas BD:** snake_case (transport_plate, inspector_name)
+- **Columnas BD:** snake_case (inspector_name, check_date)
 - **Tests:** <Clase>Test (ChecklistServiceTest)
-- **Templates:** kebab-case (checklist-form.html)
+- **Templates:** una carpeta por recurso y kebab-case (checklist/form.html, demo-ui.html)
 
 ### Estilo
 - Sin Lombok en producción (código explícito)
@@ -194,6 +197,8 @@ Commit → Tests → Package → Build Docker → Deploy Railway
 |-------------------------------|-------------|-----------|
 | Recurso no encontrado         | 404         | error/404 |
 | Código duplicado              | 409         | error/409 |
+| Parámetro con valor no válido | 400         | error/400 |
+| Método no permitido           | 405         | error/405 |
 | Error interno                 | 500         | error/500 |
 | Validación fallida            | 400         | mismo form |
 

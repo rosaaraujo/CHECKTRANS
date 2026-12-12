@@ -1,6 +1,8 @@
 package es.araujo.checktrans.service;
 
 import es.araujo.checktrans.domain.enums.ChecklistExecutionStatus;
+import es.araujo.checktrans.domain.template.ChecklistItem;
+import es.araujo.checktrans.domain.template.ChecklistPhase;
 import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
@@ -42,6 +44,14 @@ public class ChecklistTemplateService {
     }
 
     @Transactional(readOnly = true)
+    public List<ChecklistTemplateDTO> findActive() {
+        return templateRepository.findByActiveTrue()
+                .stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ChecklistTemplateDTO findById(Long id) {
         log.debug("Finding template by id: {}", id);
         ChecklistTemplate template = templateRepository.findById(id)
@@ -53,7 +63,7 @@ public class ChecklistTemplateService {
         log.debug("Creating template with code: {}", createDTO.getCode());
 
         if (templateRepository.existsByCode(createDTO.getCode())) {
-            throw new DuplicateCodeException(createDTO.getCode());
+            throw new DuplicateCodeException("Template", createDTO.getCode());
         }
 
         ChecklistTemplate template = new ChecklistTemplate();
@@ -86,7 +96,7 @@ public class ChecklistTemplateService {
 
         if (!template.getCode().equals(updateDTO.getCode())
                 && templateRepository.existsByCode(updateDTO.getCode())) {
-            throw new DuplicateCodeException(updateDTO.getCode());
+            throw new DuplicateCodeException("Template", updateDTO.getCode());
         }
 
         template.setCode(updateDTO.getCode());
@@ -103,6 +113,11 @@ public class ChecklistTemplateService {
         newVersion.setActiveVersion(true);
         newVersion.setStatus(ChecklistExecutionStatus.CREADA);
         newVersion.setPublicationDate(LocalDate.now());
+
+        template.getVersions().stream()
+                .filter(ChecklistTemplateVersion::getActiveVersion)
+                .findFirst()
+                .ifPresent(activeVersion -> copyPhases(activeVersion, newVersion));
 
         template.addVersion(newVersion);
 
@@ -157,6 +172,28 @@ public class ChecklistTemplateService {
             throw new ResourceNotFoundException("ChecklistTemplateVersion", versionId);
         }
         return toVersionDTO(version);
+    }
+
+    private void copyPhases(ChecklistTemplateVersion source, ChecklistTemplateVersion target) {
+        for (ChecklistPhase phase : source.getPhases()) {
+            ChecklistPhase phaseCopy = new ChecklistPhase();
+            phaseCopy.setCode(phase.getCode());
+            phaseCopy.setPhaseOrder(phase.getPhaseOrder());
+            phaseCopy.setName(phase.getName());
+            phaseCopy.setDescription(phase.getDescription());
+
+            for (ChecklistItem item : phase.getItems()) {
+                ChecklistItem itemCopy = new ChecklistItem();
+                itemCopy.setCode(item.getCode());
+                itemCopy.setItemOrder(item.getItemOrder());
+                itemCopy.setDescription(item.getDescription());
+                itemCopy.setItemType(item.getItemType());
+                itemCopy.setRequired(item.getRequired());
+                itemCopy.setOptions(item.getOptions());
+                phaseCopy.addItem(itemCopy);
+            }
+            target.addPhase(phaseCopy);
+        }
     }
 
     private ChecklistTemplateDTO toDTO(ChecklistTemplate template) {

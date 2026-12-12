@@ -13,5 +13,7 @@ public interface ChecklistTemplateHeaderRepository extends JpaRepository<Checkli
 
     boolean existsByTemplateIdAndCode(Long templateId, String code);
 
+    Optional<ChecklistTemplateHeader> findTopByTemplateIdOrderByHeaderOrderDesc(Long templateId);
+
     void deleteByTemplateId(Long templateId);
 }

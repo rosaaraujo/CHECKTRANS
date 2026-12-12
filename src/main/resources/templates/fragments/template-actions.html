@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="template-actions(templateId, versionId, phaseId, activePage)">
+        <div class="card card-checktrans mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-cog me-2"></i>Acciones</h5>
+            </div>
+            <div class="card-body">
+                <a th:href="@{/templates/{id}(id=${templateId})}"
+                   class="btn w-100 mb-2"
+                   th:classappend="${activePage == 'detail'} ? 'btn-primary' : 'btn-outline-primary'">
+                    <i class="fas fa-eye me-1"></i>Ver Detalle
+                </a>
+                <a th:href="@{/templates/{id}/edit(id=${templateId})}"
+                   class="btn w-100 mb-2"
+                   th:classappend="${activePage == 'edit'} ? 'btn-primary' : 'btn-outline-primary'">
+                    <i class="fas fa-edit me-1"></i>Editar Plantilla
+                </a>
+                <a th:href="@{/templates/{id}/headers(id=${templateId})}"
+                   class="btn w-100 mb-2"
+                   th:classappend="${activePage == 'headers'} ? 'btn-primary' : 'btn-outline-primary'">
+                    <i class="fas fa-heading me-1"></i>Cabeceras
+                </a>
+                <a th:href="@{/templates/{id}/versions(id=${templateId})}"
+                   class="btn w-100 mb-2"
+                   th:classappend="${activePage == 'versions'} ? 'btn-primary' : 'btn-outline-primary'">
+                    <i class="fas fa-history me-1"></i>Versiones
+                </a>
+                <a th:if="${versionId != null}"
+                   th:href="@{/templates/{id}/versions/{vId}/phases(id=${templateId}, vId=${versionId})}"
+                   class="btn w-100 mb-2"
+                   th:classappend="${activePage == 'phases'} ? 'btn-primary' : 'btn-outline-primary'">
+                    <i class="fas fa-tasks me-1"></i>Fases
+                </a>
+                <a th:if="${versionId != null and phaseId != null}"
+                   th:href="@{/templates/{id}/versions/{vId}/phases/{pId}/items(id=${templateId}, vId=${versionId}, pId=${phaseId})}"
+                   class="btn w-100 mb-2"
+                   th:classappend="${activePage == 'items'} ? 'btn-primary' : 'btn-outline-primary'">
+                    <i class="fas fa-list-check me-1"></i>Items
+                </a>
+                <hr>
+                <a th:href="@{/checklists/from-template/{templateId}(templateId=${templateId})}"
+                   class="btn btn-success w-100">
+                    <i class="fas fa-plus me-1"></i>Crear Lista
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

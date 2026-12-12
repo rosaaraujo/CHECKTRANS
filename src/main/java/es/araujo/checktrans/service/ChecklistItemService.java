@@ -53,9 +53,17 @@ public class ChecklistItemService {
 
         ChecklistPhase phase = phaseRepository.findById(phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        phase.getVersion().requireActive();
 
         if (itemRepository.existsByPhaseIdAndCode(phaseId, createDTO.getCode())) {
-            throw new DuplicateCodeException(createDTO.getCode());
+            throw new DuplicateCodeException("Item", createDTO.getCode());
+        }
+
+        if (createDTO.getItemOrder() == null) {
+            Integer maxOrder = itemRepository.findTopByPhaseIdOrderByItemOrderDesc(phaseId)
+                    .map(ChecklistItem::getItemOrder)
+                    .orElse(0);
+            createDTO.setItemOrder(maxOrder + 1);
         }
 
         ChecklistItem item = new ChecklistItem();
@@ -76,14 +84,17 @@ public class ChecklistItemService {
 
         ChecklistItem item = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
+        item.getPhase().getVersion().requireActive();
 
         if (!item.getCode().equals(updateDTO.getCode())
                 && itemRepository.existsByPhaseIdAndCode(phaseId, updateDTO.getCode())) {
-            throw new DuplicateCodeException(updateDTO.getCode());
+            throw new DuplicateCodeException("Item", updateDTO.getCode());
         }
 
         item.setCode(updateDTO.getCode());
-        item.setItemOrder(updateDTO.getItemOrder());
+        if (updateDTO.getItemOrder() != null) {
+            item.setItemOrder(updateDTO.getItemOrder());
+        }
         item.setDescription(updateDTO.getDescription());
         item.setItemType(ItemType.valueOf(updateDTO.getItemType()));
         item.setRequired(updateDTO.getRequired());
@@ -98,6 +109,7 @@ public class ChecklistItemService {
 
         ChecklistPhase phase = phaseRepository.findById(phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        phase.getVersion().requireActive();
 
         ChecklistItem item = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
@@ -110,6 +122,7 @@ public class ChecklistItemService {
     public void moveUp(Long phaseId, Long itemId) {
         ChecklistItem current = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
+        current.getPhase().getVersion().requireActive();
 
         List<ChecklistItem> items = itemRepository
                 .findByPhaseIdOrderByItemOrderAsc(phaseId);
@@ -132,6 +145,7 @@ public class ChecklistItemService {
     public void moveDown(Long phaseId, Long itemId) {
         ChecklistItem current = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
+        current.getPhase().getVersion().requireActive();
 
         List<ChecklistItem> items = itemRepository
                 .findByPhaseIdOrderByItemOrderAsc(phaseId);

@@ -4,6 +4,7 @@ import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistItemService;
 import es.araujo.checktrans.service.ChecklistPhaseService;
 import jakarta.validation.Valid;
@@ -80,9 +81,19 @@ public class ChecklistItemController {
             return VIEW_FORM;
         }
 
-        itemService.create(phaseId, createDTO);
-        redirectAttributes.addFlashAttribute("success", "Item creado correctamente");
-        return redirectToItems(templateId, versionId, phaseId);
+        try {
+            itemService.create(phaseId, createDTO);
+            redirectAttributes.addFlashAttribute("success", "Item creado correctamente");
+            return redirectToItems(templateId, versionId, phaseId);
+        } catch (DuplicateCodeException e) {
+            ChecklistPhaseDTO phase = phaseService.findById(versionId, phaseId);
+            model.addAttribute("templateId", templateId);
+            model.addAttribute("versionId", versionId);
+            model.addAttribute("phase", phase);
+            model.addAttribute("itemTypes", getAvailableItemTypes());
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @GetMapping("/{itemId}/edit")
@@ -127,9 +138,20 @@ public class ChecklistItemController {
             return VIEW_FORM;
         }
 
-        itemService.update(phaseId, itemId, updateDTO);
-        redirectAttributes.addFlashAttribute("success", "Item actualizado correctamente");
-        return redirectToItems(templateId, versionId, phaseId);
+        try {
+            itemService.update(phaseId, itemId, updateDTO);
+            redirectAttributes.addFlashAttribute("success", "Item actualizado correctamente");
+            return redirectToItems(templateId, versionId, phaseId);
+        } catch (DuplicateCodeException e) {
+            ChecklistPhaseDTO phase = phaseService.findById(versionId, phaseId);
+            model.addAttribute("templateId", templateId);
+            model.addAttribute("versionId", versionId);
+            model.addAttribute("phase", phase);
+            model.addAttribute("itemId", itemId);
+            model.addAttribute("itemTypes", getAvailableItemTypes());
+            result.rejectValue("code", "duplicate", e.getMessage());
+            return VIEW_FORM;
+        }
     }
 
     @PostMapping("/{itemId}/delete")

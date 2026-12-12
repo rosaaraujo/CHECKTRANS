@@ -3,21 +3,33 @@ package es.araujo.checktrans.service;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.ChecklistItem;
+import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateHeader;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
+import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.HeaderValueRejectedException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
+import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateHeaderRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,15 +48,18 @@ public class ChecklistService {
     private final ChecklistTemplateRepository templateRepository;
     private final ChecklistTemplateVersionRepository versionRepository;
     private final ChecklistTemplateHeaderRepository headerRepository;
+    private final ChecklistExecutionRepository executionRepository;
 
     public ChecklistService(ChecklistRepository checklistRepository,
                             ChecklistTemplateRepository templateRepository,
                             ChecklistTemplateVersionRepository versionRepository,
-                            ChecklistTemplateHeaderRepository headerRepository) {
+                            ChecklistTemplateHeaderRepository headerRepository,
+                            ChecklistExecutionRepository executionRepository) {
         this.checklistRepository = checklistRepository;
         this.templateRepository = templateRepository;
         this.versionRepository = versionRepository;
         this.headerRepository = headerRepository;
+        this.executionRepository = executionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +81,7 @@ public class ChecklistService {
         log.debug("Creating checklist with code: {}", createDTO.getCode());
 
         if (checklistRepository.existsByCode(createDTO.getCode())) {
-            throw new DuplicateCodeException(createDTO.getCode());
+            throw new DuplicateCodeException("Checklist", createDTO.getCode());
         }
 
         Checklist checklist = new Checklist();
@@ -83,7 +98,7 @@ public class ChecklistService {
             checklist.setTemplateName(template.getName());
 
             ChecklistTemplateVersion activeVersion = versionRepository
-                    .findTopByTemplateIdOrderByVersionNumberDesc(template.getId())
+                    .findFirstByTemplateIdAndActiveVersionTrue(template.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Versi\u00f3n activa no encontrada"));
 
             int globalOrder = 1;
@@ -112,6 +127,8 @@ public class ChecklistService {
                 headerValue.setHeaderType(header.getHeaderType().name());
                 headerValue.setHeaderOrder(header.getHeaderOrder());
                 headerValue.setValue(null);
+                headerValue.setRequired(header.getRequired());
+                headerValue.setOptions(header.getOptions());
                 checklist.addHeaderValue(headerValue);
             }
         }
@@ -119,7 +136,6 @@ public class ChecklistService {
             for (ChecklistItemDTO itemDTO : createDTO.getItems()) {
                 ChecklistItem item = new ChecklistItem();
                 item.setDescription(itemDTO.getDescription());
-                item.setIsPass(itemDTO.getIsPass());
                 item.setObservations(itemDTO.getObservations());
                 item.setItemOrder(itemDTO.getItemOrder());
                 item.setPhaseOrder(0);
@@ -137,16 +153,77 @@ public class ChecklistService {
         log.debug("Updating status for checklist {} to {}", id, newStatus);
         Checklist checklist = checklistRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", id));
+        if (!checklist.getStatus().nextStatuses().contains(newStatus)) {
+            throw new InvalidStatusTransitionException();
+        }
+        if (newStatus == ChecklistStatus.COMPLETED) {
+            requireHeaderValues(checklist);
+        }
         checklist.setStatus(newStatus);
         Checklist saved = checklistRepository.save(checklist);
         log.info("Checklist {} status updated to {}", id, newStatus);
         return toDTO(saved);
     }
 
+    public void saveHeaderValues(Long id, ChecklistHeaderSaveDTO saveDTO) {
+        log.debug("Saving header values for checklist {}", id);
+        Checklist checklist = checklistRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Checklist", id));
+        if (checklist.getStatus() != ChecklistStatus.DRAFT) {
+            throw new HeaderValueRejectedException(
+                    "Solo se pueden cambiar los datos de cabecera de una lista en borrador");
+        }
+
+        Map<ChecklistHeaderValue, String> changes = new LinkedHashMap<>();
+        for (ChecklistHeaderValue headerValue : checklist.getHeaderValues()) {
+            if (saveDTO.getValues().containsKey(headerValue.getId())) {
+                String value = saveDTO.getValues().get(headerValue.getId());
+                changes.put(headerValue, normalizeHeaderValue(headerValue, value));
+            }
+        }
+        changes.forEach(ChecklistHeaderValue::setValue);
+
+        checklistRepository.save(checklist);
+        log.info("Header values saved for checklist {}", id);
+    }
+
+    private String normalizeHeaderValue(ChecklistHeaderValue headerValue, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        try {
+            if (ChecklistHeaderType.NUMBER.name().equals(headerValue.getHeaderType())) {
+                new BigDecimal(trimmed);
+            } else if (ChecklistHeaderType.DATE.name().equals(headerValue.getHeaderType())) {
+                LocalDate.parse(trimmed);
+            }
+        } catch (NumberFormatException | DateTimeParseException e) {
+            throw new HeaderValueRejectedException(
+                    "Valor no v\u00e1lido en '" + headerValue.getHeaderLabel() + "': " + trimmed);
+        }
+        return trimmed;
+    }
+
+    private void requireHeaderValues(Checklist checklist) {
+        String missing = checklist.getHeaderValues().stream()
+                .filter(headerValue -> Boolean.TRUE.equals(headerValue.getRequired()))
+                .filter(headerValue -> headerValue.getValue() == null)
+                .map(ChecklistHeaderValue::getHeaderLabel)
+                .collect(Collectors.joining(", "));
+        if (!missing.isEmpty()) {
+            throw new HeaderValueRejectedException(
+                    "No se puede completar la lista. Faltan datos de cabecera obligatorios: " + missing);
+        }
+    }
+
     public void delete(Long id) {
         log.debug("Deleting checklist: {}", id);
         if (!checklistRepository.existsById(id)) {
             throw new ResourceNotFoundException("Checklist", id);
+        }
+        if (executionRepository.existsByChecklistId(id)) {
+            throw new ChecklistInUseException();
         }
         checklistRepository.deleteById(id);
         log.info("Checklist deleted: {}", id);
@@ -173,15 +250,24 @@ public class ChecklistService {
         dto.setTemplateName(checklist.getTemplateName());
 
         if (checklist.getItems() != null) {
-            dto.setItems(checklist.getItems().stream()
+            List<ChecklistItemDTO> itemDTOs = checklist.getItems().stream()
                     .map(this::toItemDTO)
-                    .toList());
+                    .toList();
+            dto.setItems(itemDTOs);
+            dto.setItemCount(itemDTOs.size());
+            dto.setPhaseCount((int) itemDTOs.stream()
+                    .map(ChecklistItemDTO::getPhaseName)
+                    .filter(n -> n != null && !n.isBlank())
+                    .distinct()
+                    .count());
         }
 
         if (checklist.getHeaderValues() != null) {
-            dto.setHeaderValues(checklist.getHeaderValues().stream()
+            List<ChecklistHeaderValueDTO> headerDTOs = checklist.getHeaderValues().stream()
                     .map(this::toHeaderValueDTO)
-                    .toList());
+                    .toList();
+            dto.setHeaderValues(headerDTOs);
+            dto.setHeaderCount(headerDTOs.size());
         }
 
         return dto;
@@ -192,7 +278,6 @@ public class ChecklistService {
         dto.setId(item.getId());
         dto.setCode(item.getCode());
         dto.setDescription(item.getDescription());
-        dto.setIsPass(item.getIsPass());
         dto.setObservations(item.getObservations());
         dto.setItemOrder(item.getItemOrder());
         dto.setItemType(item.getItemType());
@@ -211,6 +296,8 @@ public class ChecklistService {
         dto.setHeaderType(headerValue.getHeaderType());
         dto.setValue(headerValue.getValue());
         dto.setHeaderOrder(headerValue.getHeaderOrder());
+        dto.setRequired(headerValue.getRequired());
+        dto.setOptions(headerValue.getOptions());
         return dto;
     }
 }

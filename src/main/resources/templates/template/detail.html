@@ -28,6 +28,13 @@
                 <a th:href="@{/templates/{id}/edit(id=${template.id})}" class="btn btn-primary">
                     <i class="fas fa-edit me-1"></i>Editar
                 </a>
+                <form th:if="${template.active}" th:action="@{/templates/{id}/deactivate(id=${template.id})}"
+                      method="post" class="d-inline"
+                      onsubmit="return confirm('\u00bfDesactivar esta plantilla? No se puede volver a activar desde la aplicaci\u00f3n.')">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="fas fa-ban me-1"></i>Desactivar
+                    </button>
+                </form>
             </div>
         </div>
 
@@ -87,50 +94,7 @@
             </div>
 
             <div class="col-md-4">
-                <div class="card card-checktrans mb-4">
-                    <div class="card-header">
-                        <h5><i class="fas fa-cog me-2"></i>Acciones</h5>
-                    </div>
-                    <div class="card-body">
-                        <a th:href="@{/checklists/from-template/{id}(id=${template.id})}"
-                           class="btn btn-accent w-100 mb-2">
-                            <i class="fas fa-play me-1"></i>Crear Lista desde Plantilla
-                        </a>
-
-                        <a th:href="@{/templates/{id}/edit(id=${template.id})}"
-                           class="btn btn-primary w-100 mb-2">
-                            <i class="fas fa-edit me-1"></i>Editar Plantilla
-                        </a>
-
-                        <a th:href="@{/templates/{id}/headers(id=${template.id})}"
-                           class="btn btn-outline-accent w-100 mb-2">
-                            <i class="fas fa-heading me-1"></i>Gestionar Cabeceras
-                        </a>
-
-                        <a th:if="${template.currentVersionId != null}"
-                           th:href="@{/templates/{id}/versions/{vId}/phases(id=${template.id}, vId=${template.currentVersionId})}"
-                           class="btn btn-primary w-100 mb-2">
-                            <i class="fas fa-layer-group me-1"></i>Gestionar Fases
-                        </a>
-                        <a th:href="@{/templates/{id}/versions(id=${template.id})}"
-                           class="btn btn-outline-primary w-100 mb-2">
-                            <i class="fas fa-history me-1"></i>Historial de Versiones
-                        </a>
-
-                        <form th:action="@{/templates/{id}/deactivate(id=${template.id})}" method="post"
-                              th:if="${template.active}"
-                              onsubmit="return confirm('&iquest;Est&aacute; seguro de desactivar esta plantilla?')">
-                            <button type="submit" class="btn btn-danger w-100">
-                                <i class="fas fa-ban me-1"></i>Desactivar Plantilla
-                            </button>
-                        </form>
-
-                        <div th:unless="${template.active}" class="alert alert-info mb-0 mt-2">
-                            <i class="fas fa-info-circle me-1"></i>
-                            Esta plantilla est&aacute; desactivada
-                        </div>
-                    </div>
-                </div>
+                <div th:replace="~{fragments/template-actions :: template-actions(templateId=${template.id}, versionId=${template.currentVersionId}, phaseId=null, activePage='detail')}"></div>
             </div>
         </div>
     </div>

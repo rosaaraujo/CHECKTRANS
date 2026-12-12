@@ -1,0 +1,70 @@
+package es.araujo.checktrans.domain;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "checklist_execution_phases")
+public class ChecklistExecutionPhase {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "execution_id", nullable = false)
+    private ChecklistExecution execution;
+
+    @Column(nullable = false, length = 20)
+    private String code;
+
+    @Column(nullable = false, length = 200)
+    private String name;
+
+    @Column(name = "phase_order", nullable = false)
+    private Integer phaseOrder;
+
+    @Column(columnDefinition = "TEXT")
+    private String observations;
+
+    @OneToMany(mappedBy = "executionPhase", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ChecklistExecutionItem> items = new ArrayList<>();
+
+    public ChecklistExecutionPhase() {}
+
+    public void addItem(ChecklistExecutionItem item) {
+        items.add(item);
+        item.setExecutionPhase(this);
+    }
+
+    public void removeItem(ChecklistExecutionItem item) {
+        items.remove(item);
+        item.setExecutionPhase(null);
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public ChecklistExecution getExecution() { return execution; }
+    public void setExecution(ChecklistExecution execution) { this.execution = execution; }
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public Integer getPhaseOrder() { return phaseOrder; }
+    public void setPhaseOrder(Integer phaseOrder) { this.phaseOrder = phaseOrder; }
+    public String getObservations() { return observations; }
+    public void setObservations(String observations) { this.observations = observations; }
+    public List<ChecklistExecutionItem> getItems() { return items; }
+    public void setItems(List<ChecklistExecutionItem> items) { this.items = items; }
+}

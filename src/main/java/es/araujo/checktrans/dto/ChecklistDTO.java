@@ -18,6 +18,9 @@ public class ChecklistDTO {
     private String templateName;
     private List<ChecklistItemDTO> items;
     private List<ChecklistHeaderValueDTO> headerValues;
+    private int headerCount;
+    private int phaseCount;
+    private int itemCount;
 
     public ChecklistDTO() {
     }
@@ -116,5 +119,29 @@ public class ChecklistDTO {
 
     public void setHeaderValues(List<ChecklistHeaderValueDTO> headerValues) {
         this.headerValues = headerValues;
+    }
+
+    public int getHeaderCount() {
+        return headerCount;
+    }
+
+    public void setHeaderCount(int headerCount) {
+        this.headerCount = headerCount;
+    }
+
+    public int getPhaseCount() {
+        return phaseCount;
+    }
+
+    public void setPhaseCount(int phaseCount) {
+        this.phaseCount = phaseCount;
+    }
+
+    public int getItemCount() {
+        return itemCount;
+    }
+
+    public void setItemCount(int itemCount) {
+        this.itemCount = itemCount;
     }
 }

@@ -98,7 +98,7 @@
 
 ---
 
-### Fase 5 — Gestión de Plantillas (CRUD servicios/vistas)
+### Fase 5 — Gestión de Plantillas (CRUD servicios/vistas) (Completada)
 
 **Objetivo:** Implementar servicios, DTOs, controladores y vistas para el CRUD de plantillas.
 
@@ -108,29 +108,21 @@
 - Controlador MVC con listado paginado, creación y detalle de plantillas
 - Vistas Thymeleaf para gestión de plantillas
 - Validación de datos de entrada
-- Manejo de versionado (crear nueva versión, activar versión)
+- Creación de una nueva versión en cada actualización
 
-**Cobertura de tests esperada:** ~75 tests
+**Estado:** Completada
 
 ---
 
-### Fase 6 — Autenticación y Autorización
+### Fase 6 — Versionado de Plantillas (Completada)
 
-**Objetivo:** Implementar seguridad con Spring Security y control de acceso basado en roles.
+**Objetivo:** Conservar el historial de cambios de cada plantilla.
 
 **Funcionalidades:**
-- Registro y login de usuarios
-- Roles: `ADMIN`, `INSPECTOR`, `VIEWER`
-- Protección de rutas por rol
-- Página de login personalizada con Thymeleaf
-- Sesión y cierre de sesión
-- Registro de auditoría (quién creó/modificó cada checklist)
+- Versión inicial al crear la plantilla y una nueva en cada actualización
+- Historial y detalle de versiones; solo la activa admite cambios
 
-**Modelo de dominio a implementar:**
-- `User` — Usuario del sistema
-- `Role` — Rol (enum)
-
-**Cobertura de tests esperada:** ~60 tests
+**Cobertura de tests:** 95 tests
 
 ---
 
@@ -148,47 +140,38 @@
 
 ---
 
-### Fase 8 — Ejecución de Checklists + Dashboard y Reportes
+### Fase 8 — Cabeceras, Documentos y Dashboard (En progreso)
 
-**Objetivo:** Implementar el flujo completo de ejecución de listas de chequeo, generación de documentos PDF/Excel y dashboard de KPIs.
+**Objetivo:** Completar las listas con datos de cabecera, documentos y dashboard de KPIs.
 
-**Funcionalidades:**
+**Hecho:**
+- Cabeceras de plantilla y creación de listas desde plantilla, con elementos extra
+- Relleno de los datos de cabecera (Fase B)
 
-*Ejecución de Checklists (Workflow)*
-- Inicio de ejecución: selección de plantilla, nombre de ejecución y relleno de campos de cabecera
-- Evaluación fase por fase: cada ítem se califica como SI / NO / NA, con comentarios opcionales
-- Resumen previo a la finalización con conteo por fase
-- Firma digital mediante pad HTML5 Canvas (ratón y táctil)
-- Finalización con guardado de firma como Base64 en BD
-- Visualización de ejecuciones completadas en modo solo lectura
-
-*Generación de Documentos*
+**Pendiente:**
+- Firma digital mediante pad HTML5 Canvas, guardada como Base64
 - **PDF**: documento profesional con logo corporativo, tabla de cabeceras, ítems codificados por color (SI=verde, NO=rojo, NA=gris), firma y sello, números de página, pie con versión y fecha
 - **Excel (XLSX)**: mismo contenido estructurado con estilos, celdas coloreadas, anchos de columna y bordes
+- Filtro por texto en el histórico, con acceso a PDF y Excel
+- Dashboard: KPIs por estado, inspector y tipo de transporte, con filtros por fechas, estado e inspector
 
-*Histórico de Ejecuciones*
-- Listado completo con filtro por texto en cliente
-- Acceso a vista detallada, PDF y Excel desde el listado
-
-*Dashboard*
-- KPIs: total ejecuciones, por estado, por inspector, por tipo de transporte
-- Filtros avanzados (fechas, estado, inspector)
-
-**Tecnologías adicionales:**
-- Apache POI para generación de Excel
-- iText o Flying Saucer para PDF
-- Thymeleaf + Bootstrap 5 para dashboard (sin Chart.js ni frameworks JS adicionales)
-
-**Modelo de dominio a implementar:**
-- `Execution` — Ejecución de una lista de chequeo
-- `ExecutionItem` — Respuesta de un ítem en una ejecución
-- `Signature` — Firma digital (Base64)
-
-**Cobertura de tests esperada:** ~150 tests
+**Tecnologías previstas:** Apache POI (Excel), iText o Flying Saucer (PDF), Thymeleaf + Bootstrap 5 para el dashboard
 
 ---
 
-### Fase 9 — API REST
+### Fase 9 — Ejecución de Checklists (Completada)
+
+**Objetivo:** Ejecutar una lista de chequeo y conservar el resultado.
+
+**Funcionalidades:**
+- Inicio desde una lista y reapertura de la ejecución en curso
+- Cada ítem se califica como SI / NO / NA, con observaciones
+- Resumen y confirmación antes de completar; los obligatorios se exigen
+- Listado y consulta de ejecuciones completadas en modo solo lectura
+
+---
+
+### Fase 10 — API REST (Pendiente)
 
 **Objetivo:** Exponer una API REST para integraciones con sistemas externos.
 
@@ -199,11 +182,9 @@
 - Documentación OpenAPI/Swagger
 - Autenticación con API Key o JWT
 
-**Cobertura de tests esperada:** ~120 tests
-
 ---
 
-### Fase 10 — Notificaciones y Alertas
+### Fase 11 — Notificaciones y Alertas (Pendiente)
 
 **Objetivo:** Sistema de notificaciones para eventos del ciclo de vida de las listas.
 
@@ -213,11 +194,9 @@
 - Webhooks para integraciones
 - Suscripciones a eventos por usuario
 
-**Cobertura de tests esperada:** ~130 tests
-
 ---
 
-### Fase 11 — Despliegue en Railway
+### Fase 12 — Despliegue en Railway (Pendiente)
 
 **Objetivo:** Desplegar la aplicación en Railway.app con CI/CD.
 
@@ -228,6 +207,32 @@
 - Dominio personalizado
 - SSL/TLS automático
 - Backup de base de datos
+
+---
+
+### Fase 13 — Autenticación y Autorización (Pendiente)
+
+**Objetivo:** Implementar seguridad con Spring Security y control de acceso basado en roles.
+
+**Funcionalidades:**
+- Registro y login de usuarios
+- Roles: `ADMIN`, `INSPECTOR`, `VIEWER`
+- Protección de rutas por rol
+- Página de login personalizada con Thymeleaf
+- Sesión y cierre de sesión
+- Registro de auditoría (quién creó/modificó cada checklist)
+
+**Modelo de dominio a implementar:**
+- `User` — Usuario del sistema
+- `Role` — Rol (enum)
+
+---
+
+## Fase B — Refactorización (En progreso)
+
+**Objetivo:** Corregir los fallos detectados y completar lo que quedó a medias antes de añadir funcionalidad nueva.
+
+**Alcance:** Puntos B00-B31, detallados en `docs/fase B - refactorizacion.md`. Cada punto se realiza, se testea y se documenta por separado.
 
 ---
 
@@ -242,14 +247,12 @@
 | 2.1.0   | Fase 5     | Gestión de plantillas (CRUD)          | ~75   |
 | 2.2.0   | Fase 6     | Versionado de plantillas              | 95    |
 | 2.3.0   | Fase 7     | Gestión de fases                      | 109   |
-| 3.0.0   | Fase 8     | Ejecución + Dashboard + Documentos    | ~150  |
-| 3.1.0   | Fase 9     | API REST                              | ~155  |
-| 3.2.0   | Fase 10    | Notificaciones                        | ~165  |
-| 4.0.0   | Fase 11    | Despliegue Railway                    | ~165  |
+
+Las fases siguientes aún no tienen versión publicada: la versión del proyecto es `2.0.0-SNAPSHOT`.
 
 ## Estado Actual
 
-**Fase activa:** Fase 7 — Gestión de fases (completada)
-**Próxima fase:** Fase 8 — Ejecución de Checklists + Dashboard y Reportes
+**Fase activa:** Fase B — Refactorización
+**Próxima fase:** Se retoman las fases pendientes al cerrar la Fase B
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 109 tests, BUILD SUCCESS
+**Tests:** 220 tests, BUILD SUCCESS

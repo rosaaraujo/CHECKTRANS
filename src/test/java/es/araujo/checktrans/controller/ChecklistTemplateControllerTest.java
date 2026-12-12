@@ -1,5 +1,7 @@
 package es.araujo.checktrans.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -8,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -90,6 +93,23 @@ class ChecklistTemplateControllerTest {
     }
 
     @Test
+    void shouldOfferDeactivation_onlyWhenTemplateIsActive() throws Exception {
+        ChecklistTemplateDTO active = new ChecklistTemplateDTO();
+        active.setId(1L);
+        active.setActive(true);
+        ChecklistTemplateDTO inactive = new ChecklistTemplateDTO();
+        inactive.setId(2L);
+        inactive.setActive(false);
+        when(templateService.findById(1L)).thenReturn(active);
+        when(templateService.findById(2L)).thenReturn(inactive);
+
+        mockMvc.perform(get("/templates/1"))
+                .andExpect(content().string(containsString("action=\"/templates/1/deactivate\"")));
+        mockMvc.perform(get("/templates/2"))
+                .andExpect(content().string(not(containsString("/deactivate"))));
+    }
+
+    @Test
     void shouldShowEditForm() throws Exception {
         ChecklistTemplateDTO dto = new ChecklistTemplateDTO();
         dto.setId(1L);
@@ -102,6 +122,31 @@ class ChecklistTemplateControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("template/form"))
                 .andExpect(model().attributeExists("template"))
+                .andExpect(model().attributeExists("templateId"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
+        when(templateService.create(any(ChecklistTemplateCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Template", "TMP-001"));
+
+        mockMvc.perform(post("/templates")
+                        .param("code", "TMP-001")
+                        .param("name", "Inspeccion"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("template/form"));
+    }
+
+    @Test
+    void shouldReturnFormOnDuplicateCodeOnUpdate() throws Exception {
+        when(templateService.update(any(Long.class), any(ChecklistTemplateCreateDTO.class)))
+                .thenThrow(new DuplicateCodeException("Template", "TMP-002"));
+
+        mockMvc.perform(post("/templates/1/edit")
+                        .param("code", "TMP-002")
+                        .param("name", "Inspeccion Detallada"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("template/form"))
                 .andExpect(model().attributeExists("templateId"));
     }
 

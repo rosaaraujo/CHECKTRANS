@@ -27,8 +27,6 @@ public class ChecklistItem {
     @Column(nullable = false, length = 255)
     private String description;
 
-    @Column(name = "is_pass")
-    private Boolean isPass;
 
     @Column(columnDefinition = "TEXT")
     private String observations;
@@ -75,14 +73,6 @@ public class ChecklistItem {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public Boolean getIsPass() {
-        return isPass;
-    }
-
-    public void setIsPass(Boolean isPass) {
-        this.isPass = isPass;
     }
 
     public String getObservations() {

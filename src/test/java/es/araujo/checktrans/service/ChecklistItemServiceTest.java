@@ -7,9 +7,11 @@ import static org.mockito.Mockito.*;
 import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.domain.template.ChecklistItem;
 import es.araujo.checktrans.domain.template.ChecklistPhase;
+import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemDTO;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InactiveVersionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.template.ChecklistPhaseRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateItemRepository;
@@ -40,6 +42,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldFindItemsByPhaseId() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem item = new ChecklistItem();
@@ -76,6 +79,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldCreateItem() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistTemplateItemCreateDTO createDTO = new ChecklistTemplateItemCreateDTO();
@@ -101,7 +105,9 @@ class ChecklistItemServiceTest {
 
     @Test
     void shouldThrowExceptionWhenCodeExistsOnCreate() {
-        when(phaseRepository.findById(1L)).thenReturn(Optional.of(new ChecklistPhase()));
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
+        when(phaseRepository.findById(1L)).thenReturn(Optional.of(phase));
         when(itemRepository.existsByPhaseIdAndCode(1L, "ITEM-001")).thenReturn(true);
 
         ChecklistTemplateItemCreateDTO createDTO = new ChecklistTemplateItemCreateDTO();
@@ -114,6 +120,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldFindItemById() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem item = new ChecklistItem();
@@ -142,6 +149,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldUpdateItem() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem item = new ChecklistItem();
@@ -176,6 +184,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldThrowExceptionWhenCodeExistsOnUpdate() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem item = new ChecklistItem();
@@ -196,6 +205,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldAllowUpdateWithSameCode() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem item = new ChecklistItem();
@@ -227,6 +237,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldDeleteItem() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem item = new ChecklistItem();
@@ -243,8 +254,62 @@ class ChecklistItemServiceTest {
     }
 
     @Test
+    void shouldAutoAssignItemOrderWhenNull() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
+        phase.setId(1L);
+
+        ChecklistItem existingItem = new ChecklistItem();
+        existingItem.setItemOrder(5);
+
+        ChecklistTemplateItemCreateDTO createDTO = new ChecklistTemplateItemCreateDTO();
+        createDTO.setCode("ITEM-002");
+        createDTO.setItemOrder(null);
+        createDTO.setDescription("Nuevo item");
+        createDTO.setItemType("YES_NO_NA");
+        createDTO.setRequired(true);
+
+        when(phaseRepository.findById(1L)).thenReturn(Optional.of(phase));
+        when(itemRepository.existsByPhaseIdAndCode(1L, "ITEM-002")).thenReturn(false);
+        when(itemRepository.findTopByPhaseIdOrderByItemOrderDesc(1L))
+                .thenReturn(Optional.of(existingItem));
+
+        ChecklistTemplateItemDTO result = itemService.create(1L, createDTO);
+
+        assertNotNull(result);
+        assertEquals(6, result.getItemOrder());
+        verify(itemRepository).save(any(ChecklistItem.class));
+    }
+
+    @Test
+    void shouldAutoAssignItemOrderOneWhenNoItems() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
+        phase.setId(1L);
+
+        ChecklistTemplateItemCreateDTO createDTO = new ChecklistTemplateItemCreateDTO();
+        createDTO.setCode("ITEM-001");
+        createDTO.setItemOrder(null);
+        createDTO.setDescription("Primer item");
+        createDTO.setItemType("YES_NO_NA");
+        createDTO.setRequired(true);
+
+        when(phaseRepository.findById(1L)).thenReturn(Optional.of(phase));
+        when(itemRepository.existsByPhaseIdAndCode(1L, "ITEM-001")).thenReturn(false);
+        when(itemRepository.findTopByPhaseIdOrderByItemOrderDesc(1L))
+                .thenReturn(Optional.empty());
+
+        ChecklistTemplateItemDTO result = itemService.create(1L, createDTO);
+
+        assertNotNull(result);
+        assertEquals(1, result.getItemOrder());
+        verify(itemRepository).save(any(ChecklistItem.class));
+    }
+
+    @Test
     void shouldMoveItemUp() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem first = new ChecklistItem();
@@ -271,7 +336,10 @@ class ChecklistItemServiceTest {
 
     @Test
     void shouldNotMoveFirstItemUp() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         ChecklistItem first = new ChecklistItem();
+        first.setPhase(phase);
         first.setId(10L);
         first.setItemOrder(1);
 
@@ -287,6 +355,7 @@ class ChecklistItemServiceTest {
     @Test
     void shouldMoveItemDown() {
         ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         phase.setId(1L);
 
         ChecklistItem first = new ChecklistItem();
@@ -313,7 +382,10 @@ class ChecklistItemServiceTest {
 
     @Test
     void shouldNotMoveLastItemDown() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
         ChecklistItem last = new ChecklistItem();
+        last.setPhase(phase);
         last.setId(11L);
         last.setItemOrder(2);
 
@@ -324,5 +396,50 @@ class ChecklistItemServiceTest {
         itemService.moveDown(1L, 11L);
 
         verify(itemRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
+        ChecklistItem item = new ChecklistItem();
+        item.setPhase(phase);
+        item.setCode("ITEM-001");
+        item.setItemOrder(3);
+        ChecklistTemplateItemCreateDTO updateDTO = new ChecklistTemplateItemCreateDTO();
+        updateDTO.setCode("ITEM-001");
+        updateDTO.setDescription("Nueva");
+        updateDTO.setItemType("YES_NO_NA");
+        when(itemRepository.findByPhaseIdAndId(1L, 10L)).thenReturn(Optional.of(item));
+
+        ChecklistTemplateItemDTO result = itemService.update(1L, 10L, updateDTO);
+
+        assertEquals(3, result.getItemOrder());
+        assertEquals("Nueva", result.getDescription());
+    }
+
+    @Test
+    void shouldRejectChanges_whenVersionIsNotActive() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(new ChecklistTemplateVersion());
+        ChecklistItem item = new ChecklistItem();
+        item.setPhase(phase);
+        when(phaseRepository.findById(1L)).thenReturn(Optional.of(phase));
+        when(itemRepository.findByPhaseIdAndId(1L, 10L)).thenReturn(Optional.of(item));
+        ChecklistTemplateItemCreateDTO dto = new ChecklistTemplateItemCreateDTO();
+
+        assertThrows(InactiveVersionException.class, () -> itemService.create(1L, dto));
+        assertThrows(InactiveVersionException.class, () -> itemService.update(1L, 10L, dto));
+        assertThrows(InactiveVersionException.class, () -> itemService.delete(1L, 10L));
+        assertThrows(InactiveVersionException.class, () -> itemService.moveUp(1L, 10L));
+        assertThrows(InactiveVersionException.class, () -> itemService.moveDown(1L, 10L));
+        verify(itemRepository, never()).save(any());
+        verify(phaseRepository, never()).save(any());
+    }
+
+    private ChecklistTemplateVersion activeVersion() {
+        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
+        return version;
     }
 }

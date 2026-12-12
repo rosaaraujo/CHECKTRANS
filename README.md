@@ -50,6 +50,8 @@ docker compose up --build
 | dev     | H2 memoria  | create-drop | Desarrollo local |
 | test    | H2 memoria  | create-drop | Tests            |
 
+El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main/resources/db/migration` (desactivado en `dev` y `test`). Cada cambio en una entidad necesita un script nuevo (`V2__...`); uno ya aplicado no se modifica.
+
 ## Estructura
 
 ```
@@ -58,13 +60,16 @@ es.araujo.checktrans
 +-- controller/   Controladores Spring MVC
 +-- service/      Logica de negocio
 +-- repository/   Acceso a datos (Spring Data JPA)
-+-- model/        Entidades JPA
++-- domain/       Entidades JPA y enumeraciones
 +-- dto/          Data Transfer Objects
-+-- mapper/       Conversion entre entidades y DTOs
-+-- audit/        Componentes de auditoria
 +-- exception/    Excepciones y manejadores globales
-+-- util/         Clases utilitarias
 ```
+
+## Documentaci&oacute;n
+
+- [Arranque](docs/arranque.md)
+- [Gu&iacute;a del proyecto](docs/AGENTS.md)
+- [Arquitectura](docs/architecture.md), [modelo de dominio](docs/domain-model.md) y [roadmap](docs/roadmap.md)
 
 ## Licencia
 

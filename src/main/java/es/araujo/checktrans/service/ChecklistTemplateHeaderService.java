@@ -47,7 +47,14 @@ public class ChecklistTemplateHeaderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Plantilla no encontrada"));
 
         if (headerRepository.existsByTemplateIdAndCode(templateId, createDTO.getCode())) {
-            throw new DuplicateCodeException("El c\u00f3digo de cabecera ya existe en esta plantilla");
+            throw new DuplicateCodeException("Header", createDTO.getCode());
+        }
+
+        if (createDTO.getHeaderOrder() == null) {
+            Integer maxOrder = headerRepository.findTopByTemplateIdOrderByHeaderOrderDesc(templateId)
+                    .map(ChecklistTemplateHeader::getHeaderOrder)
+                    .orElse(0);
+            createDTO.setHeaderOrder(maxOrder + 1);
         }
 
         ChecklistTemplateHeader header = new ChecklistTemplateHeader();
@@ -70,12 +77,14 @@ public class ChecklistTemplateHeaderService {
 
         if (!header.getCode().equals(updateDTO.getCode())
                 && headerRepository.existsByTemplateIdAndCode(templateId, updateDTO.getCode())) {
-            throw new DuplicateCodeException("El c\u00f3digo de cabecera ya existe en esta plantilla");
+            throw new DuplicateCodeException("Header", updateDTO.getCode());
         }
 
         header.setCode(updateDTO.getCode());
         header.setLabel(updateDTO.getLabel());
-        header.setHeaderOrder(updateDTO.getHeaderOrder());
+        if (updateDTO.getHeaderOrder() != null) {
+            header.setHeaderOrder(updateDTO.getHeaderOrder());
+        }
         header.setHeaderType(ChecklistHeaderType.valueOf(updateDTO.getHeaderType()));
         header.setOptions(updateDTO.getOptions());
         header.setRequired(updateDTO.getRequired() != null && updateDTO.getRequired());

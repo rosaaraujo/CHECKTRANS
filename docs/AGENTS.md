@@ -17,11 +17,10 @@ checktrans/
 ├── .gitignore
 ├── docs/
 │   ├── AGENTS.md
+│   ├── arranque.md
 │   ├── architecture.md
 │   ├── domain-model.md
 │   └── roadmap.md
-├── sql/
-│   └── init.sql
 ├── README.md
 ├── src/
 │   ├── main/
@@ -52,6 +51,7 @@ checktrans/
 │   │   │   ├── dto/
 │   │   │   │   ├── ChecklistDTO.java
 │   │   │   │   ├── ChecklistCreateDTO.java
+│   │   │   │   ├── ChecklistHeaderSaveDTO.java
 │   │   │   │   ├── ChecklistItemDTO.java
 │   │   │   │   ├── ChecklistPhaseDTO.java
 │   │   │   │   ├── ChecklistPhaseCreateDTO.java
@@ -61,6 +61,12 @@ checktrans/
 │   │   │   ├── exception/
 │   │   │   │   ├── ResourceNotFoundException.java
 │   │   │   │   ├── DuplicateCodeException.java
+│   │   │   │   ├── ChecklistInUseException.java
+│   │   │   │   ├── ExecutionClosedException.java
+│   │   │   │   ├── RequiredItemsPendingException.java
+│   │   │   │   ├── InvalidStatusTransitionException.java
+│   │   │   │   ├── InactiveVersionException.java
+│   │   │   │   ├── HeaderValueRejectedException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java
@@ -93,9 +99,10 @@ checktrans/
 │   │       │       ├── app.js
 │   │       │       └── checklist-form.js
 │   │       └── templates/
-│   │           ├── index.html
 │   │           ├── error/
+│   │           │   ├── 400.html
 │   │           │   ├── 404.html
+│   │           │   ├── 405.html
 │   │           │   ├── 409.html
 │   │           │   └── 500.html
 │   │           ├── fragments/
@@ -167,6 +174,8 @@ Todos los paquetes Java bajo `es.araujo.checktrans`.
 | dev      | H2 (memoria)         | create-drop | true | false        |
 | test     | H2 (memoria)         | create-drop | false | n/a         |
 
+El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main/resources/db/migration` (desactivado en `dev` y `test`). Cada cambio en una entidad necesita un script nuevo (`V2__...`); uno ya aplicado no se modifica.
+
 ## Comandos
 
 ```bash
@@ -197,6 +206,7 @@ docker compose up --build
 | `docs/domain-model.md`   | Modelo de dominio conceptual                     |
 | `docs/roadmap.md`        | Roadmap completo con todas las fases             |
 | `docs/AGENTS.md`         | Guía para agentes IA                             |
+| `docs/fase B - refactorizacion.md` | Puntos y seguimiento de la Fase B      |
 
 ## Fases del Proyecto
 
@@ -210,18 +220,21 @@ docker compose up --build
 | 5    | Completada  | Gestión de plantillas (CRUD servicios/vistas)   |
 | 6    | Completada  | Versionado de plantillas                        |
 | 7    | Completada  | Gestión de fases                                |
-| 8    | En progreso | Ejecución de Checklists + Dashboard + Documentos (Fase 8-B: cabeceras, creación desde plantilla, items extra en fase 0) |
-| 9    | Pendiente   | API REST                                        |
-| 10   | Pendiente   | Notificaciones y alertas                        |
-| 11   | Pendiente   | Despliegue en Railway                           |
+| 8    | En progreso | Cabeceras y creación desde plantilla (hecho); firma, PDF, Excel, histórico filtrado y dashboard (pendiente) |
+| 9    | Completada  | Ejecución de Checklists (workflow: start, save, complete, vistas) |
+| 10   | Pendiente   | API REST                                        |
+| 11   | Pendiente   | Notificaciones y alertas                        |
+| 12   | Pendiente   | Despliegue en Railway                           |
+| 13   | Pendiente   | Autenticación y autorización                    |
+| B    | En progreso | Refactorización: fallos y funcionalidad a medias (`docs/fase B - refactorizacion.md`) |
 
 ## Funcionalidades Principales (Completadas)
 
 ### 1. Gestión de Plantillas (CRUD)
-- Creación, edición y eliminación de plantillas de checklist (`ChecklistTemplate`)
+- Creación, edición y desactivación de plantillas de checklist (`ChecklistTemplate`)
 - Cada plantilla contiene fases ordenadas (`ChecklistPhase`) y cada fase contiene ítems de verificación (`ChecklistItem`)
-- Definición de campos de cabecera (`CabeceraPlantilla`) con valores dinámicos opcionales
-- Gestión inline de fases e ítems vía REST API con modales Bootstrap
+- Campos de cabecera (`ChecklistTemplateHeader`) de tipo texto, número, fecha o selección, con opción de obligatorio
+- Fases e ítems se gestionan en sus propias pantallas
 
 ### 2. Sistema de Versionado de Plantillas
 - Creación automática de versión inicial (v1) al crear una plantilla
@@ -235,10 +248,11 @@ docker compose up --build
 - Reordenación con moveUp/moveDown intercambiando phaseOrder
 - Vistas anidadas bajo `/templates/{templateId}/versions/{versionId}/phases`
 
-### 4. CRUD de Listas de Chequeo
-- Creación, edición, visualización y eliminación de listas de chequeo
-- Listado paginado con búsqueda por inspector y matrícula
-- Estados: DRAFT, COMPLETED, APPROVED, REJECTED
+### 4. Listas de Chequeo
+- Creación (manual o desde plantilla), consulta, cambio de estado y eliminación
+- Datos de cabecera que se rellenan en el detalle mientras la lista está en borrador
+- Listado paginado con búsqueda por inspector
+- Estados: DRAFT → COMPLETED → APPROVED o REJECTED
 
 ### 5. Sistema Visual Corporativo
 - Paleta corporativa: azul marino oscuro (#1e3c78) como color primario
@@ -248,23 +262,22 @@ docker compose up --build
 - Diseño responsivo (mobile-first) con Bootstrap 5
 - Página demo con todos los componentes UI
 
+### 6. Ejecución de Checklists (Workflow)
+- Se inicia desde una lista y reabre la ejecución en curso si existe
+- Cada ítem se valora como SI, NO o NA, con observaciones por ítem, fase y general
+- Los ítems obligatorios se exigen al completar; una ejecución completada no se modifica
+- Listado paginado y consulta en modo solo lectura
+
 ## Funcionalidades Pendientes (Próximas Fases)
 
-### 6. Ejecución de Checklists (Workflow) — Fase 8
-- Inicio de ejecución: selección de plantilla, nombre de ejecución y relleno de campos de cabecera
-- Evaluación fase por fase: cada ítem se califica como SI (correcto), NO (incorrecto) o NA (no aplica), con comentarios opcionales
-- Resumen previo a la finalización con conteo de SI/NO/NA por fase
-- Firma digital mediante pad HTML5 Canvas (captura de firma con ratón y táctil)
-- Finalización con guardado de firma como Base64 en base de datos
-- Visualización de ejecuciones completadas en modo solo lectura
+### Resto de la Fase 8
+- Firma digital mediante pad HTML5 Canvas
+- Documentos PDF y Excel (XLSX) de una ejecución
+- Filtro en el histórico de ejecuciones
+- Dashboard de indicadores
 
-### 7. Generación de Documentos — Fase 8
-- **PDF**: documento profesional con logo corporativo, tabla de cabeceras, ítems codificados por color (SI=verde, NO=rojo, NA=gris), firma y sello, números de página, pie con versión y fecha
-- **Excel (XLSX)**: mismo contenido estructurado con estilos, celdas coloreadas, anchos de columna y bordes
-
-### 8. Histórico de Ejecuciones — Fase 8
-- Listado completo de ejecuciones con filtro por texto en cliente
-- Acceso a vista detallada, PDF y Excel desde el listado
+### Fases 10 a 13
+- API REST, notificaciones, despliegue en Railway y autenticación (detalle en `docs/roadmap.md`)
 
 ## Diseño de UI (Implementado)
 - Server-side rendering con Thymeleaf, sin frameworks SPA
@@ -277,9 +290,8 @@ docker compose up --build
 
 ## Fase Actual
 
-**Fase 7**: Gestión de fases (completada)
-**Fase 8 (8-B)**: Cabeceras de plantilla, creación de checklist desde plantilla con items extra en fase 0 (en progreso)
-**Siguiente**: Fase 8 — Ejecución de listas de chequeo + Dashboard y reportes
+**Fase B**: Refactorización (en progreso), antes de continuar con las fases pendientes
+**Después**: resto de la Fase 8 y Fases 10 a 13
 
 ## Archivos Creados en Fase 4
 
@@ -293,7 +305,7 @@ docker compose up --build
 | `src/main/java/.../domain/template/ChecklistPhase.java` | Fase/grupo dentro de una versión con phaseOrder, name, description, y OneToMany a ítems |
 | `src/main/java/.../domain/template/ChecklistItem.java` | Ítem de definición con itemOrder, description, itemType (enum), required, options (para SELECT) |
 | `src/main/java/.../repository/template/ChecklistTemplateRepository.java` | Repositorio con findByCode, findByActiveTrue, existsByCode |
-| `src/main/java/.../repository/template/ChecklistTemplateVersionRepository.java` | Repositorio con findByTemplateIdOrderByVersionNumberDesc, findTopByTemplateIdOrderByVersionNumberDesc |
+| `src/main/java/.../repository/template/ChecklistTemplateVersionRepository.java` | Repositorio con findByTemplateIdOrderByVersionNumberDesc, findTopByTemplateIdOrderByVersionNumberDesc, findFirstByTemplateIdAndActiveVersionTrue |
 | `src/main/java/.../repository/template/ChecklistPhaseRepository.java` | Repositorio con findByVersionIdOrderByPhaseOrderAsc |
 | `src/main/java/.../repository/template/ChecklistTemplateItemRepository.java` | Repositorio con findByPhaseIdOrderByItemOrderAsc |
 | `src/test/java/.../repository/template/ChecklistTemplateRepositoryTest.java` | 14 tests de integración JPA: CRUD, relaciones, cascada, tipos de ítem, transición de estados |
@@ -405,6 +417,38 @@ docker compose up --build
 | `src/main/resources/templates/template/list.html` | Botón "Crear Lista" por fila |
 | `src/main/resources/templates/fragments/navbar.html` | Añadido enlace "Plantillas" |
 
+## Archivos Creados en Fase 9
+
+| Archivo | Propósito |
+|---------|-----------|
+| `src/main/java/.../domain/enums/ExecutionStatus.java` | Enum con estados IN_PROGRESS, COMPLETED para ejecuciones |
+| `src/main/java/.../domain/ChecklistExecution.java` | Entidad raíz de ejecución con checklist, startDateTime, endDateTime, observations, status y OneToMany a fases |
+| `src/main/java/.../domain/ChecklistExecutionPhase.java` | Fase de ejecución con code, name, phaseOrder, observations y OneToMany a items |
+| `src/main/java/.../domain/ChecklistExecutionItem.java` | Ítem de ejecución con code, description, itemOrder, value (SI/NO/NA) y observations |
+| `src/main/java/.../dto/ChecklistExecutionDTO.java` | DTO de ejecución con checklistCode, checklistInspectorName, fases con items |
+| `src/main/java/.../dto/ChecklistExecutionPhaseDTO.java` | DTO de fase de ejecución con code, name, phaseOrder, observations, items |
+| `src/main/java/.../dto/ChecklistExecutionItemDTO.java` | DTO de ítem de ejecución con code, description, value, observations |
+| `src/main/java/.../dto/ExecutionSaveDTO.java` | DTO de formulario con observations generales y mapas por id: `items` (value, observations) y `phaseObservations` (Fase B, B03) |
+| `src/main/java/.../repository/ChecklistExecutionRepository.java` | Repositorio con findAllByOrderByCreatedAtDesc, findTopByChecklistIdOrderByCreatedAtDesc, existsByChecklistId |
+| `src/main/java/.../repository/ChecklistExecutionPhaseRepository.java` | Repositorio con findByExecutionIdOrderByPhaseOrderAsc |
+| `src/main/java/.../repository/ChecklistExecutionItemRepository.java` | Repositorio con findByExecutionPhaseIdOrderByItemOrderAsc |
+| `src/main/java/.../service/ChecklistExecutionService.java` | Servicio con startExecution (crea desde checklist copiando fases/items), findById, findAll, saveItems, complete |
+| `src/main/java/.../controller/ChecklistExecutionController.java` | MVC controller con endpoints GET /executions (list), GET /executions/{id} (execute/detail según status), POST /executions/start/{checklistId} (reabre la ejecución en curso si existe), POST /executions/{id}/save, POST /executions/{id}/complete |
+| `src/main/resources/templates/execution/list.html` | Vista de listado con tabla responsive, paginación, badges de estado |
+| `src/main/resources/templates/execution/execute.html` | Vista de ejecución con botones SI/NO/NA, observaciones por item/fase/general, resumen en vivo, guardar/completar |
+| `src/main/resources/templates/execution/detail.html` | Vista de detalle read-only con resultados coloreados, resumen, enlace a checklist |
+| `src/test/java/.../service/ChecklistExecutionServiceTest.java` | 7 tests unitarios: start, checklist not found, findById, not found, pagination, complete, saveItems |
+| `src/test/java/.../controller/ChecklistExecutionControllerTest.java` | 6 tests MVC: list, execute page, detail page, start redirect, save redirect, complete redirect |
+
+## Modificaciones en Fase 9
+
+| Archivo | Cambio |
+|---------|--------|
+| `src/main/resources/templates/fragments/navbar.html` | Añadido enlace "Ejecuciones" en la barra de navegación |
+| `src/main/resources/templates/checklist/detail.html` | Añadido botón "Ejecutar Lista" en la columna de acciones |
+| `src/main/resources/ValidationMessages.properties` | Añadido mensaje execution.observations.max |
+| `docs/AGENTS.md` | Actualizada tabla de fases, estado actual, archivos creados y modificaciones |
+
 ## Notas Técnicas
 
 ### JPA y Hibernate
@@ -437,6 +481,7 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ### Versionado de Plantillas (Fase 6)
 - `ChecklistTemplate.create()` crea automáticamente la versión inicial (v1) con `activeVersion=true` y `publicationDate=LocalDate.now()`.
 - `ChecklistTemplate.update()` calcula el siguiente `versionNumber` (`findTopByTemplateIdOrderByVersionNumberDesc + 1`), crea una nueva versión activa, y marca todas las demás versiones como inactivas.
+- La versión nueva recibe una copia de las fases e ítems (con `options`) de la versión activa anterior (Fase B, B02).
 - Las versiones se almacenan en la relación `@OneToMany` dentro de `ChecklistTemplate` y se persisten en cascada.
 - La columna `active_version` en `checklist_template_versions` permite identificar rápidamente la versión activa de una plantilla.
 - `ChecklistTemplateDTO` incluye `currentVersionNumber` y `currentVersionDate` para mostrar en listados y detalle.

@@ -2,6 +2,7 @@ package es.araujo.checktrans.domain.template;
 
 import es.araujo.checktrans.domain.AuditableEntity;
 import es.araujo.checktrans.domain.enums.ChecklistExecutionStatus;
+import es.araujo.checktrans.exception.InactiveVersionException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +12,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,9 +44,16 @@ public class ChecklistTemplateVersion extends AuditableEntity {
     private LocalDate effectiveDate;
 
     @OneToMany(mappedBy = "version", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("phaseOrder ASC")
     private List<ChecklistPhase> phases = new ArrayList<>();
 
     public ChecklistTemplateVersion() {
+    }
+
+    public void requireActive() {
+        if (!Boolean.TRUE.equals(activeVersion)) {
+            throw new InactiveVersionException();
+        }
     }
 
     public void addPhase(ChecklistPhase phase) {

@@ -12,7 +12,6 @@ public class ChecklistItemDTO {
     @Size(max = 255, message = "{checklist.item.description.max}")
     private String description;
 
-    private Boolean isPass;
 
     @Size(max = 2000, message = "{checklist.item.observations.max}")
     private String observations;
@@ -43,14 +42,6 @@ public class ChecklistItemDTO {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public Boolean getIsPass() {
-        return isPass;
-    }
-
-    public void setIsPass(Boolean isPass) {
-        this.isPass = isPass;
     }
 
     public String getObservations() {
