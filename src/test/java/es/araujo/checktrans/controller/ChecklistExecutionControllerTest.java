@@ -1,16 +1,20 @@
 package es.araujo.checktrans.controller;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.data.domain.Page;
@@ -99,6 +103,25 @@ class ChecklistExecutionControllerTest {
         mockMvc.perform(post("/executions/1/save"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/executions/1"));
+    }
+
+    @Test
+    void shouldBindValuesById_whenIdsExceedListLimit() throws Exception {
+        ArgumentCaptor<ExecutionSaveDTO> captor = ArgumentCaptor.forClass(ExecutionSaveDTO.class);
+
+        mockMvc.perform(post("/executions/1/save")
+                        .param("items[5].value", "SI")
+                        .param("items[1000].value", "NO")
+                        .param("items[1000].observations", "Rota")
+                        .param("phaseObservations[700]", "Fase revisada"))
+                .andExpect(status().is3xxRedirection());
+
+        verify(executionService).saveItems(eq(1L), captor.capture());
+        ExecutionSaveDTO saved = captor.getValue();
+        assertEquals("SI", saved.getItems().get(5L).getValue());
+        assertEquals("NO", saved.getItems().get(1000L).getValue());
+        assertEquals("Rota", saved.getItems().get(1000L).getObservations());
+        assertEquals("Fase revisada", saved.getPhaseObservations().get(700L));
     }
 
     @Test

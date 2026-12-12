@@ -25,7 +25,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B00 | Abrir la Fase B en la documentación | Prep. | Hecho | 12/12/2026 | No aplica (solo documentación) | |
 | B01 | Punto de partida | Prep. | Hecho | 12/12/2026 | 179 tests, 0 fallos (BUILD SUCCESS) | Rama `fase-b`: un commit con el trabajo pendiente y otro con la documentación de la Fase B |
 | B02 | Editar una plantilla la deja vacía | 1 | Hecho | 12/12/2026 | `shouldCopyPhasesAndItemsToNewVersion_whenTemplateIsUpdated`; 180 en verde; comprobado en la app (perfil dev) | Se copian las fases e items de la versión activa. Las versiones ya vacías no se rellenan solas |
-| B03 | No se puede guardar una ejecución con 2 o más fases | 1 | Pendiente | | |  |
+| B03 | No se puede guardar una ejecución con 2 o más fases | 1 | Hecho | 12/12/2026 | `shouldBindValuesById_whenIdsExceedListLimit` y `shouldSaveItems`; 181 en verde; guardado probado en el navegador con 2 fases | Se envían mapas por id. El botón "Completar" no responde por B30 |
 | B04 | La lista nueva usa la última versión, no la activa | 1 | Pendiente | | |  |
 | B05 | Borrar una lista con ejecuciones da error 500 | 1 | Pendiente | | |  |
 | B06 | El orden de fases e items de plantilla no está garantizado | 2 | Pendiente | | |  |
@@ -52,6 +52,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B27 | Resultado duplicado | 5 | Pendiente | | | Requiere decisión |
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
 | B29 | Poner al día la documentación | 5 | Pendiente | | |  |
+| B30 | Tres pantallas no cargan su script | 1 | Pendiente | | | Detectado al probar B03 |
 
 ## A. Hecho y sin modificación propuesta
 
@@ -86,12 +87,12 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 
 **Cabeceras**
 - Listado, alta, edición y borrado.
-- Tipos texto, número, fecha y selección; el campo de opciones aparece solo en selección.
+- Tipos texto, número, fecha y selección (el campo de opciones no llega a mostrarse: B30).
 - Orden automático.
 
 **Listas**
 - Alta manual o desde plantilla, con copia de items y cabeceras.
-- Añadir y quitar elementos extra en el formulario.
+- Envío de elementos extra en el formulario (los botones de añadir y quitar fallan: B30).
 - La plantilla seleccionada se conserva si hay errores (R005).
 - Detalle agrupado por fases.
 - Tarjetas con contadores (R006).
@@ -99,7 +100,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 
 **Ejecuciones**
 - Listado paginado.
-- Pantalla de valoración SI/NO/NA con contador en vivo y confirmación al completar.
+- Pantalla de valoración SI/NO/NA (el contador y el botón de completar fallan: B30).
 - Consulta de una ejecución completada (su resumen se corrige en B07).
 
 **Interfaz**
@@ -144,6 +145,11 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 **B05. Borrar una lista con ejecuciones da error 500**
 - Cambio: impedir el borrado y avisar (conserva el histórico).
 - Ficheros: `repository/ChecklistExecutionRepository.java`, `service/ChecklistService.java`, `controller/ChecklistController.java`; `service/ChecklistServiceTest.java`.
+
+**B30. Tres pantallas no cargan su script** (detectado al probar B03)
+- Problema: el `<script>` está fuera de `layout:fragment="content"` y el layout lo descarta. No funcionan "Completar Ejecución" ni el resumen en vivo, "Añadir Elemento" en listas, ni el campo de opciones en cabeceras de selección.
+- Cambio: meter cada script dentro del fragmento de contenido.
+- Ficheros: `execution/execute.html`, `checklist/form.html`, `header/form.html`; sus 3 tests de controlador.
 
 ### Prioridad 2: resultados incorrectos
 

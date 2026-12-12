@@ -100,26 +100,9 @@ public class ChecklistExecutionService {
 
         execution.setObservations(saveDTO.getObservations());
 
-        if (saveDTO.getItems() != null) {
-            for (ExecutionSaveDTO.ItemForm itemForm : saveDTO.getItems()) {
-                if (itemForm.getItemId() != null) {
-                    for (ChecklistExecutionPhase phase : execution.getPhases()) {
-                        for (ChecklistExecutionItem item : phase.getItems()) {
-                            if (item.getId().equals(itemForm.getItemId())) {
-                                item.setValue(itemForm.getValue());
-                                item.setObservations(itemForm.getObservations());
-                            }
-                        }
-                    }
-                }
-                if (itemForm.getPhaseId() != null) {
-                    for (ChecklistExecutionPhase phase : execution.getPhases()) {
-                        if (phase.getId().equals(itemForm.getPhaseId())) {
-                            phase.setObservations(itemForm.getPhaseObservations());
-                        }
-                    }
-                }
-            }
+        for (ChecklistExecutionPhase phase : execution.getPhases()) {
+            applyPhaseObservations(phase, saveDTO.getPhaseObservations());
+            applyItemValues(phase, saveDTO.getItems());
         }
 
         ChecklistExecution saved = executionRepository.save(execution);
@@ -137,6 +120,25 @@ public class ChecklistExecutionService {
         ChecklistExecution saved = executionRepository.save(execution);
         log.info("ChecklistExecution {} completed", executionId);
         return toDTO(saved);
+    }
+
+    private void applyPhaseObservations(ChecklistExecutionPhase phase, Map<Long, String> phaseObservations) {
+        if (phaseObservations != null && phaseObservations.containsKey(phase.getId())) {
+            phase.setObservations(phaseObservations.get(phase.getId()));
+        }
+    }
+
+    private void applyItemValues(ChecklistExecutionPhase phase, Map<Long, ExecutionSaveDTO.ItemForm> itemForms) {
+        if (itemForms == null) {
+            return;
+        }
+        for (ChecklistExecutionItem item : phase.getItems()) {
+            ExecutionSaveDTO.ItemForm itemForm = itemForms.get(item.getId());
+            if (itemForm != null) {
+                item.setValue(itemForm.getValue());
+                item.setObservations(itemForm.getObservations());
+            }
+        }
     }
 
     private ChecklistExecutionDTO toDTO(ChecklistExecution execution) {

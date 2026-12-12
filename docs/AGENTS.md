@@ -420,7 +420,7 @@ docker compose up --build
 | `src/main/java/.../dto/ChecklistExecutionDTO.java` | DTO de ejecución con checklistCode, checklistInspectorName, fases con items |
 | `src/main/java/.../dto/ChecklistExecutionPhaseDTO.java` | DTO de fase de ejecución con code, name, phaseOrder, observations, items |
 | `src/main/java/.../dto/ChecklistExecutionItemDTO.java` | DTO de ítem de ejecución con code, description, value, observations |
-| `src/main/java/.../dto/ExecutionSaveDTO.java` | DTO de formulario con observations generales y lista de ItemForm (itemId, value, observations, phaseId, phaseObservations) |
+| `src/main/java/.../dto/ExecutionSaveDTO.java` | DTO de formulario con observations generales y mapas por id: `items` (value, observations) y `phaseObservations` (Fase B, B03) |
 | `src/main/java/.../repository/ChecklistExecutionRepository.java` | Repositorio con findAllByOrderByCreatedAtDesc, findTopByChecklistIdOrderByCreatedAtDesc |
 | `src/main/java/.../repository/ChecklistExecutionPhaseRepository.java` | Repositorio con findByExecutionIdOrderByPhaseOrderAsc |
 | `src/main/java/.../repository/ChecklistExecutionItemRepository.java` | Repositorio con findByExecutionPhaseIdOrderByItemOrderAsc |

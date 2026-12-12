@@ -18,6 +18,7 @@ import es.araujo.checktrans.repository.ChecklistRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -189,12 +190,10 @@ class ChecklistExecutionServiceTest {
         saveDTO.setObservations("Obs ejecucion");
 
         ExecutionSaveDTO.ItemForm itemForm = new ExecutionSaveDTO.ItemForm();
-        itemForm.setItemId(1L);
         itemForm.setValue("SI");
         itemForm.setObservations("Obs item");
-        itemForm.setPhaseId(1L);
-        itemForm.setPhaseObservations("Obs fase");
-        saveDTO.setItems(List.of(itemForm));
+        saveDTO.setItems(Map.of(1L, itemForm));
+        saveDTO.setPhaseObservations(Map.of(1L, "Obs fase"));
 
         when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
         when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -207,5 +206,6 @@ class ChecklistExecutionServiceTest {
         assertEquals(1, result.getPhases().get(0).getItems().size());
         assertEquals("SI", result.getPhases().get(0).getItems().get(0).getValue());
         assertEquals("Obs item", result.getPhases().get(0).getItems().get(0).getObservations());
+        assertEquals("Obs fase", result.getPhases().get(0).getObservations());
     }
 }

@@ -235,7 +235,7 @@
 
 **Objetivo:** Corregir los fallos detectados y completar lo que quedó a medias antes de añadir funcionalidad nueva.
 
-**Alcance:** Puntos B00-B29, detallados en `docs/fase B - refactorizacion.md`. Cada punto se realiza, se testea y se documenta por separado.
+**Alcance:** Puntos B00-B30, detallados en `docs/fase B - refactorizacion.md`. Cada punto se realiza, se testea y se documenta por separado.
 
 ---
 
