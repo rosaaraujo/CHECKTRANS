@@ -82,7 +82,9 @@ public class ChecklistTemplateHeaderService {
 
         header.setCode(updateDTO.getCode());
         header.setLabel(updateDTO.getLabel());
-        header.setHeaderOrder(updateDTO.getHeaderOrder());
+        if (updateDTO.getHeaderOrder() != null) {
+            header.setHeaderOrder(updateDTO.getHeaderOrder());
+        }
         header.setHeaderType(ChecklistHeaderType.valueOf(updateDTO.getHeaderType()));
         header.setOptions(updateDTO.getOptions());
         header.setRequired(updateDTO.getRequired() != null && updateDTO.getRequired());

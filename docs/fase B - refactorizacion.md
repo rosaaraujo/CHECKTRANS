@@ -38,8 +38,8 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B13 | El estado de una lista admite cualquier salto | 3 | Hecho | 12/12/2026 | `shouldRejectStatusChange_whenTransitionIsNotAllowed` y `shouldRedirectWithError_whenStatusTransitionIsNotAllowed`; 195 en verde; probado en el navegador | El desplegable solo ofrece los estados siguientes. Aprobada y Rechazada son finales |
 | B14 | Se pueden modificar fases e items de versiones antiguas | 3 | Hecho | 12/12/2026 | `shouldRejectChanges_whenVersionIsNotActive` (fases e items) y `shouldShowConflictPage_whenVersionIsNotActive`; 198 en verde; probado en el navegador | Página 409 (`InactiveVersionException`). Las pantallas de versiones antiguas siguen mostrando los botones |
 | B15 | Vaciar "Orden" al editar una fase da error 500 | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 199 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
-| B16 | Lo mismo en items | 4 | Pendiente | | |  |
-| B17 | Lo mismo en cabeceras | 4 | Pendiente | | |  |
+| B16 | Lo mismo en items | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
+| B17 | Lo mismo en cabeceras | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
 | B18 | La miga "Versiones" en items lleva a otra plantilla | 4 | Pendiente | | |  |
 | B19 | La paginación de listas se descoloca entre las tarjetas | 4 | Pendiente | | |  |
 | B20 | No hay botón para desactivar una plantilla | 4 | Pendiente | | |  |

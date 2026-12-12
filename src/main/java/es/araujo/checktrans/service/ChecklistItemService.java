@@ -92,7 +92,9 @@ public class ChecklistItemService {
         }
 
         item.setCode(updateDTO.getCode());
-        item.setItemOrder(updateDTO.getItemOrder());
+        if (updateDTO.getItemOrder() != null) {
+            item.setItemOrder(updateDTO.getItemOrder());
+        }
         item.setDescription(updateDTO.getDescription());
         item.setItemType(ItemType.valueOf(updateDTO.getItemType()));
         item.setRequired(updateDTO.getRequired());

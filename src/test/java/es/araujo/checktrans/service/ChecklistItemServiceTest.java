@@ -399,6 +399,26 @@ class ChecklistItemServiceTest {
     }
 
     @Test
+    void shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
+        ChecklistItem item = new ChecklistItem();
+        item.setPhase(phase);
+        item.setCode("ITEM-001");
+        item.setItemOrder(3);
+        ChecklistTemplateItemCreateDTO updateDTO = new ChecklistTemplateItemCreateDTO();
+        updateDTO.setCode("ITEM-001");
+        updateDTO.setDescription("Nueva");
+        updateDTO.setItemType("YES_NO_NA");
+        when(itemRepository.findByPhaseIdAndId(1L, 10L)).thenReturn(Optional.of(item));
+
+        ChecklistTemplateItemDTO result = itemService.update(1L, 10L, updateDTO);
+
+        assertEquals(3, result.getItemOrder());
+        assertEquals("Nueva", result.getDescription());
+    }
+
+    @Test
     void shouldRejectChanges_whenVersionIsNotActive() {
         ChecklistPhase phase = new ChecklistPhase();
         phase.setVersion(new ChecklistTemplateVersion());

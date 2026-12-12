@@ -192,6 +192,27 @@ class ChecklistTemplateHeaderServiceTest {
     }
 
     @Test
+    void shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate() {
+        ChecklistTemplate template = new ChecklistTemplate();
+        template.setId(1L);
+        ChecklistTemplateHeader header = new ChecklistTemplateHeader();
+        header.setTemplate(template);
+        header.setCode("HDR-001");
+        header.setHeaderOrder(3);
+        ChecklistTemplateHeaderCreateDTO updateDTO = new ChecklistTemplateHeaderCreateDTO();
+        updateDTO.setCode("HDR-001");
+        updateDTO.setLabel("Nueva");
+        updateDTO.setHeaderType("TEXT");
+        when(headerRepository.findByTemplateIdAndId(1L, 10L)).thenReturn(Optional.of(header));
+        when(headerRepository.save(header)).thenReturn(header);
+
+        ChecklistTemplateHeaderDTO result = headerService.update(1L, 10L, updateDTO);
+
+        assertEquals(3, result.getHeaderOrder());
+        assertEquals("Nueva", result.getLabel());
+    }
+
+    @Test
     void shouldUpdateHeader() {
         ChecklistTemplate template = new ChecklistTemplate();
         template.setId(1L);
