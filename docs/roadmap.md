@@ -231,6 +231,14 @@
 
 ---
 
+## Fase B — Refactorización (En progreso)
+
+**Objetivo:** Corregir los fallos detectados y completar lo que quedó a medias antes de añadir funcionalidad nueva.
+
+**Alcance:** Puntos B00-B29, detallados en `docs/fase B - refactorizacion.md`. Cada punto se realiza, se testea y se documenta por separado.
+
+---
+
 ## Resumen de Versiones
 
 | Versión | Fases      | Funcionalidad Principal               | Tests |
@@ -249,7 +257,7 @@
 
 ## Estado Actual
 
-**Fase activa:** Fase 7 — Gestión de fases (completada)
-**Próxima fase:** Fase 8 — Ejecución de Checklists + Dashboard y Reportes
+**Fase activa:** Fase B — Refactorización
+**Próxima fase:** Se retoman las fases pendientes al cerrar la Fase B
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 109 tests, BUILD SUCCESS

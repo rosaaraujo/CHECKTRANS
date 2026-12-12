@@ -1,0 +1,242 @@
+# CHECKTRANS - Fase B: Refactorización
+
+Fase abierta el 12/12/2026. Corrige los fallos y completa lo que quedó a medias antes de añadir funcionalidad nueva.
+
+El inventario y los fallos salen de **leer** el código: a la apertura de la fase no se había ejecutado la aplicación ni los tests (los tests se ejecutaron en B01: 179 en verde).
+
+## Ciclo de trabajo
+
+Cada punto se hace solo cuando se pide por su número, y de uno en uno:
+
+1. Implementar.
+2. Test nuevo o ajustado (patrón AAA).
+3. `.\mvnw.cmd test`.
+4. Anotar aquí estado, fecha, tests y notas (y en los `.md` afectados).
+5. Enseñar el resultado. Commit solo si se pide.
+
+**Estándares:** Controller → Service → Repository, DTOs, sin Lombok ni comentarios, inyección por constructor, Thymeleaf + Vanilla JS.
+
+## Seguimiento
+
+Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto están en su detalle.
+
+| Punto | Título | Prioridad | Estado | Fecha | Tests | Notas |
+|-------|--------|-----------|--------|-------|-------|-------|
+| B00 | Abrir la Fase B en la documentación | Prep. | Hecho | 12/12/2026 | No aplica (solo documentación) | |
+| B01 | Punto de partida | Prep. | Hecho | 12/12/2026 | 179 tests, 0 fallos (BUILD SUCCESS) | Rama `fase-b`: un commit con el trabajo pendiente y otro con la documentación de la Fase B |
+| B02 | Editar una plantilla la deja vacía | 1 | Pendiente | | |  |
+| B03 | No se puede guardar una ejecución con 2 o más fases | 1 | Pendiente | | |  |
+| B04 | La lista nueva usa la última versión, no la activa | 1 | Pendiente | | |  |
+| B05 | Borrar una lista con ejecuciones da error 500 | 1 | Pendiente | | |  |
+| B06 | El orden de fases e items de plantilla no está garantizado | 2 | Pendiente | | |  |
+| B07 | El resumen de una ejecución completada muestra siempre 0 | 2 | Pendiente | | |  |
+| B08 | El error de código duplicado no se ve en cabeceras | 2 | Pendiente | | |  |
+| B09 | Los errores de validación de listas salen como `{checklist.code.required}` | 2 | Pendiente | | |  |
+| B10 | Cada clic en "Ejecutar Lista" crea otra ejecución | 3 | Pendiente | | |  |
+| B11 | Una ejecución completada todavía se puede modificar | 3 | Pendiente | | |  |
+| B12 | Se puede completar sin responder los items obligatorios | 3 | Pendiente | | | Depende de B03 |
+| B13 | El estado de una lista admite cualquier salto | 3 | Pendiente | | |  |
+| B14 | Se pueden modificar fases e items de versiones antiguas | 3 | Pendiente | | | Después de B02 |
+| B15 | Vaciar "Orden" al editar una fase da error 500 | 4 | Pendiente | | |  |
+| B16 | Lo mismo en items | 4 | Pendiente | | |  |
+| B17 | Lo mismo en cabeceras | 4 | Pendiente | | |  |
+| B18 | La miga "Versiones" en items lleva a otra plantilla | 4 | Pendiente | | |  |
+| B19 | La paginación de listas se descoloca entre las tarjetas | 4 | Pendiente | | |  |
+| B20 | No hay botón para desactivar una plantilla | 4 | Pendiente | | |  |
+| B21 | Las plantillas inactivas se siguen ofreciendo al crear listas | 4 | Pendiente | | |  |
+| B22 | El mensaje de código duplicado sale en inglés | 4 | Pendiente | | |  |
+| B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Pendiente | | |  |
+| B24 | Sobra `index.html` | 4 | Pendiente | | |  |
+| B25 | Rellenar cabeceras: guardado | 5 | Pendiente | | |  |
+| B26 | Rellenar cabeceras: pantalla | 5 | Pendiente | | | Depende de B25 |
+| B27 | Resultado duplicado | 5 | Pendiente | | | Requiere decisión |
+| B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
+| B29 | Poner al día la documentación | 5 | Pendiente | | |  |
+
+## A. Hecho y sin modificación propuesta
+
+**Base técnica**
+- Maven + wrapper, Java 21, Spring Boot 3.4.4.
+- Perfiles `dev` y `test` con H2.
+- JaCoCo y Surefire configurados.
+- `Dockerfile` multi-etapa.
+- 179 tests, todos en verde (ejecutados en B01).
+
+**Plantillas**
+- Listado paginado con búsqueda por nombre.
+- Alta con creación automática de la versión 1.
+- Pantalla de detalle y formulario de edición (el guardado se corrige en B02).
+- Código único con error junto al campo.
+
+**Versiones**
+- Historial y detalle de cada versión.
+
+**Fases**
+- Listado, alta, edición y borrado (con sus items).
+- Subir y bajar.
+- Orden automático en el alta.
+- Código único por versión, con error junto al campo.
+
+**Items**
+- Listado, alta, edición y borrado.
+- Subir y bajar.
+- Orden automático.
+- Código único por fase, con error junto al campo.
+- Marca de obligatorio.
+
+**Cabeceras**
+- Listado, alta, edición y borrado.
+- Tipos texto, número, fecha y selección; el campo de opciones aparece solo en selección.
+- Orden automático.
+
+**Listas**
+- Alta manual o desde plantilla, con copia de items y cabeceras.
+- Añadir y quitar elementos extra en el formulario.
+- La plantilla seleccionada se conserva si hay errores (R005).
+- Detalle agrupado por fases.
+- Tarjetas con contadores (R006).
+- Búsqueda por inspector.
+
+**Ejecuciones**
+- Listado paginado.
+- Pantalla de valoración SI/NO/NA con contador en vivo y confirmación al completar.
+- Consulta de una ejecución completada (su resumen se corrige en B07).
+
+**Interfaz**
+- Layout, navbar, footer y mensajes flash.
+- Sidebar de plantilla (R004).
+- Tablas adaptables a móvil.
+- Páginas de error 404, 409 y 500.
+
+---
+
+## B. Cambios propuestos, por prioridad
+
+Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/resources/templates/`; los tests, a `src/test/java/es/araujo/checktrans/`.
+
+### Preparación
+
+**B00. Abrir la Fase B en la documentación** (sin código)
+- Crear `docs/fase B - refactorizacion.md`: una fila por punto con estado, fecha, ficheros, tests y notas.
+- Crear `CLAUDE.md` (hoy no existe): importa `@AGENTS.md`, para que se siga cargando, y describe la Fase B y el ciclo de trabajo.
+- Añadir la Fase B a `AGENTS.md`, `docs/AGENTS.md` y `docs/roadmap.md`.
+
+**B01. Punto de partida**
+- Ejecutar los tests y anotar el resultado real.
+- Commitear en una rama los 10 ficheros pendientes.
+
+### Prioridad 1: se pierden datos o no se puede trabajar
+
+**B02. Editar una plantilla la deja vacía**
+- Problema: al guardar se crea una versión nueva sin fases ni items y queda activa.
+- Cambio: copiar fases e items (con opciones) a la versión nueva.
+- Ficheros: `service/ChecklistTemplateService.java`; test `service/ChecklistTemplateServiceTest.java`.
+
+**B03. No se puede guardar una ejecución con 2 o más fases**
+- Problema: los campos se numeran `items[fase*1000+i]` y Spring admite como máximo 256 posiciones.
+- Cambio: enviar mapas por id (`items[id]`, `phaseObservations[id]`).
+- Ficheros: `dto/ExecutionSaveDTO.java`, `service/ChecklistExecutionService.java`, `execution/execute.html`; tests de servicio y controlador de ejecución.
+
+**B04. La lista nueva usa la última versión, no la activa**
+- Cambio: buscar la versión marcada como activa.
+- Ficheros: `service/ChecklistService.java`; `service/ChecklistServiceTest.java`.
+
+**B05. Borrar una lista con ejecuciones da error 500**
+- Cambio: impedir el borrado y avisar (conserva el histórico).
+- Ficheros: `repository/ChecklistExecutionRepository.java`, `service/ChecklistService.java`, `controller/ChecklistController.java`; `service/ChecklistServiceTest.java`.
+
+### Prioridad 2: resultados incorrectos
+
+**B06. El orden de fases e items de plantilla no está garantizado**
+- Problema: al copiar a una lista se puede ignorar la reordenación.
+- Cambio: `@OrderBy` en las colecciones.
+- Ficheros: `domain/template/ChecklistTemplateVersion.java`, `domain/template/ChecklistPhase.java`; `repository/template/ChecklistTemplateRepositoryTest.java`.
+
+**B07. El resumen de una ejecución completada muestra siempre 0**
+- Problema: el script usa un selector CSS no válido (`:has(~)`) y se interrumpe.
+- Cambio: dejar solo el recuento final.
+- Ficheros: `execution/detail.html`. Prueba en navegador.
+
+**B08. El error de código duplicado no se ve en cabeceras**
+- Problema: a los campos les falta `is-invalid` y Bootstrap oculta el mensaje (R001 sin cumplir aquí).
+- Ficheros: `header/form.html`; `controller/ChecklistTemplateHeaderControllerTest.java`.
+
+**B09. Los errores de validación de listas salen como `{checklist.code.required}`**
+- Cambio: añadir los mensajes `checklist.*` que faltan.
+- Ficheros: `src/main/resources/ValidationMessages.properties`; `dto/ChecklistCreateDTOTest.java`.
+
+### Prioridad 3: reglas de negocio
+
+**B10. Cada clic en "Ejecutar Lista" crea otra ejecución**
+- Cambio: iniciar por POST y reabrir la ejecución en curso si existe.
+- Ficheros: `controller/ChecklistExecutionController.java`, `service/ChecklistExecutionService.java`, `checklist/detail.html`; sus 2 tests.
+
+**B11. Una ejecución completada todavía se puede modificar**
+- Cambio: el servicio rechaza guardar o completar si ya está cerrada.
+- Ficheros: `service/ChecklistExecutionService.java`; su test.
+
+**B12. Se puede completar sin responder los items obligatorios**
+- Cambio: copiar `required` al item de ejecución y validarlo al completar, con aviso.
+- Ficheros: `domain/ChecklistExecutionItem.java`, `service/ChecklistExecutionService.java`, `controller/ChecklistExecutionController.java`; test de servicio. Depende de B03.
+
+**B13. El estado de una lista admite cualquier salto**
+- Cambio: aplicar DRAFT → COMPLETED → APPROVED o REJECTED (`docs/domain-model.md`).
+- Ficheros: `service/ChecklistService.java`, `controller/ChecklistController.java`, `checklist/detail.html`; test de servicio.
+
+**B14. Se pueden modificar fases e items de versiones antiguas**
+- Cambio: solo la versión activa admite cambios.
+- Ficheros: `service/ChecklistPhaseService.java`, `service/ChecklistItemService.java`; sus 2 tests. Hacer después de B02.
+
+### Prioridad 4: fallos menores
+
+**B15. Vaciar "Orden" al editar una fase da error 500.** Conservar el orden actual. `ChecklistPhaseService` y su test.
+
+**B16. Lo mismo en items.** `ChecklistItemService` y su test.
+
+**B17. Lo mismo en cabeceras.** `ChecklistTemplateHeaderService` y su test.
+
+**B18. La miga "Versiones" en items lleva a otra plantilla** (usa el id de versión). `item/list.html`, `item/form.html`.
+
+**B19. La paginación de listas se descoloca entre las tarjetas.** `checklist/list.html`.
+
+**B20. No hay botón para desactivar una plantilla** (el endpoint ya existe). `template/detail.html`.
+
+**B21. Las plantillas inactivas se siguen ofreciendo al crear listas.** `controller/ChecklistController.java` y su test.
+
+**B22. El mensaje de código duplicado sale en inglés.** `exception/DuplicateCodeException.java` y su test.
+
+**B23. Una URL inexistente devuelve 500 en vez de 404.** `exception/GlobalExceptionHandler.java` y su test.
+
+**B24. Sobra `index.html`** desde que `/` redirige a las listas. Borrar el fichero.
+
+### Prioridad 5: completar lo que quedó a medias
+
+**B25. Rellenar cabeceras: guardado.** Hoy se copian a la lista pero quedan "Pendiente". `dto/` (nuevo DTO), `ChecklistService`, `ChecklistController` y sus tests.
+
+**B26. Rellenar cabeceras: pantalla,** con validación de obligatorias y opciones de selección. `checklist/detail.html`. Depende de B25.
+
+**B27. Resultado duplicado.** La lista guarda Correcto/Incorrecto y la ejecución SI/NO/NA, sin relación. Propongo quitar el de la lista: `checklist/form.html`, `checklist/detail.html`, `static/js/checklist-form.js`. **Requiere tu decisión.**
+
+**B28. PostgreSQL no arranca con la base vacía.** `ddl-auto: validate` sin esquema y `sql/init.sql` obsoleto. Propongo Flyway: `pom.xml`, `application.yml`, script inicial nuevo, borrar `sql/init.sql`. **Requiere tu visto bueno** (dependencia nueva). Súbelo a prioridad 1 si vas a desplegar pronto.
+
+**B29. Poner al día la documentación:** numeración de fases, versión y la "API REST" que figura como hecha y no existe. `docs/AGENTS.md`, `docs/roadmap.md`, `docs/architecture.md`, `README.md`.
+
+---
+
+## C. Planteado y sin empezar (fuera de la Fase B)
+
+Son funcionalidades nuevas; se detallan cuando toque.
+
+- Firma digital en canvas.
+- Informes en PDF y Excel.
+- Filtro en el histórico y dashboard de KPIs.
+- Resto de tipos de item (hoy solo `YES_NO_NA`).
+- Cambio de estado de versiones (VERIFICADA, COMPROBADA, ANULADA).
+- Usuarios, login y roles.
+- API REST, notificaciones y despliegue en Railway.
+
+## Verificación
+
+- Por punto: `.\mvnw.cmd test` en verde.
+- Si el punto se ve en pantalla: `.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'` y comprobación en el navegador.
+- B28: `docker compose up --build` con volumen vacío.

@@ -1,5 +1,9 @@
 # Proyecto CHECKTRANS - Memoria de Agente
 
+## Fase actual
+
+**Fase B (refactorización)**: corrección de fallos y cierre de funcionalidad a medias. Puntos B00-B29 y seguimiento en `docs/fase B - refactorizacion.md`. Cada punto se hace solo cuando se pide, de uno en uno.
+
 ## Requisitos implementados
 
 ### R001 - Códigos únicos con mensaje inline

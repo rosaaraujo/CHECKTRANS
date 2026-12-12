@@ -197,6 +197,7 @@ docker compose up --build
 | `docs/domain-model.md`   | Modelo de dominio conceptual                     |
 | `docs/roadmap.md`        | Roadmap completo con todas las fases             |
 | `docs/AGENTS.md`         | Guía para agentes IA                             |
+| `docs/fase B - refactorizacion.md` | Puntos y seguimiento de la Fase B      |
 
 ## Fases del Proyecto
 
@@ -215,6 +216,7 @@ docker compose up --build
 | 10   | Pendiente   | API REST                                        |
 | 11   | Pendiente   | Notificaciones y alertas                        |
 | 12   | Pendiente   | Despliegue en Railway                           |
+| B    | En progreso | Refactorización: fallos y funcionalidad a medias (`docs/fase B - refactorizacion.md`) |
 
 ## Funcionalidades Principales (Completadas)
 
@@ -280,6 +282,7 @@ docker compose up --build
 
 **Fase 8 (8-B)**: Cabeceras de plantilla, creación de checklist desde plantilla con items extra en fase 0 (en progreso)
 **Fase 9**: Ejecución de Checklists (workflow: start, save, complete, vistas) (completada)
+**Fase B**: Refactorización (en progreso), antes de continuar con las fases pendientes
 **Siguiente**: Fase 10 — API REST
 
 ## Archivos Creados en Fase 4
