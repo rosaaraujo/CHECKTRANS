@@ -14,7 +14,7 @@
                     <ol class="breadcrumb">
                         <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
                         <li class="breadcrumb-item"><a th:href="@{/templates}">Plantillas</a></li>
-                        <li class="breadcrumb-item"><a th:href="@{/templates/{id}/versions(id=${phase.versionId})}">Versiones</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/templates/{id}/versions(id=${templateId})}">Versiones</a></li>
                         <li class="breadcrumb-item"><a th:href="@{/templates/{id}/versions/{vId}/phases(id=${templateId}, vId=${versionId})}">Fases</a></li>
                         <li class="breadcrumb-item"><a th:href="@{/templates/{id}/versions/{vId}/phases/{pId}/items(id=${templateId}, vId=${versionId}, pId=${phase.id})}">Items</a></li>
                         <li class="breadcrumb-item active" aria-current="page"

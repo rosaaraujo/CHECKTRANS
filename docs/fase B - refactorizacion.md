@@ -40,7 +40,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B15 | Vaciar "Orden" al editar una fase da error 500 | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 199 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
 | B16 | Lo mismo en items | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
 | B17 | Lo mismo en cabeceras | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
-| B18 | La miga "Versiones" en items lleva a otra plantilla | 4 | Pendiente | | |  |
+| B18 | La miga "Versiones" en items lleva a otra plantilla | 4 | Hecho | 12/12/2026 | `shouldLinkVersionsOfTemplate_whenTemplateAndVersionIdsDiffer`; 202 en verde; comprobado en la app (perfil dev) | Las dos migas usan `templateId` |
 | B19 | La paginación de listas se descoloca entre las tarjetas | 4 | Pendiente | | |  |
 | B20 | No hay botón para desactivar una plantilla | 4 | Pendiente | | |  |
 | B21 | Las plantillas inactivas se siguen ofreciendo al crear listas | 4 | Pendiente | | |  |

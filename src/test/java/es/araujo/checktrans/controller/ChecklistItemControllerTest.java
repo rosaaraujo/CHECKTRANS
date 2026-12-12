@@ -1,5 +1,6 @@
 package es.araujo.checktrans.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -225,5 +226,20 @@ class ChecklistItemControllerTest {
         mockMvc.perform(post("/templates/1/versions/1/phases/1/items/11/moveDown"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/templates/1/versions/1/phases/1/items"));
+    }
+
+    @Test
+    void shouldLinkVersionsOfTemplate_whenTemplateAndVersionIdsDiffer() throws Exception {
+        ChecklistPhaseDTO phaseDto = new ChecklistPhaseDTO();
+        phaseDto.setId(5L);
+        phaseDto.setVersionId(3L);
+        when(phaseService.findById(3L, 5L)).thenReturn(phaseDto);
+        when(itemService.findByPhaseId(5L)).thenReturn(List.of());
+
+        for (String url : List.of("/templates/2/versions/3/phases/5/items", "/templates/2/versions/3/phases/5/items/new")) {
+            mockMvc.perform(get(url))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"/templates/2/versions\">Versiones<")));
+        }
     }
 }
