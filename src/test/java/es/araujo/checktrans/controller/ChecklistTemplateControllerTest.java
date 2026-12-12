@@ -1,5 +1,7 @@
 package es.araujo.checktrans.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -88,6 +90,23 @@ class ChecklistTemplateControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("template/detail"))
                 .andExpect(model().attributeExists("template"));
+    }
+
+    @Test
+    void shouldOfferDeactivation_onlyWhenTemplateIsActive() throws Exception {
+        ChecklistTemplateDTO active = new ChecklistTemplateDTO();
+        active.setId(1L);
+        active.setActive(true);
+        ChecklistTemplateDTO inactive = new ChecklistTemplateDTO();
+        inactive.setId(2L);
+        inactive.setActive(false);
+        when(templateService.findById(1L)).thenReturn(active);
+        when(templateService.findById(2L)).thenReturn(inactive);
+
+        mockMvc.perform(get("/templates/1"))
+                .andExpect(content().string(containsString("action=\"/templates/1/deactivate\"")));
+        mockMvc.perform(get("/templates/2"))
+                .andExpect(content().string(not(containsString("/deactivate"))));
     }
 
     @Test

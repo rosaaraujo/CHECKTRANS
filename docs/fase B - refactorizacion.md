@@ -42,7 +42,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B17 | Lo mismo en cabeceras | 4 | Hecho | 12/12/2026 | `shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate`; 201 en verde; comprobado en la app (perfil dev) | Sin orden, se conserva el actual |
 | B18 | La miga "Versiones" en items lleva a otra plantilla | 4 | Hecho | 12/12/2026 | `shouldLinkVersionsOfTemplate_whenTemplateAndVersionIdsDiffer`; 202 en verde; comprobado en la app (perfil dev) | Las dos migas usan `templateId` |
 | B19 | La paginación de listas se descoloca entre las tarjetas | 4 | Hecho | 12/12/2026 | `shouldPlacePaginationOutsideCardGrid`; 203 en verde; probado en el navegador | La paginación queda debajo de las tarjetas, fuera de la rejilla |
-| B20 | No hay botón para desactivar una plantilla | 4 | Pendiente | | |  |
+| B20 | No hay botón para desactivar una plantilla | 4 | Hecho | 12/12/2026 | `shouldOfferDeactivation_onlyWhenTemplateIsActive`; 204 en verde; probado en el navegador | Botón en el detalle, solo si está activa. No hay forma de reactivarla |
 | B21 | Las plantillas inactivas se siguen ofreciendo al crear listas | 4 | Pendiente | | |  |
 | B22 | El mensaje de código duplicado sale en inglés | 4 | Pendiente | | |  |
 | B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Pendiente | | |  |
@@ -284,3 +284,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B18 | HTTP | Con dos plantillas, una editada, seguir la miga "Versiones" desde los items de cada una | Cada una llega a su propio historial |
 | B19 | Código | Crear 11 listas y abrir `/checklists` y `/checklists?page=1` por dirección, sin pulsar la paginación | Paginación debajo de las tarjetas en las dos páginas |
 | B30 | Clic y código | Ejecución: marcar y "Completar" (clic). Nueva lista: añadir dos filas (clic) y quitar una (código). Cabecera: elegir SELECT y después TEXT (código) | El resumen cuenta y se completa; las filas se añaden y se quitan; "Opciones" aparece y se oculta |
+| B20 | Clic | Abrir el detalle de T1 y pulsar "Desactivar"; volver al detalle | Aviso y plantilla "NO" activa en el listado; el botón desaparece |
