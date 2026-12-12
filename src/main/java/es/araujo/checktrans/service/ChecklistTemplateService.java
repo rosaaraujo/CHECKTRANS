@@ -1,6 +1,8 @@
 package es.araujo.checktrans.service;
 
 import es.araujo.checktrans.domain.enums.ChecklistExecutionStatus;
+import es.araujo.checktrans.domain.template.ChecklistItem;
+import es.araujo.checktrans.domain.template.ChecklistPhase;
 import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
@@ -104,6 +106,11 @@ public class ChecklistTemplateService {
         newVersion.setStatus(ChecklistExecutionStatus.CREADA);
         newVersion.setPublicationDate(LocalDate.now());
 
+        template.getVersions().stream()
+                .filter(ChecklistTemplateVersion::getActiveVersion)
+                .findFirst()
+                .ifPresent(activeVersion -> copyPhases(activeVersion, newVersion));
+
         template.addVersion(newVersion);
 
         List<ChecklistTemplateVersion> allVersions = template.getVersions();
@@ -157,6 +164,28 @@ public class ChecklistTemplateService {
             throw new ResourceNotFoundException("ChecklistTemplateVersion", versionId);
         }
         return toVersionDTO(version);
+    }
+
+    private void copyPhases(ChecklistTemplateVersion source, ChecklistTemplateVersion target) {
+        for (ChecklistPhase phase : source.getPhases()) {
+            ChecklistPhase phaseCopy = new ChecklistPhase();
+            phaseCopy.setCode(phase.getCode());
+            phaseCopy.setPhaseOrder(phase.getPhaseOrder());
+            phaseCopy.setName(phase.getName());
+            phaseCopy.setDescription(phase.getDescription());
+
+            for (ChecklistItem item : phase.getItems()) {
+                ChecklistItem itemCopy = new ChecklistItem();
+                itemCopy.setCode(item.getCode());
+                itemCopy.setItemOrder(item.getItemOrder());
+                itemCopy.setDescription(item.getDescription());
+                itemCopy.setItemType(item.getItemType());
+                itemCopy.setRequired(item.getRequired());
+                itemCopy.setOptions(item.getOptions());
+                phaseCopy.addItem(itemCopy);
+            }
+            target.addPhase(phaseCopy);
+        }
     }
 
     private ChecklistTemplateDTO toDTO(ChecklistTemplate template) {

@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import es.araujo.checktrans.domain.enums.ItemType;
+import es.araujo.checktrans.domain.template.ChecklistItem;
+import es.araujo.checktrans.domain.template.ChecklistPhase;
 import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
@@ -133,6 +136,67 @@ class ChecklistTemplateServiceTest {
         assertEquals("Inspeccion Detallada", result.getName());
         assertEquals(2, result.getCurrentVersionNumber());
         verify(templateRepository).save(any(ChecklistTemplate.class));
+    }
+
+    @Test
+    void shouldCopyPhasesAndItemsToNewVersion_whenTemplateIsUpdated() {
+        ChecklistTemplate template = new ChecklistTemplate();
+        template.setId(1L);
+        template.setCode("TMP-001");
+        template.setName("Original");
+
+        ChecklistTemplateVersion existingVersion = new ChecklistTemplateVersion();
+        existingVersion.setVersionNumber(1);
+        existingVersion.setActiveVersion(true);
+        template.addVersion(existingVersion);
+
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setCode("F1");
+        phase.setPhaseOrder(1);
+        phase.setName("Documentacion");
+        phase.setDescription("Papeles");
+        existingVersion.addPhase(phase);
+
+        ChecklistItem item = new ChecklistItem();
+        item.setCode("I1");
+        item.setItemOrder(1);
+        item.setDescription("Permiso");
+        item.setItemType(ItemType.SELECT);
+        item.setRequired(false);
+        item.setOptions("A,B");
+        phase.addItem(item);
+
+        ChecklistTemplateCreateDTO updateDTO = new ChecklistTemplateCreateDTO();
+        updateDTO.setCode("TMP-001");
+        updateDTO.setName("Actualizado");
+
+        when(templateRepository.findById(1L)).thenReturn(Optional.of(template));
+        when(versionRepository.findTopByTemplateIdOrderByVersionNumberDesc(1L))
+                .thenReturn(Optional.of(existingVersion));
+        when(templateRepository.save(any(ChecklistTemplate.class))).thenReturn(template);
+
+        templateService.update(1L, updateDTO);
+
+        ChecklistTemplateVersion newVersion = template.getVersions().get(1);
+        assertEquals(1, newVersion.getPhases().size());
+        ChecklistPhase copiedPhase = newVersion.getPhases().get(0);
+        assertNotSame(phase, copiedPhase);
+        assertSame(newVersion, copiedPhase.getVersion());
+        assertEquals("F1", copiedPhase.getCode());
+        assertEquals(1, copiedPhase.getPhaseOrder());
+        assertEquals("Documentacion", copiedPhase.getName());
+        assertEquals("Papeles", copiedPhase.getDescription());
+        assertEquals(1, copiedPhase.getItems().size());
+        ChecklistItem copiedItem = copiedPhase.getItems().get(0);
+        assertNotSame(item, copiedItem);
+        assertSame(copiedPhase, copiedItem.getPhase());
+        assertEquals("I1", copiedItem.getCode());
+        assertEquals(1, copiedItem.getItemOrder());
+        assertEquals("Permiso", copiedItem.getDescription());
+        assertEquals(ItemType.SELECT, copiedItem.getItemType());
+        assertFalse(copiedItem.getRequired());
+        assertEquals("A,B", copiedItem.getOptions());
+        assertEquals(1, existingVersion.getPhases().size());
     }
 
     @Test

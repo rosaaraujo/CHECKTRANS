@@ -473,6 +473,7 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ### Versionado de Plantillas (Fase 6)
 - `ChecklistTemplate.create()` crea automáticamente la versión inicial (v1) con `activeVersion=true` y `publicationDate=LocalDate.now()`.
 - `ChecklistTemplate.update()` calcula el siguiente `versionNumber` (`findTopByTemplateIdOrderByVersionNumberDesc + 1`), crea una nueva versión activa, y marca todas las demás versiones como inactivas.
+- La versión nueva recibe una copia de las fases e ítems (con `options`) de la versión activa anterior (Fase B, B02).
 - Las versiones se almacenan en la relación `@OneToMany` dentro de `ChecklistTemplate` y se persisten en cascada.
 - La columna `active_version` en `checklist_template_versions` permite identificar rápidamente la versión activa de una plantilla.
 - `ChecklistTemplateDTO` incluye `currentVersionNumber` y `currentVersionDate` para mostrar en listados y detalle.
