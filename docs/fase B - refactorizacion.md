@@ -52,7 +52,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B26 | Rellenar cabeceras: pantalla | 5 | Hecho | 12/12/2026 | 3 de servicio y 3 de controlador; 220 en verde; probado en el navegador | Columnas nuevas `required` y `options` en `checklist_header_values`. Las listas anteriores no exigen ninguna |
 | B27 | Resultado duplicado | 5 | Hecho | 12/12/2026 | `shouldNotShowAResultForChecklistItems`; 219 en verde; probado en el navegador | Opción A: quitado de entidad, DTO, servicio, alta y detalle. Se eliminan 2 tests que solo probaban ese campo |
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Hecho | 12/12/2026 | `shouldMatchEntities_whenSchemaIsCreatedByMigrations`; 220 en verde; probado con PostgreSQL 16 en Docker | Flyway con `V1__esquema.sql`; borrado `sql/init.sql`. Sin datos previos que adaptar |
-| B29 | Poner al día la documentación | 5 | Pendiente | | |  |
+| B29 | Poner al día la documentación | 5 | Hecho | 12/12/2026 | Sin tests: solo documentación | Numeración de fases de `docs/AGENTS.md`; autenticación pasa a Fase 13 |
 | B30 | Tres pantallas no cargan su script | 1 | Hecho | 12/12/2026 | `shouldShowExecutePageForInProgress` y los dos `shouldShowCreateForm` comprueban el script; 181 en verde; las tres pantallas probadas en el navegador | Detectado al probar B03. Los scripts van dentro del fragmento de contenido |
 | B31 | Una petición mal formada devuelve 500 | 4 | Pendiente | | | Detectado al explicar B23 |
 
@@ -319,6 +319,26 @@ La ejecución no escribe nada en la lista. Por eso el detalle de una lista muest
 
 **B29. Poner al día la documentación:** numeración de fases, versión y la "API REST" que figura como hecha y no existe. `docs/AGENTS.md`, `docs/roadmap.md`, `docs/architecture.md`, `README.md`.
 
+*Qué pasa.* La documentación se contradice y ya no describe el proyecto. No afecta a la aplicación, pero confunde a quien la retoma (persona o asistente).
+
+*Detectado el 12/12/2026:*
+
+| Dónde | Dice | Realidad |
+|---|---|---|
+| `docs/AGENTS.md` | Fases e items se gestionan "vía REST API con modales" | No hay API REST ni modales |
+| `docs/AGENTS.md`, `roadmap.md` | Numeración de fases distinta (la 6 es versionado en uno y autenticación en otro; `roadmap.md` se contradice a sí mismo) | Falta una sola numeración |
+| `docs/AGENTS.md` | La ejecución está en "Funcionalidades Pendientes" | Está hecha; faltan firma, PDF y Excel |
+| `docs/AGENTS.md` | Las listas se editan y se buscan por matrícula | No se editan; se buscan por inspector |
+| `roadmap.md`, `architecture.md` | 109 tests; "Fase 7 completada" | 220 tests; Fase B |
+| `README.md` | Paquetes `model/` y `mapper/` | Están vacíos; las entidades están en `domain/` |
+| `checktrans.yml` | Versión 1.0.0 | El `pom.xml` dice 2.0.0-SNAPSHOT |
+
+*Qué hará B29.* Corregir `docs/AGENTS.md`, `docs/roadmap.md`, `docs/architecture.md` y `README.md`. Solo documentación: sin cambios de código ni tests.
+
+*A decidir.* Qué numeración de fases vale. Propuesta: la de `docs/AGENTS.md`, que sigue lo que realmente se hizo, dejando la autenticación como fase pendiente con número nuevo.
+
+*Qué no incluye.* La versión de `checktrans.yml` (nadie la usa desde B24) ni borrar los paquetes vacíos.
+
 ---
 
 ## C. Planteado y sin empezar (fuera de la Fase B)
@@ -385,3 +405,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B26 | Clic y código | Cabeceras Matrícula (obligatoria), Kilómetros, Caducidad y Turno (selección, obligatoria); lista CT2. Rellenar (código) y guardar (clic) sin Turno; completar (clic); elegir Turno, guardar y completar | Primero avisa de que falta Turno; después se completa y los datos quedan como texto, con la fecha `31/12/2026` |
 | B27 | Clic y código | Nueva lista sin plantilla: "Añadir Elemento" (clic), rellenar (código), "Guardar Lista" (clic); ver su detalle y el de CT1 | La fila manual no tiene desplegable de resultado y la tabla del detalle no tiene columna "Resultado" |
 | B28 | Docker y HTTP | `docker compose up --build` con volumen nuevo. Crear plantilla, cabeceras, fase e item; editar la plantilla; crear lista, guardar cabeceras, ejecutar, completar y cambiar el estado; reiniciar la aplicación | Arranca, Flyway aplica V1 (11 tablas), los datos quedan guardados sin errores en el registro y al reiniciar no migra de nuevo |
+| B29 | No aplica | Revisar que los encabezados de fases coinciden, que los ficheros del árbol de `docs/AGENTS.md` existen y que no quedan las afirmaciones erróneas | Sin contradicciones en lo detectado; no se ejecutó la aplicación |

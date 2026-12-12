@@ -60,13 +60,16 @@ es.araujo.checktrans
 +-- controller/   Controladores Spring MVC
 +-- service/      Logica de negocio
 +-- repository/   Acceso a datos (Spring Data JPA)
-+-- model/        Entidades JPA
++-- domain/       Entidades JPA y enumeraciones
 +-- dto/          Data Transfer Objects
-+-- mapper/       Conversion entre entidades y DTOs
-+-- audit/        Componentes de auditoria
 +-- exception/    Excepciones y manejadores globales
-+-- util/         Clases utilitarias
 ```
+
+## Documentaci&oacute;n
+
+- [Arranque](docs/arranque.md)
+- [Gu&iacute;a del proyecto](docs/AGENTS.md)
+- [Arquitectura](docs/architecture.md), [modelo de dominio](docs/domain-model.md) y [roadmap](docs/roadmap.md)
 
 ## Licencia
 

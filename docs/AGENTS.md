@@ -218,20 +218,21 @@ docker compose up --build
 | 5    | Completada  | Gestión de plantillas (CRUD servicios/vistas)   |
 | 6    | Completada  | Versionado de plantillas                        |
 | 7    | Completada  | Gestión de fases                                |
-| 8    | En progreso | Ejecución de Checklists + Dashboard + Documentos (Fase 8-B: cabeceras, creación desde plantilla, items extra en fase 0) |
+| 8    | En progreso | Cabeceras y creación desde plantilla (hecho); firma, PDF, Excel, histórico filtrado y dashboard (pendiente) |
 | 9    | Completada  | Ejecución de Checklists (workflow: start, save, complete, vistas) |
 | 10   | Pendiente   | API REST                                        |
 | 11   | Pendiente   | Notificaciones y alertas                        |
 | 12   | Pendiente   | Despliegue en Railway                           |
+| 13   | Pendiente   | Autenticación y autorización                    |
 | B    | En progreso | Refactorización: fallos y funcionalidad a medias (`docs/fase B - refactorizacion.md`) |
 
 ## Funcionalidades Principales (Completadas)
 
 ### 1. Gestión de Plantillas (CRUD)
-- Creación, edición y eliminación de plantillas de checklist (`ChecklistTemplate`)
+- Creación, edición y desactivación de plantillas de checklist (`ChecklistTemplate`)
 - Cada plantilla contiene fases ordenadas (`ChecklistPhase`) y cada fase contiene ítems de verificación (`ChecklistItem`)
-- Definición de campos de cabecera (`CabeceraPlantilla`) con valores dinámicos opcionales
-- Gestión inline de fases e ítems vía REST API con modales Bootstrap
+- Campos de cabecera (`ChecklistTemplateHeader`) de tipo texto, número, fecha o selección, con opción de obligatorio
+- Fases e ítems se gestionan en sus propias pantallas
 
 ### 2. Sistema de Versionado de Plantillas
 - Creación automática de versión inicial (v1) al crear una plantilla
@@ -245,10 +246,11 @@ docker compose up --build
 - Reordenación con moveUp/moveDown intercambiando phaseOrder
 - Vistas anidadas bajo `/templates/{templateId}/versions/{versionId}/phases`
 
-### 4. CRUD de Listas de Chequeo
-- Creación, edición, visualización y eliminación de listas de chequeo
-- Listado paginado con búsqueda por inspector y matrícula
-- Estados: DRAFT, COMPLETED, APPROVED, REJECTED
+### 4. Listas de Chequeo
+- Creación (manual o desde plantilla), consulta, cambio de estado y eliminación
+- Datos de cabecera que se rellenan en el detalle mientras la lista está en borrador
+- Listado paginado con búsqueda por inspector
+- Estados: DRAFT → COMPLETED → APPROVED o REJECTED
 
 ### 5. Sistema Visual Corporativo
 - Paleta corporativa: azul marino oscuro (#1e3c78) como color primario
@@ -258,23 +260,22 @@ docker compose up --build
 - Diseño responsivo (mobile-first) con Bootstrap 5
 - Página demo con todos los componentes UI
 
+### 6. Ejecución de Checklists (Workflow)
+- Se inicia desde una lista y reabre la ejecución en curso si existe
+- Cada ítem se valora como SI, NO o NA, con observaciones por ítem, fase y general
+- Los ítems obligatorios se exigen al completar; una ejecución completada no se modifica
+- Listado paginado y consulta en modo solo lectura
+
 ## Funcionalidades Pendientes (Próximas Fases)
 
-### 6. Ejecución de Checklists (Workflow) — Fase 8
-- Inicio de ejecución: selección de plantilla, nombre de ejecución y relleno de campos de cabecera
-- Evaluación fase por fase: cada ítem se califica como SI (correcto), NO (incorrecto) o NA (no aplica), con comentarios opcionales
-- Resumen previo a la finalización con conteo de SI/NO/NA por fase
-- Firma digital mediante pad HTML5 Canvas (captura de firma con ratón y táctil)
-- Finalización con guardado de firma como Base64 en base de datos
-- Visualización de ejecuciones completadas en modo solo lectura
+### Resto de la Fase 8
+- Firma digital mediante pad HTML5 Canvas
+- Documentos PDF y Excel (XLSX) de una ejecución
+- Filtro en el histórico de ejecuciones
+- Dashboard de indicadores
 
-### 7. Generación de Documentos — Fase 8
-- **PDF**: documento profesional con logo corporativo, tabla de cabeceras, ítems codificados por color (SI=verde, NO=rojo, NA=gris), firma y sello, números de página, pie con versión y fecha
-- **Excel (XLSX)**: mismo contenido estructurado con estilos, celdas coloreadas, anchos de columna y bordes
-
-### 8. Histórico de Ejecuciones — Fase 8
-- Listado completo de ejecuciones con filtro por texto en cliente
-- Acceso a vista detallada, PDF y Excel desde el listado
+### Fases 10 a 13
+- API REST, notificaciones, despliegue en Railway y autenticación (detalle en `docs/roadmap.md`)
 
 ## Diseño de UI (Implementado)
 - Server-side rendering con Thymeleaf, sin frameworks SPA
@@ -287,10 +288,8 @@ docker compose up --build
 
 ## Fase Actual
 
-**Fase 8 (8-B)**: Cabeceras de plantilla, creación de checklist desde plantilla con items extra en fase 0 (en progreso)
-**Fase 9**: Ejecución de Checklists (workflow: start, save, complete, vistas) (completada)
 **Fase B**: Refactorización (en progreso), antes de continuar con las fases pendientes
-**Siguiente**: Fase 10 — API REST
+**Después**: resto de la Fase 8 y Fases 10 a 13
 
 ## Archivos Creados en Fase 4
 
