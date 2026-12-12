@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
+import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -127,6 +128,18 @@ class ChecklistExecutionControllerTest {
         assertEquals("NO", saved.getItems().get(1000L).getValue());
         assertEquals("Rota", saved.getItems().get(1000L).getObservations());
         assertEquals("Fase revisada", saved.getPhaseObservations().get(700L));
+    }
+
+    @Test
+    void shouldRedirectWithError_whenExecutionIsClosed() throws Exception {
+        when(executionService.saveItems(eq(1L), any(ExecutionSaveDTO.class))).thenThrow(new ExecutionClosedException());
+
+        for (String action : new String[] {"save", "complete"}) {
+            mockMvc.perform(post("/executions/1/" + action))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/executions/1"))
+                    .andExpect(flash().attribute("error", "La ejecuci\u00f3n ya est\u00e1 completada y no se puede modificar"));
+        }
     }
 
     @Test

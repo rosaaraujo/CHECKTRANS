@@ -9,6 +9,7 @@ import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
+import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
@@ -102,8 +103,7 @@ public class ChecklistExecutionService {
     }
 
     public ChecklistExecutionDTO saveItems(Long executionId, ExecutionSaveDTO saveDTO) {
-        ChecklistExecution execution = executionRepository.findById(executionId)
-                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", executionId));
+        ChecklistExecution execution = findOpenExecution(executionId);
 
         execution.setObservations(saveDTO.getObservations());
 
@@ -118,8 +118,7 @@ public class ChecklistExecutionService {
     }
 
     public ChecklistExecutionDTO complete(Long executionId) {
-        ChecklistExecution execution = executionRepository.findById(executionId)
-                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", executionId));
+        ChecklistExecution execution = findOpenExecution(executionId);
 
         execution.setStatus(ExecutionStatus.COMPLETED);
         execution.setEndDateTime(LocalDateTime.now());
@@ -127,6 +126,15 @@ public class ChecklistExecutionService {
         ChecklistExecution saved = executionRepository.save(execution);
         log.info("ChecklistExecution {} completed", executionId);
         return toDTO(saved);
+    }
+
+    private ChecklistExecution findOpenExecution(Long executionId) {
+        ChecklistExecution execution = executionRepository.findById(executionId)
+                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", executionId));
+        if (execution.getStatus() == ExecutionStatus.COMPLETED) {
+            throw new ExecutionClosedException();
+        }
+        return execution;
     }
 
     private void applyPhaseObservations(ChecklistExecutionPhase phase, Map<Long, String> phaseObservations) {

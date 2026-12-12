@@ -12,6 +12,7 @@ import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
+import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
@@ -173,6 +174,37 @@ class ChecklistExecutionServiceTest {
         assertNotNull(result);
         assertEquals(ExecutionStatus.COMPLETED, result.getStatus());
         assertNotNull(result.getEndDateTime());
+    }
+
+    @Test
+    void shouldNotSaveItems_whenExecutionIsCompleted() {
+        ChecklistExecution execution = completedExecution();
+        ExecutionSaveDTO saveDTO = new ExecutionSaveDTO();
+        saveDTO.setObservations("Cambio tardio");
+        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
+
+        assertThrows(ExecutionClosedException.class, () -> executionService.saveItems(1L, saveDTO));
+        assertNull(execution.getObservations());
+        verify(executionRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotComplete_whenExecutionIsAlreadyCompleted() {
+        ChecklistExecution execution = completedExecution();
+        LocalDateTime endDateTime = execution.getEndDateTime();
+        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
+
+        assertThrows(ExecutionClosedException.class, () -> executionService.complete(1L));
+        assertEquals(endDateTime, execution.getEndDateTime());
+        verify(executionRepository, never()).save(any());
+    }
+
+    private ChecklistExecution completedExecution() {
+        ChecklistExecution execution = new ChecklistExecution();
+        execution.setId(1L);
+        execution.setStatus(ExecutionStatus.COMPLETED);
+        execution.setEndDateTime(LocalDateTime.of(2026, 1, 1, 10, 0));
+        return execution;
     }
 
     @Test

@@ -62,6 +62,7 @@ checktrans/
 │   │   │   │   ├── ResourceNotFoundException.java
 │   │   │   │   ├── DuplicateCodeException.java
 │   │   │   │   ├── ChecklistInUseException.java
+│   │   │   │   ├── ExecutionClosedException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java

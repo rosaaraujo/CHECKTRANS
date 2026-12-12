@@ -33,7 +33,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B08 | El error de código duplicado no se ve en cabeceras | 2 | Hecho | 12/12/2026 | `shouldReturnFormOnDuplicateCodeOnCreate` (cabeceras) comprueba `is-invalid`; 185 en verde; probado en el navegador | El mensaje sigue en inglés (B22) |
 | B09 | Los errores de validación de listas salen como `{checklist.code.required}` | 2 | Hecho | 12/12/2026 | `shouldResolveAllValidationMessages_whenFieldsAreInvalid`; 186 en verde; probado en el navegador | Añadidos los 10 mensajes `checklist.*` en `ValidationMessages.properties` |
 | B10 | Cada clic en "Ejecutar Lista" crea otra ejecución | 3 | Hecho | 12/12/2026 | `shouldReopenExecution_whenOneIsInProgress` y `shouldRedirectAfterStart` (POST); 187 en verde; probado en el navegador | Se inicia por POST y se reabre la ejecución en curso |
-| B11 | Una ejecución completada todavía se puede modificar | 3 | Pendiente | | |  |
+| B11 | Una ejecución completada todavía se puede modificar | 3 | Hecho | 12/12/2026 | `shouldNotSaveItems_whenExecutionIsCompleted`, `shouldNotComplete_whenExecutionIsAlreadyCompleted` y `shouldRedirectWithError_whenExecutionIsClosed`; 190 en verde; comprobado en la app (perfil dev) | `ExecutionClosedException`; se vuelve al detalle con un aviso |
 | B12 | Se puede completar sin responder los items obligatorios | 3 | Pendiente | | | Depende de B03 |
 | B13 | El estado de una lista admite cualquier salto | 3 | Pendiente | | |  |
 | B14 | Se pueden modificar fases e items de versiones antiguas | 3 | Pendiente | | | Después de B02 |

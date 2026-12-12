@@ -3,6 +3,7 @@ package es.araujo.checktrans.controller;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
+import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,8 +61,12 @@ public class ChecklistExecutionController {
     public String save(@PathVariable Long id,
                        @ModelAttribute ExecutionSaveDTO saveDTO,
                        RedirectAttributes redirectAttributes) {
-        executionService.saveItems(id, saveDTO);
-        redirectAttributes.addFlashAttribute("success", "Progreso guardado correctamente");
+        try {
+            executionService.saveItems(id, saveDTO);
+            redirectAttributes.addFlashAttribute("success", "Progreso guardado correctamente");
+        } catch (ExecutionClosedException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/executions/" + id;
     }
 
@@ -69,9 +74,13 @@ public class ChecklistExecutionController {
     public String complete(@PathVariable Long id,
                            @ModelAttribute ExecutionSaveDTO saveDTO,
                            RedirectAttributes redirectAttributes) {
-        executionService.saveItems(id, saveDTO);
-        executionService.complete(id);
-        redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n completada correctamente");
+        try {
+            executionService.saveItems(id, saveDTO);
+            executionService.complete(id);
+            redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n completada correctamente");
+        } catch (ExecutionClosedException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/executions/" + id;
     }
 }
