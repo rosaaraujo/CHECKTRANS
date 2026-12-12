@@ -10,6 +10,7 @@ import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
+import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
@@ -85,6 +86,16 @@ class ChecklistControllerTest {
         mockMvc.perform(post("/checklists/1/delete"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/checklists"));
+    }
+
+    @Test
+    void shouldRedirectToDetailWithError_whenDeletingChecklistWithExecutions() throws Exception {
+        doThrow(new ChecklistInUseException()).when(checklistService).delete(1L);
+
+        mockMvc.perform(post("/checklists/1/delete"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/checklists/1"))
+                .andExpect(flash().attribute("error", "No se puede eliminar la lista porque tiene ejecuciones asociadas"));
     }
 
     @Test

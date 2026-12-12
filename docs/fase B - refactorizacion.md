@@ -27,7 +27,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B02 | Editar una plantilla la deja vacía | 1 | Hecho | 12/12/2026 | `shouldCopyPhasesAndItemsToNewVersion_whenTemplateIsUpdated`; 180 en verde; comprobado en la app (perfil dev) | Se copian las fases e items de la versión activa. Las versiones ya vacías no se rellenan solas |
 | B03 | No se puede guardar una ejecución con 2 o más fases | 1 | Hecho | 12/12/2026 | `shouldBindValuesById_whenIdsExceedListLimit` y `shouldSaveItems`; 181 en verde; guardado probado en el navegador con 2 fases | Se envían mapas por id |
 | B04 | La lista nueva usa la última versión, no la activa | 1 | Hecho | 12/12/2026 | `shouldCopyItemsFromActiveVersion_whenLatestVersionIsNotActive`; 182 en verde | Consulta nueva `findFirstByTemplateIdAndActiveVersionTrue` en el repositorio de versiones |
-| B05 | Borrar una lista con ejecuciones da error 500 | 1 | Pendiente | | |  |
+| B05 | Borrar una lista con ejecuciones da error 500 | 1 | Hecho | 12/12/2026 | `shouldNotDeleteChecklist_whenItHasExecutions` y `shouldRedirectToDetailWithError_whenDeletingChecklistWithExecutions`; 184 en verde; probado en el navegador | Se impide el borrado y se avisa, para conservar el histórico (`ChecklistInUseException`) |
 | B06 | El orden de fases e items de plantilla no está garantizado | 2 | Pendiente | | |  |
 | B07 | El resumen de una ejecución completada muestra siempre 0 | 2 | Pendiente | | |  |
 | B08 | El error de código duplicado no se ve en cabeceras | 2 | Pendiente | | |  |

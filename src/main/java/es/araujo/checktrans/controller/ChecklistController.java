@@ -6,6 +6,7 @@ import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
+import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
@@ -158,7 +159,12 @@ public class ChecklistController {
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
-        checklistService.delete(id);
+        try {
+            checklistService.delete(id);
+        } catch (ChecklistInUseException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return REDIRECT_CHECKLISTS + "/" + id;
+        }
         redirectAttributes.addFlashAttribute("success", "Lista de chequeo eliminada correctamente");
         return REDIRECT_CHECKLISTS;
     }

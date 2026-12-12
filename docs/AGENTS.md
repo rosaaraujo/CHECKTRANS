@@ -61,6 +61,7 @@ checktrans/
 │   │   │   ├── exception/
 │   │   │   │   ├── ResourceNotFoundException.java
 │   │   │   │   ├── DuplicateCodeException.java
+│   │   │   │   ├── ChecklistInUseException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java
@@ -421,7 +422,7 @@ docker compose up --build
 | `src/main/java/.../dto/ChecklistExecutionPhaseDTO.java` | DTO de fase de ejecución con code, name, phaseOrder, observations, items |
 | `src/main/java/.../dto/ChecklistExecutionItemDTO.java` | DTO de ítem de ejecución con code, description, value, observations |
 | `src/main/java/.../dto/ExecutionSaveDTO.java` | DTO de formulario con observations generales y mapas por id: `items` (value, observations) y `phaseObservations` (Fase B, B03) |
-| `src/main/java/.../repository/ChecklistExecutionRepository.java` | Repositorio con findAllByOrderByCreatedAtDesc, findTopByChecklistIdOrderByCreatedAtDesc |
+| `src/main/java/.../repository/ChecklistExecutionRepository.java` | Repositorio con findAllByOrderByCreatedAtDesc, findTopByChecklistIdOrderByCreatedAtDesc, existsByChecklistId |
 | `src/main/java/.../repository/ChecklistExecutionPhaseRepository.java` | Repositorio con findByExecutionIdOrderByPhaseOrderAsc |
 | `src/main/java/.../repository/ChecklistExecutionItemRepository.java` | Repositorio con findByExecutionPhaseIdOrderByItemOrderAsc |
 | `src/main/java/.../service/ChecklistExecutionService.java` | Servicio con startExecution (crea desde checklist copiando fases/items), findById, findAll, saveItems, complete |

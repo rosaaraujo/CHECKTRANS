@@ -11,8 +11,10 @@ import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
+import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
+import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateHeaderRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
@@ -36,15 +38,18 @@ public class ChecklistService {
     private final ChecklistTemplateRepository templateRepository;
     private final ChecklistTemplateVersionRepository versionRepository;
     private final ChecklistTemplateHeaderRepository headerRepository;
+    private final ChecklistExecutionRepository executionRepository;
 
     public ChecklistService(ChecklistRepository checklistRepository,
                             ChecklistTemplateRepository templateRepository,
                             ChecklistTemplateVersionRepository versionRepository,
-                            ChecklistTemplateHeaderRepository headerRepository) {
+                            ChecklistTemplateHeaderRepository headerRepository,
+                            ChecklistExecutionRepository executionRepository) {
         this.checklistRepository = checklistRepository;
         this.templateRepository = templateRepository;
         this.versionRepository = versionRepository;
         this.headerRepository = headerRepository;
+        this.executionRepository = executionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +152,9 @@ public class ChecklistService {
         log.debug("Deleting checklist: {}", id);
         if (!checklistRepository.existsById(id)) {
             throw new ResourceNotFoundException("Checklist", id);
+        }
+        if (executionRepository.existsByChecklistId(id)) {
+            throw new ChecklistInUseException();
         }
         checklistRepository.deleteById(id);
         log.info("Checklist deleted: {}", id);

@@ -13,4 +13,6 @@ public interface ChecklistExecutionRepository extends JpaRepository<ChecklistExe
     Page<ChecklistExecution> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     Optional<ChecklistExecution> findTopByChecklistIdOrderByCreatedAtDesc(Long checklistId);
+
+    boolean existsByChecklistId(Long checklistId);
 }

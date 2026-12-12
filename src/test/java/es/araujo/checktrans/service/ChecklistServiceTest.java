@@ -13,8 +13,10 @@ import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
+import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateHeaderRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
@@ -47,11 +49,14 @@ class ChecklistServiceTest {
     @Mock
     private ChecklistTemplateHeaderRepository headerRepository;
 
+    @Mock
+    private ChecklistExecutionRepository executionRepository;
+
     private ChecklistService checklistService;
 
     @BeforeEach
     void setUp() {
-        checklistService = new ChecklistService(checklistRepository, templateRepository, versionRepository, headerRepository);
+        checklistService = new ChecklistService(checklistRepository, templateRepository, versionRepository, headerRepository, executionRepository);
     }
 
     @Test
@@ -177,6 +182,15 @@ class ChecklistServiceTest {
         checklistService.delete(1L);
 
         verify(checklistRepository).deleteById(1L);
+    }
+
+    @Test
+    void shouldNotDeleteChecklist_whenItHasExecutions() {
+        when(checklistRepository.existsById(1L)).thenReturn(true);
+        when(executionRepository.existsByChecklistId(1L)).thenReturn(true);
+
+        assertThrows(ChecklistInUseException.class, () -> checklistService.delete(1L));
+        verify(checklistRepository, never()).deleteById(any());
     }
 
     @Test
