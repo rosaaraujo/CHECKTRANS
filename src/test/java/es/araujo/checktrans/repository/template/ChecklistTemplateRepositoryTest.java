@@ -13,11 +13,15 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
 @ActiveProfiles("test")
 class ChecklistTemplateRepositoryTest {
+
+    @Autowired
+    private TestEntityManager entityManager;
 
     @Autowired
     private ChecklistTemplateRepository templateRepository;
@@ -318,5 +322,43 @@ class ChecklistTemplateRepositoryTest {
         version.setStatus(ChecklistExecutionStatus.ANULADA);
         version = versionRepository.save(version);
         assertEquals(ChecklistExecutionStatus.ANULADA, version.getStatus());
+    }
+
+    @Test
+    void shouldLoadPhasesAndItemsByOrder_whenSavedOutOfOrder() {
+        ChecklistTemplateVersion version = createSampleVersion(createSampleTemplate());
+        ChecklistPhase second = createPhaseWithOrder(version, "FASE-B", 2);
+        createPhaseWithOrder(version, "FASE-A", 1);
+        createItemWithOrder(second, "ITEM-B", 2);
+        createItemWithOrder(second, "ITEM-A", 1);
+        entityManager.flush();
+        entityManager.clear();
+
+        ChecklistTemplateVersion found = versionRepository.findById(version.getId()).orElseThrow();
+
+        assertEquals(List.of("FASE-A", "FASE-B"),
+                found.getPhases().stream().map(ChecklistPhase::getCode).toList());
+        assertEquals(List.of("ITEM-A", "ITEM-B"),
+                found.getPhases().get(1).getItems().stream().map(ChecklistItem::getCode).toList());
+    }
+
+    private ChecklistPhase createPhaseWithOrder(ChecklistTemplateVersion version, String code, int order) {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(version);
+        phase.setCode(code);
+        phase.setPhaseOrder(order);
+        phase.setName(code);
+        return phaseRepository.save(phase);
+    }
+
+    private void createItemWithOrder(ChecklistPhase phase, String code, int order) {
+        ChecklistItem item = new ChecklistItem();
+        item.setPhase(phase);
+        item.setCode(code);
+        item.setItemOrder(order);
+        item.setDescription(code);
+        item.setItemType(ItemType.YES_NO_NA);
+        item.setRequired(true);
+        itemRepository.save(item);
     }
 }
