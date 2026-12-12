@@ -65,6 +65,7 @@ checktrans/
 │   │   │   │   ├── ExecutionClosedException.java
 │   │   │   │   ├── RequiredItemsPendingException.java
 │   │   │   │   ├── InvalidStatusTransitionException.java
+│   │   │   │   ├── InactiveVersionException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java

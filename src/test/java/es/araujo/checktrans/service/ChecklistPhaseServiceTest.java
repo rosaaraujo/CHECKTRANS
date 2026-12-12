@@ -9,6 +9,7 @@ import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseDTO;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InactiveVersionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.template.ChecklistPhaseRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
@@ -39,6 +40,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldFindPhasesByVersionId() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -71,6 +73,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldCreatePhase() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhaseCreateDTO createDTO = new ChecklistPhaseCreateDTO();
@@ -93,7 +96,7 @@ class ChecklistPhaseServiceTest {
 
     @Test
     void shouldThrowExceptionWhenCodeExistsOnCreate() {
-        when(versionRepository.findById(1L)).thenReturn(Optional.of(new ChecklistTemplateVersion()));
+        when(versionRepository.findById(1L)).thenReturn(Optional.of(activeVersion()));
         when(phaseRepository.existsByVersionIdAndCode(1L, "FASE-001")).thenReturn(true);
 
         ChecklistPhaseCreateDTO createDTO = new ChecklistPhaseCreateDTO();
@@ -106,6 +109,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldFindPhaseById() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -133,6 +137,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldUpdatePhase() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -163,6 +168,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldThrowExceptionWhenCodeExistsOnUpdate() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -183,6 +189,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldAllowUpdateWithSameCode() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -210,6 +217,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldDeletePhase() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase phase = new ChecklistPhase();
@@ -228,6 +236,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldAutoAssignPhaseOrderWhenNull() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase existingPhase = new ChecklistPhase();
@@ -254,6 +263,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldAutoAssignPhaseOrderOneWhenNoPhases() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhaseCreateDTO createDTO = new ChecklistPhaseCreateDTO();
@@ -276,6 +286,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldMovePhaseUp() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase first = new ChecklistPhase();
@@ -303,6 +314,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldNotMoveFirstPhaseUp() {
         ChecklistPhase first = new ChecklistPhase();
+        first.setVersion(activeVersion());
         first.setId(10L);
         first.setPhaseOrder(1);
 
@@ -318,6 +330,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldMovePhaseDown() {
         ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
         version.setId(1L);
 
         ChecklistPhase first = new ChecklistPhase();
@@ -345,6 +358,7 @@ class ChecklistPhaseServiceTest {
     @Test
     void shouldNotMoveLastPhaseDown() {
         ChecklistPhase last = new ChecklistPhase();
+        last.setVersion(activeVersion());
         last.setId(11L);
         last.setPhaseOrder(2);
 
@@ -355,5 +369,30 @@ class ChecklistPhaseServiceTest {
         phaseService.moveDown(1L, 11L);
 
         verify(phaseRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectChanges_whenVersionIsNotActive() {
+        ChecklistTemplateVersion oldVersion = new ChecklistTemplateVersion();
+        oldVersion.setActiveVersion(false);
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(oldVersion);
+        when(versionRepository.findById(1L)).thenReturn(Optional.of(oldVersion));
+        when(phaseRepository.findByVersionIdAndId(1L, 10L)).thenReturn(Optional.of(phase));
+        ChecklistPhaseCreateDTO dto = new ChecklistPhaseCreateDTO();
+
+        assertThrows(InactiveVersionException.class, () -> phaseService.create(1L, dto));
+        assertThrows(InactiveVersionException.class, () -> phaseService.update(1L, 10L, dto));
+        assertThrows(InactiveVersionException.class, () -> phaseService.delete(1L, 10L));
+        assertThrows(InactiveVersionException.class, () -> phaseService.moveUp(1L, 10L));
+        assertThrows(InactiveVersionException.class, () -> phaseService.moveDown(1L, 10L));
+        verify(phaseRepository, never()).save(any());
+        verify(versionRepository, never()).save(any());
+    }
+
+    private ChecklistTemplateVersion activeVersion() {
+        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setActiveVersion(true);
+        return version;
     }
 }

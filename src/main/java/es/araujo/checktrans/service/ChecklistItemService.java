@@ -53,6 +53,7 @@ public class ChecklistItemService {
 
         ChecklistPhase phase = phaseRepository.findById(phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        phase.getVersion().requireActive();
 
         if (itemRepository.existsByPhaseIdAndCode(phaseId, createDTO.getCode())) {
             throw new DuplicateCodeException("Item", createDTO.getCode());
@@ -83,6 +84,7 @@ public class ChecklistItemService {
 
         ChecklistItem item = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
+        item.getPhase().getVersion().requireActive();
 
         if (!item.getCode().equals(updateDTO.getCode())
                 && itemRepository.existsByPhaseIdAndCode(phaseId, updateDTO.getCode())) {
@@ -105,6 +107,7 @@ public class ChecklistItemService {
 
         ChecklistPhase phase = phaseRepository.findById(phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        phase.getVersion().requireActive();
 
         ChecklistItem item = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
@@ -117,6 +120,7 @@ public class ChecklistItemService {
     public void moveUp(Long phaseId, Long itemId) {
         ChecklistItem current = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
+        current.getPhase().getVersion().requireActive();
 
         List<ChecklistItem> items = itemRepository
                 .findByPhaseIdOrderByItemOrderAsc(phaseId);
@@ -139,6 +143,7 @@ public class ChecklistItemService {
     public void moveDown(Long phaseId, Long itemId) {
         ChecklistItem current = itemRepository.findByPhaseIdAndId(phaseId, itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistItem", itemId));
+        current.getPhase().getVersion().requireActive();
 
         List<ChecklistItem> items = itemRepository
                 .findByPhaseIdOrderByItemOrderAsc(phaseId);

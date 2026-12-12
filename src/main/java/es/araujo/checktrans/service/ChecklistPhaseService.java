@@ -52,6 +52,7 @@ public class ChecklistPhaseService {
 
         ChecklistTemplateVersion version = versionRepository.findById(versionId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistTemplateVersion", versionId));
+        version.requireActive();
 
         if (phaseRepository.existsByVersionIdAndCode(versionId, createDTO.getCode())) {
             throw new DuplicateCodeException("Phase", createDTO.getCode());
@@ -83,6 +84,7 @@ public class ChecklistPhaseService {
 
         ChecklistPhase phase = phaseRepository.findByVersionIdAndId(versionId, phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        phase.getVersion().requireActive();
 
         if (!phase.getCode().equals(updateDTO.getCode())
                 && phaseRepository.existsByVersionIdAndCode(versionId, updateDTO.getCode())) {
@@ -104,6 +106,7 @@ public class ChecklistPhaseService {
 
         ChecklistTemplateVersion version = versionRepository.findById(versionId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistTemplateVersion", versionId));
+        version.requireActive();
 
         ChecklistPhase phase = phaseRepository.findByVersionIdAndId(versionId, phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
@@ -116,6 +119,7 @@ public class ChecklistPhaseService {
     public void moveUp(Long versionId, Long phaseId) {
         ChecklistPhase current = phaseRepository.findByVersionIdAndId(versionId, phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        current.getVersion().requireActive();
 
         List<ChecklistPhase> phases = phaseRepository
                 .findByVersionIdOrderByPhaseOrderAsc(versionId);
@@ -138,6 +142,7 @@ public class ChecklistPhaseService {
     public void moveDown(Long versionId, Long phaseId) {
         ChecklistPhase current = phaseRepository.findByVersionIdAndId(versionId, phaseId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistPhase", phaseId));
+        current.getVersion().requireActive();
 
         List<ChecklistPhase> phases = phaseRepository
                 .findByVersionIdOrderByPhaseOrderAsc(versionId);

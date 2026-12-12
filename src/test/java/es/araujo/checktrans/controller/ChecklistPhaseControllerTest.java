@@ -9,6 +9,7 @@ import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InactiveVersionException;
 import es.araujo.checktrans.service.ChecklistPhaseService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.util.List;
@@ -210,5 +211,14 @@ class ChecklistPhaseControllerTest {
         mockMvc.perform(post("/templates/1/versions/1/phases/11/moveDown"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/templates/1/versions/1/phases"));
+    }
+
+    @Test
+    void shouldShowConflictPage_whenVersionIsNotActive() throws Exception {
+        doThrow(new InactiveVersionException()).when(phaseService).delete(1L, 10L);
+
+        mockMvc.perform(post("/templates/1/versions/1/phases/10/delete"))
+                .andExpect(status().isConflict())
+                .andExpect(view().name("error/409"));
     }
 }
