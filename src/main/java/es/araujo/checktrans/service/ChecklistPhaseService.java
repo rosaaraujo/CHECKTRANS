@@ -92,7 +92,9 @@ public class ChecklistPhaseService {
         }
 
         phase.setCode(updateDTO.getCode());
-        phase.setPhaseOrder(updateDTO.getPhaseOrder());
+        if (updateDTO.getPhaseOrder() != null) {
+            phase.setPhaseOrder(updateDTO.getPhaseOrder());
+        }
         phase.setName(updateDTO.getName());
         phase.setDescription(updateDTO.getDescription());
 

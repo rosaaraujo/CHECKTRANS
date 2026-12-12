@@ -372,6 +372,23 @@ class ChecklistPhaseServiceTest {
     }
 
     @Test
+    void shouldKeepCurrentOrder_whenOrderIsEmptyOnUpdate() {
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setVersion(activeVersion());
+        phase.setCode("FASE-001");
+        phase.setPhaseOrder(3);
+        ChecklistPhaseCreateDTO updateDTO = new ChecklistPhaseCreateDTO();
+        updateDTO.setCode("FASE-001");
+        updateDTO.setName("Nuevo nombre");
+        when(phaseRepository.findByVersionIdAndId(1L, 10L)).thenReturn(Optional.of(phase));
+
+        ChecklistPhaseDTO result = phaseService.update(1L, 10L, updateDTO);
+
+        assertEquals(3, result.getPhaseOrder());
+        assertEquals("Nuevo nombre", result.getName());
+    }
+
+    @Test
     void shouldRejectChanges_whenVersionIsNotActive() {
         ChecklistTemplateVersion oldVersion = new ChecklistTemplateVersion();
         oldVersion.setActiveVersion(false);
