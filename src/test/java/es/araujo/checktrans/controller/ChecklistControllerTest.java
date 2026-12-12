@@ -12,6 +12,7 @@ import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.time.LocalDateTime;
@@ -96,6 +97,16 @@ class ChecklistControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/checklists/1"))
                 .andExpect(flash().attribute("error", "No se puede eliminar la lista porque tiene ejecuciones asociadas"));
+    }
+
+    @Test
+    void shouldRedirectWithError_whenStatusTransitionIsNotAllowed() throws Exception {
+        when(checklistService.updateStatus(1L, ChecklistStatus.APPROVED)).thenThrow(new InvalidStatusTransitionException());
+
+        mockMvc.perform(post("/checklists/1/status").param("status", "APPROVED"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/checklists/1"))
+                .andExpect(flash().attribute("error", "Cambio de estado no permitido para la lista"));
     }
 
     @Test

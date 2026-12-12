@@ -173,14 +173,13 @@
                         <h5><i class="fas fa-cog me-2"></i>Acciones</h5>
                     </div>
                     <div class="card-body">
-                        <form th:action="@{/checklists/{id}/status(id=${checklist.id})}" method="post" class="mb-3">
+                        <form th:action="@{/checklists/{id}/status(id=${checklist.id})}" method="post" class="mb-3"
+                              th:unless="${checklist.status.nextStatuses().isEmpty()}">
                             <label class="form-label">Cambiar Estado</label>
                             <div class="input-group">
                                 <select name="status" class="form-select">
-                                    <option value="DRAFT" th:selected="${checklist.status.name() == 'DRAFT'}">Borrador</option>
-                                    <option value="COMPLETED" th:selected="${checklist.status.name() == 'COMPLETED'}">Completado</option>
-                                    <option value="APPROVED" th:selected="${checklist.status.name() == 'APPROVED'}">Aprobado</option>
-                                    <option value="REJECTED" th:selected="${checklist.status.name() == 'REJECTED'}">Rechazado</option>
+                                    <option th:each="next : ${checklist.status.nextStatuses()}" th:value="${next}"
+                                            th:text="${next.name() == 'COMPLETED' ? 'Completado' : (next.name() == 'APPROVED' ? 'Aprobado' : 'Rechazado')}">Completado</option>
                                 </select>
                                 <button type="submit" class="btn btn-primary">
                                     <i class="fas fa-sync-alt"></i>

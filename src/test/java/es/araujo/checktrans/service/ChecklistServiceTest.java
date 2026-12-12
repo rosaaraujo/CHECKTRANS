@@ -15,6 +15,7 @@ import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
@@ -33,6 +34,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import java.util.List;
+import java.util.Map;
 
 @ExtendWith(MockitoExtension.class)
 class ChecklistServiceTest {
@@ -173,6 +175,25 @@ class ChecklistServiceTest {
 
         assertNotNull(result);
         assertEquals(ChecklistStatus.COMPLETED, result.getStatus());
+    }
+
+    @Test
+    void shouldRejectStatusChange_whenTransitionIsNotAllowed() {
+        Map<ChecklistStatus, List<ChecklistStatus>> forbidden = Map.of(
+                ChecklistStatus.DRAFT, List.of(ChecklistStatus.DRAFT, ChecklistStatus.APPROVED, ChecklistStatus.REJECTED),
+                ChecklistStatus.COMPLETED, List.of(ChecklistStatus.DRAFT, ChecklistStatus.COMPLETED),
+                ChecklistStatus.APPROVED, List.of(ChecklistStatus.values()),
+                ChecklistStatus.REJECTED, List.of(ChecklistStatus.values()));
+
+        forbidden.forEach((current, targets) -> targets.forEach(target -> {
+            Checklist checklist = new Checklist();
+            checklist.setStatus(current);
+            when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+
+            assertThrows(InvalidStatusTransitionException.class, () -> checklistService.updateStatus(1L, target));
+            assertEquals(current, checklist.getStatus());
+        }));
+        verify(checklistRepository, never()).save(any());
     }
 
     @Test

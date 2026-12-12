@@ -13,6 +13,7 @@ import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
@@ -142,6 +143,9 @@ public class ChecklistService {
         log.debug("Updating status for checklist {} to {}", id, newStatus);
         Checklist checklist = checklistRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", id));
+        if (!checklist.getStatus().nextStatuses().contains(newStatus)) {
+            throw new InvalidStatusTransitionException();
+        }
         checklist.setStatus(newStatus);
         Checklist saved = checklistRepository.save(checklist);
         log.info("Checklist {} status updated to {}", id, newStatus);

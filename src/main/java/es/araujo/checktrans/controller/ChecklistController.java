@@ -8,6 +8,7 @@ import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
@@ -152,8 +153,12 @@ public class ChecklistController {
     public String updateStatus(@PathVariable Long id,
                                @RequestParam ChecklistStatus status,
                                RedirectAttributes redirectAttributes) {
-        checklistService.updateStatus(id, status);
-        redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
+        try {
+            checklistService.updateStatus(id, status);
+            redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
+        } catch (InvalidStatusTransitionException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
         return REDIRECT_CHECKLISTS + "/" + id;
     }
 
