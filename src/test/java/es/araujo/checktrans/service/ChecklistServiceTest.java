@@ -6,6 +6,11 @@ import static org.mockito.Mockito.*;
 
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
+import es.araujo.checktrans.domain.enums.ItemType;
+import es.araujo.checktrans.domain.template.ChecklistItem;
+import es.araujo.checktrans.domain.template.ChecklistPhase;
+import es.araujo.checktrans.domain.template.ChecklistTemplate;
+import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.exception.DuplicateCodeException;
@@ -70,6 +75,44 @@ class ChecklistServiceTest {
         assertEquals("CT-001", result.getCode());
         assertEquals(ChecklistStatus.DRAFT, result.getStatus());
         verify(checklistRepository).save(any(Checklist.class));
+    }
+
+    @Test
+    void shouldCopyItemsFromActiveVersion_whenLatestVersionIsNotActive() {
+        ChecklistTemplate template = new ChecklistTemplate();
+        template.setId(1L);
+        template.setName("Plantilla");
+        ChecklistTemplateVersion activeVersion = versionWithItem("Elemento activo");
+        ChecklistTemplateVersion latestVersion = versionWithItem("Elemento sin activar");
+        ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
+        createDTO.setCode("CT-001");
+        createDTO.setTemplateId(1L);
+
+        when(templateRepository.findById(1L)).thenReturn(Optional.of(template));
+        when(versionRepository.findFirstByTemplateIdAndActiveVersionTrue(1L)).thenReturn(Optional.of(activeVersion));
+        lenient().when(versionRepository.findTopByTemplateIdOrderByVersionNumberDesc(1L)).thenReturn(Optional.of(latestVersion));
+        when(headerRepository.findByTemplateIdOrderByHeaderOrderAsc(1L)).thenReturn(List.of());
+        when(checklistRepository.save(any(Checklist.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ChecklistDTO result = checklistService.create(createDTO);
+
+        assertEquals(1, result.getItems().size());
+        assertEquals("Elemento activo", result.getItems().get(0).getDescription());
+    }
+
+    private ChecklistTemplateVersion versionWithItem(String description) {
+        ChecklistItem item = new ChecklistItem();
+        item.setCode("I1");
+        item.setDescription(description);
+        item.setItemType(ItemType.YES_NO_NA);
+        item.setRequired(true);
+        ChecklistPhase phase = new ChecklistPhase();
+        phase.setName("Fase");
+        phase.setPhaseOrder(1);
+        phase.addItem(item);
+        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.addPhase(phase);
+        return version;
     }
 
     @Test

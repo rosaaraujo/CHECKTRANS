@@ -83,7 +83,7 @@ public class ChecklistService {
             checklist.setTemplateName(template.getName());
 
             ChecklistTemplateVersion activeVersion = versionRepository
-                    .findTopByTemplateIdOrderByVersionNumberDesc(template.getId())
+                    .findFirstByTemplateIdAndActiveVersionTrue(template.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Versi\u00f3n activa no encontrada"));
 
             int globalOrder = 1;

@@ -12,4 +12,6 @@ public interface ChecklistTemplateVersionRepository extends JpaRepository<Checkl
     List<ChecklistTemplateVersion> findByTemplateIdOrderByVersionNumberDesc(Long templateId);
 
     Optional<ChecklistTemplateVersion> findTopByTemplateIdOrderByVersionNumberDesc(Long templateId);
+
+    Optional<ChecklistTemplateVersion> findFirstByTemplateIdAndActiveVersionTrue(Long templateId);
 }
