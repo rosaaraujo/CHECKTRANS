@@ -3,16 +3,19 @@ package es.araujo.checktrans.service;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.ChecklistItem;
+import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateHeader;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.HeaderValueRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
@@ -20,7 +23,12 @@ import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateHeaderRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -150,6 +158,46 @@ public class ChecklistService {
         Checklist saved = checklistRepository.save(checklist);
         log.info("Checklist {} status updated to {}", id, newStatus);
         return toDTO(saved);
+    }
+
+    public void saveHeaderValues(Long id, ChecklistHeaderSaveDTO saveDTO) {
+        log.debug("Saving header values for checklist {}", id);
+        Checklist checklist = checklistRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Checklist", id));
+        if (checklist.getStatus() != ChecklistStatus.DRAFT) {
+            throw new HeaderValueRejectedException(
+                    "Solo se pueden cambiar los datos de cabecera de una lista en borrador");
+        }
+
+        Map<ChecklistHeaderValue, String> changes = new LinkedHashMap<>();
+        for (ChecklistHeaderValue headerValue : checklist.getHeaderValues()) {
+            if (saveDTO.getValues().containsKey(headerValue.getId())) {
+                String value = saveDTO.getValues().get(headerValue.getId());
+                changes.put(headerValue, normalizeHeaderValue(headerValue, value));
+            }
+        }
+        changes.forEach(ChecklistHeaderValue::setValue);
+
+        checklistRepository.save(checklist);
+        log.info("Header values saved for checklist {}", id);
+    }
+
+    private String normalizeHeaderValue(ChecklistHeaderValue headerValue, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        try {
+            if (ChecklistHeaderType.NUMBER.name().equals(headerValue.getHeaderType())) {
+                new BigDecimal(trimmed);
+            } else if (ChecklistHeaderType.DATE.name().equals(headerValue.getHeaderType())) {
+                LocalDate.parse(trimmed);
+            }
+        } catch (NumberFormatException | DateTimeParseException e) {
+            throw new HeaderValueRejectedException(
+                    "Valor no v\u00e1lido en '" + headerValue.getHeaderLabel() + "': " + trimmed);
+        }
+        return trimmed;
     }
 
     public void delete(Long id) {

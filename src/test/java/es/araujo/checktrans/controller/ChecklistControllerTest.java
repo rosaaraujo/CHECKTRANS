@@ -3,10 +3,14 @@ package es.araujo.checktrans.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
+import es.araujo.checktrans.exception.HeaderValueRejectedException;
+import org.mockito.ArgumentCaptor;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
@@ -104,6 +108,27 @@ class ChecklistControllerTest {
         mockMvc.perform(get("/checklists/from-template/2"))
                 .andExpect(redirectedUrl("/templates/2"))
                 .andExpect(flash().attributeExists("error"));
+    }
+
+    @Test
+    void shouldSaveHeaderValuesAndRedirectToDetail() throws Exception {
+        mockMvc.perform(post("/checklists/1/headers").param("values[10]", "1234-ABC"))
+                .andExpect(redirectedUrl("/checklists/1"))
+                .andExpect(flash().attributeExists("success"));
+
+        ArgumentCaptor<ChecklistHeaderSaveDTO> captor = ArgumentCaptor.forClass(ChecklistHeaderSaveDTO.class);
+        verify(checklistService).saveHeaderValues(eq(1L), captor.capture());
+        assertEquals("1234-ABC", captor.getValue().getValues().get(10L));
+    }
+
+    @Test
+    void shouldRedirectWithError_whenHeaderValuesAreRejected() throws Exception {
+        doThrow(new HeaderValueRejectedException("No permitido"))
+                .when(checklistService).saveHeaderValues(eq(1L), any(ChecklistHeaderSaveDTO.class));
+
+        mockMvc.perform(post("/checklists/1/headers").param("values[10]", "x"))
+                .andExpect(redirectedUrl("/checklists/1"))
+                .andExpect(flash().attribute("error", "No permitido"));
     }
 
     @Test

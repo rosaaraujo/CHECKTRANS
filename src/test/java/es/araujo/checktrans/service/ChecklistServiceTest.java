@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import es.araujo.checktrans.domain.Checklist;
+import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.domain.template.ChecklistItem;
@@ -13,8 +14,10 @@ import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.HeaderValueRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
@@ -232,5 +235,83 @@ class ChecklistServiceTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void shouldSaveHeaderValues_whenChecklistIsDraft() {
+        Checklist checklist = draftWithHeaders();
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+
+        checklistService.saveHeaderValues(1L, headerValues(Map.of(
+                10L, " 1234-ABC ", 11L, "125.5", 12L, "2026-12-12", 99L, "ajeno")));
+
+        assertEquals("1234-ABC", checklist.getHeaderValues().get(0).getValue());
+        assertEquals("125.5", checklist.getHeaderValues().get(1).getValue());
+        assertEquals("2026-12-12", checklist.getHeaderValues().get(2).getValue());
+        verify(checklistRepository).save(checklist);
+    }
+
+    @Test
+    void shouldClearHeaderValue_whenItArrivesBlank() {
+        Checklist checklist = draftWithHeaders();
+        checklist.getHeaderValues().get(0).setValue("1234-ABC");
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+
+        checklistService.saveHeaderValues(1L, headerValues(Map.of(10L, "  ")));
+
+        assertNull(checklist.getHeaderValues().get(0).getValue());
+    }
+
+    @Test
+    void shouldRejectAllValues_whenANumberOrDateIsInvalid() {
+        Checklist checklist = draftWithHeaders();
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+
+        for (Map<Long, String> values : List.of(
+                Map.of(10L, "1234-ABC", 11L, "mil"),
+                Map.of(10L, "1234-ABC", 12L, "12/12/2026"))) {
+            assertThrows(HeaderValueRejectedException.class,
+                    () -> checklistService.saveHeaderValues(1L, headerValues(values)));
+        }
+
+        assertNull(checklist.getHeaderValues().get(0).getValue());
+        verify(checklistRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectHeaderValues_whenChecklistIsNotDraft() {
+        Checklist checklist = draftWithHeaders();
+        checklist.setStatus(ChecklistStatus.COMPLETED);
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+
+        assertThrows(HeaderValueRejectedException.class,
+                () -> checklistService.saveHeaderValues(1L, headerValues(Map.of(10L, "1234-ABC"))));
+
+        assertNull(checklist.getHeaderValues().get(0).getValue());
+        verify(checklistRepository, never()).save(any());
+    }
+
+    private Checklist draftWithHeaders() {
+        Checklist checklist = new Checklist();
+        checklist.setId(1L);
+        checklist.setStatus(ChecklistStatus.DRAFT);
+        checklist.addHeaderValue(headerValue(10L, "TEXT"));
+        checklist.addHeaderValue(headerValue(11L, "NUMBER"));
+        checklist.addHeaderValue(headerValue(12L, "DATE"));
+        return checklist;
+    }
+
+    private ChecklistHeaderValue headerValue(Long id, String type) {
+        ChecklistHeaderValue headerValue = new ChecklistHeaderValue();
+        headerValue.setId(id);
+        headerValue.setHeaderType(type);
+        headerValue.setHeaderLabel(type);
+        return headerValue;
+    }
+
+    private ChecklistHeaderSaveDTO headerValues(Map<Long, String> values) {
+        ChecklistHeaderSaveDTO dto = new ChecklistHeaderSaveDTO();
+        dto.setValues(values);
+        return dto;
     }
 }

@@ -52,6 +52,7 @@ checktrans/
 │   │   │   ├── dto/
 │   │   │   │   ├── ChecklistDTO.java
 │   │   │   │   ├── ChecklistCreateDTO.java
+│   │   │   │   ├── ChecklistHeaderSaveDTO.java
 │   │   │   │   ├── ChecklistItemDTO.java
 │   │   │   │   ├── ChecklistPhaseDTO.java
 │   │   │   │   ├── ChecklistPhaseCreateDTO.java
@@ -66,6 +67,7 @@ checktrans/
 │   │   │   │   ├── RequiredItemsPendingException.java
 │   │   │   │   ├── InvalidStatusTransitionException.java
 │   │   │   │   ├── InactiveVersionException.java
+│   │   │   │   ├── HeaderValueRejectedException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java

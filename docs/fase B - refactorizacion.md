@@ -48,7 +48,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B22 | El mensaje de código duplicado sale en inglés | 4 | Hecho | 12/12/2026 | `DuplicateCodeExceptionTest`; 207 en verde; probado en el navegador | El mensaje nombra el recurso en español |
 | B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Hecho | 12/12/2026 | `shouldReturn404_whenUrlDoesNotExist`; 208 en verde; probado en el navegador | También los ficheros estáticos inexistentes dan 404 |
 | B24 | Sobra `index.html` | 4 | Hecho | 12/12/2026 | Sin test nuevo (`HomeControllerTest` cubre la redirección); 208 en verde; enlaces probados en el navegador | Fichero borrado. Quedan sin uso `ChecktransProperties` y el estilo `mobile-stack` |
-| B25 | Rellenar cabeceras: guardado | 5 | Pendiente | | |  |
+| B25 | Rellenar cabeceras: guardado | 5 | Hecho | 12/12/2026 | 4 de servicio y 2 de controlador; 214 en verde; comprobado por HTTP | `POST /checklists/{id}/headers`, solo en Borrador. Sin pantalla hasta B26 |
 | B26 | Rellenar cabeceras: pantalla | 5 | Pendiente | | | Depende de B25 |
 | B27 | Resultado duplicado | 5 | Pendiente | | | Requiere decisión |
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
@@ -249,6 +249,22 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 
 **B25. Rellenar cabeceras: guardado.** Hoy se copian a la lista pero quedan "Pendiente". `dto/` (nuevo DTO), `ChecklistService`, `ChecklistController` y sus tests.
 
+*Qué son.* Los datos generales que la plantilla pide en cada lista (por ejemplo matrícula, conductor o kilómetros), cada uno de tipo texto, número, fecha o selección.
+
+*Qué pasa hoy.* Al crear una lista desde una plantilla, `ChecklistService` copia cada cabecera con el valor vacío. No hay ninguna operación que lo rellene: ni servicio, ni ruta, ni campo en pantalla. El detalle de la lista muestra "Pendiente" para siempre.
+
+*Qué hará B25.* La parte del servidor:
+- DTO nuevo con los valores por id (`values[id]`).
+- Método en `ChecklistService` que guarda los valores de las cabeceras de esa lista. Ignora ids de otras listas y guarda vacío como sin valor.
+- Rechaza con aviso un número o una fecha que no lo sean.
+- Ruta `POST /checklists/{id}/headers` en `ChecklistController`.
+
+*Qué no incluye.* Los campos en pantalla, la comprobación de obligatorias y las opciones de selección son de B26. Hasta entonces no se nota nada al usar la aplicación; se comprobará con tests y peticiones HTTP.
+
+*A decidir.* En qué estados se pueden cambiar los valores. Propuesta: solo en Borrador, igual que una ejecución completada ya no se modifica (B11).
+
+*Para B26.* La copia en la lista no guarda si la cabecera es obligatoria ni sus opciones; habrá que copiarlas (como se hizo con los items en B12) o leerlas de la plantilla, que puede haber cambiado.
+
 **B26. Rellenar cabeceras: pantalla,** con validación de obligatorias y opciones de selección. `checklist/detail.html`. Depende de B25.
 
 **B27. Resultado duplicado.** La lista guarda Correcto/Incorrecto y la ejecución SI/NO/NA, sin relación. Propongo quitar el de la lista: `checklist/form.html`, `checklist/detail.html`, `static/js/checklist-form.js`. **Requiere tu decisión.**
@@ -319,3 +335,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B22 | Clic | Crear una plantilla con el código de otra existente (campos rellenados con código, botón "Guardar Plantilla" con clic) | "Ya existe una plantilla con el código 'T1'" junto al campo. Fases, items, cabeceras y listas, solo por test |
 | B23 | Clic y HTTP | Abrir `/no-existe` y pulsar "Volver a Listas"; pedir por HTTP otra URL y un CSS inexistentes | Responden 404 con la página de no encontrado; el botón lleva a las listas |
 | B24 | Clic y HTTP | Pedir `/` por HTTP; en Plantillas, pulsar "Inicio" en la barra superior y en la miga | Las tres llevan a `/checklists` |
+| B25 | HTTP | Cabeceras de texto, número y fecha en T1 y lista CT2 desde ella. Guardar valores válidos; enviar un número no válido; completar la lista e intentar cambiar | Se guardan y el detalle los muestra; con error o fuera de Borrador avisa y no cambia nada |

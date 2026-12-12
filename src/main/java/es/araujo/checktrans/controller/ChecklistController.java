@@ -3,11 +3,13 @@ package es.araujo.checktrans.controller;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.HeaderValueRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
@@ -160,6 +162,19 @@ public class ChecklistController {
             checklistService.updateStatus(id, status);
             redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
         } catch (InvalidStatusTransitionException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return REDIRECT_CHECKLISTS + "/" + id;
+    }
+
+    @PostMapping("/{id}/headers")
+    public String saveHeaders(@PathVariable Long id,
+                              @ModelAttribute ChecklistHeaderSaveDTO saveDTO,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            checklistService.saveHeaderValues(id, saveDTO);
+            redirectAttributes.addFlashAttribute("success", "Datos de cabecera guardados");
+        } catch (HeaderValueRejectedException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return REDIRECT_CHECKLISTS + "/" + id;
