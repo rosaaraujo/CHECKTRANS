@@ -51,7 +51,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B25 | Rellenar cabeceras: guardado | 5 | Hecho | 12/12/2026 | 4 de servicio y 2 de controlador; 214 en verde; comprobado por HTTP | `POST /checklists/{id}/headers`, solo en Borrador. Sin pantalla hasta B26 |
 | B26 | Rellenar cabeceras: pantalla | 5 | Hecho | 12/12/2026 | 3 de servicio y 3 de controlador; 220 en verde; probado en el navegador | Columnas nuevas `required` y `options` en `checklist_header_values`. Las listas anteriores no exigen ninguna |
 | B27 | Resultado duplicado | 5 | Hecho | 12/12/2026 | `shouldNotShowAResultForChecklistItems`; 219 en verde; probado en el navegador | Opción A: quitado de entidad, DTO, servicio, alta y detalle. Se eliminan 2 tests que solo probaban ese campo |
-| B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
+| B28 | PostgreSQL no arranca con la base vacía | 5 | Hecho | 12/12/2026 | `shouldMatchEntities_whenSchemaIsCreatedByMigrations`; 220 en verde; probado con PostgreSQL 16 en Docker | Flyway con `V1__esquema.sql`; borrado `sql/init.sql`. Sin datos previos que adaptar |
 | B29 | Poner al día la documentación | 5 | Pendiente | | |  |
 | B30 | Tres pantallas no cargan su script | 1 | Hecho | 12/12/2026 | `shouldShowExecutePageForInProgress` y los dos `shouldShowCreateForm` comprueban el script; 181 en verde; las tres pantallas probadas en el navegador | Detectado al probar B03. Los scripts van dentro del fragmento de contenido |
 | B31 | Una petición mal formada devuelve 500 | 4 | Pendiente | | | Detectado al explicar B23 |
@@ -298,6 +298,25 @@ La ejecución no escribe nada en la lista. Por eso el detalle de una lista muest
 
 **B28. PostgreSQL no arranca con la base vacía.** `ddl-auto: validate` sin esquema y `sql/init.sql` obsoleto. Propongo Flyway: `pom.xml`, `application.yml`, script inicial nuevo, borrar `sql/init.sql`. **Requiere tu visto bueno** (dependencia nueva). Súbelo a prioridad 1 si vas a desplegar pronto.
 
+*Qué pasa.* La configuración principal (`application.yml`, la que usa Docker) apunta a PostgreSQL con `ddl-auto: validate`: la aplicación no crea ni cambia tablas, solo comprueba que existan y coincidan. Nada las crea. `sql/init.sql` solo tiene 2 de las 11 tablas, con columnas antiguas, y `docker-compose.yml` ni siquiera lo ejecuta. Con una base vacía, la aplicación no arranca. (Deducido del código; no se ha probado con PostgreSQL.)
+
+*A quién afecta.* A cualquier despliegue real. No afecta al perfil `dev` ni a los tests, que usan H2 en memoria y crean las tablas al arrancar.
+
+*Qué hará B28.* Añadir Flyway, que ejecuta en orden unos scripts SQL versionados y recuerda cuáles ya se aplicaron:
+- Dependencias `flyway-core` y `flyway-database-postgresql` en `pom.xml` (versión gestionada por Spring Boot).
+- Script inicial `V1__esquema.sql` con las 11 tablas tal como están ahora, incluidas las columnas añadidas en B12 y B26 y sin `is_pass` (B27).
+- Flyway desactivado en `dev` y tests.
+- Borrar `sql/init.sql`.
+- Verificación: `docker compose up --build` con un volumen vacío y recorrido básico.
+
+*Consecuencia a partir de entonces.* Cada cambio en una entidad necesitará un script nuevo (`V2__...`).
+
+*Alternativas.* `ddl-auto: update` (Hibernate crea las tablas solo, sin dependencias nuevas; no renombra ni borra, y no deja historial) o mantener a mano `init.sql`.
+
+*Necesita.* Visto bueno para las dependencias y saber si existe alguna base PostgreSQL con datos: si la hay, hace falta además adaptarla y el script inicial no basta.
+
+*Decidido.* Flyway, el 12/12/2026. No hay datos anteriores.
+
 **B29. Poner al día la documentación:** numeración de fases, versión y la "API REST" que figura como hecha y no existe. `docs/AGENTS.md`, `docs/roadmap.md`, `docs/architecture.md`, `README.md`.
 
 ---
@@ -365,3 +384,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B25 | HTTP | Cabeceras de texto, número y fecha en T1 y lista CT2 desde ella. Guardar valores válidos; enviar un número no válido; completar la lista e intentar cambiar | Se guardan y el detalle los muestra; con error o fuera de Borrador avisa y no cambia nada |
 | B26 | Clic y código | Cabeceras Matrícula (obligatoria), Kilómetros, Caducidad y Turno (selección, obligatoria); lista CT2. Rellenar (código) y guardar (clic) sin Turno; completar (clic); elegir Turno, guardar y completar | Primero avisa de que falta Turno; después se completa y los datos quedan como texto, con la fecha `31/12/2026` |
 | B27 | Clic y código | Nueva lista sin plantilla: "Añadir Elemento" (clic), rellenar (código), "Guardar Lista" (clic); ver su detalle y el de CT1 | La fila manual no tiene desplegable de resultado y la tabla del detalle no tiene columna "Resultado" |
+| B28 | Docker y HTTP | `docker compose up --build` con volumen nuevo. Crear plantilla, cabeceras, fase e item; editar la plantilla; crear lista, guardar cabeceras, ejecutar, completar y cambiar el estado; reiniciar la aplicación | Arranca, Flyway aplica V1 (11 tablas), los datos quedan guardados sin errores en el registro y al reiniciar no migra de nuevo |

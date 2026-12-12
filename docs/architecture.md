@@ -90,6 +90,8 @@ es.araujo.checktrans
 | dev       | Desarrollo local       | H2         | create-drop | true     | false           |
 | test      | Tests automatizados    | H2         | create-drop | false    | n/a             |
 
+El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main/resources/db/migration` (desactivado en `dev` y `test`). Cada cambio en una entidad necesita un script nuevo (`V2__...`); uno ya aplicado no se modifica.
+
 ## Estrategia de Versionado
 
 **Formato:** SemVer estricto `MAJOR.MINOR.PATCH`

@@ -17,11 +17,10 @@ checktrans/
 ├── .gitignore
 ├── docs/
 │   ├── AGENTS.md
+│   ├── arranque.md
 │   ├── architecture.md
 │   ├── domain-model.md
 │   └── roadmap.md
-├── sql/
-│   └── init.sql
 ├── README.md
 ├── src/
 │   ├── main/
@@ -172,6 +171,8 @@ Todos los paquetes Java bajo `es.araujo.checktrans`.
 | default  | PostgreSQL (5432)    | validate | false | true          |
 | dev      | H2 (memoria)         | create-drop | true | false        |
 | test     | H2 (memoria)         | create-drop | false | n/a         |
+
+El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main/resources/db/migration` (desactivado en `dev` y `test`). Cada cambio en una entidad necesita un script nuevo (`V2__...`); uno ya aplicado no se modifica.
 
 ## Comandos
 

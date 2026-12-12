@@ -50,6 +50,8 @@ docker compose up --build
 | dev     | H2 memoria  | create-drop | Desarrollo local |
 | test    | H2 memoria  | create-drop | Tests            |
 
+El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main/resources/db/migration` (desactivado en `dev` y `test`). Cada cambio en una entidad necesita un script nuevo (`V2__...`); uno ya aplicado no se modifica.
+
 ## Estructura
 
 ```
