@@ -49,7 +49,7 @@ Estados: Pendiente, En curso, Hecho, Descartado. Los ficheros de cada punto est�
 | B23 | Una URL inexistente devuelve 500 en vez de 404 | 4 | Hecho | 12/12/2026 | `shouldReturn404_whenUrlDoesNotExist`; 208 en verde; probado en el navegador | También los ficheros estáticos inexistentes dan 404 |
 | B24 | Sobra `index.html` | 4 | Hecho | 12/12/2026 | Sin test nuevo (`HomeControllerTest` cubre la redirección); 208 en verde; enlaces probados en el navegador | Fichero borrado. Quedan sin uso `ChecktransProperties` y el estilo `mobile-stack` |
 | B25 | Rellenar cabeceras: guardado | 5 | Hecho | 12/12/2026 | 4 de servicio y 2 de controlador; 214 en verde; comprobado por HTTP | `POST /checklists/{id}/headers`, solo en Borrador. Sin pantalla hasta B26 |
-| B26 | Rellenar cabeceras: pantalla | 5 | Pendiente | | | Depende de B25 |
+| B26 | Rellenar cabeceras: pantalla | 5 | Hecho | 12/12/2026 | 3 de servicio y 3 de controlador; 220 en verde; probado en el navegador | Columnas nuevas `required` y `options` en `checklist_header_values`. Las listas anteriores no exigen ninguna |
 | B27 | Resultado duplicado | 5 | Pendiente | | | Requiere decisión |
 | B28 | PostgreSQL no arranca con la base vacía | 5 | Pendiente | | | Requiere visto bueno (Flyway) |
 | B29 | Poner al día la documentación | 5 | Pendiente | | |  |
@@ -267,6 +267,20 @@ Las rutas son relativas a `src/main/java/es/araujo/checktrans/` y `src/main/reso
 
 **B26. Rellenar cabeceras: pantalla,** con validación de obligatorias y opciones de selección. `checklist/detail.html`. Depende de B25.
 
+*Qué pasa hoy.* El bloque "Datos de Cabecera" del detalle de una lista solo muestra texto ("Pendiente" o el valor). B25 ya guarda, pero no hay dónde escribir.
+
+*Qué hará B26.*
+- En una lista en Borrador, el bloque pasa a ser un formulario hacia `POST /checklists/{id}/headers`: campo de texto, número, fecha o desplegable según el tipo, con botón "Guardar datos".
+- Fuera de Borrador se sigue viendo como texto, con las fechas como `dd/MM/yyyy`.
+- Las obligatorias se marcan con asterisco.
+- No se puede pasar la lista a Completada si falta una obligatoria; avisa de cuáles.
+
+*Ficheros.* Son más que `detail.html`: la copia de la cabecera en la lista no guarda hoy si es obligatoria ni sus opciones. Hay que añadir ambos datos a `ChecklistHeaderValue` y a su DTO, copiarlos al crear la lista, comprobar las obligatorias en `ChecklistService.updateStatus` y sus tests. Añade dos columnas en la base de datos (a tener en cuenta en B28).
+
+*Efecto en listas ya creadas.* No tienen esos datos: ninguna cabecera será obligatoria y las de selección se rellenarán como texto.
+
+*A decidir.* Cuándo exigir las obligatorias. Propuesta: al pasar a Completada, para poder guardar a medias. La otra opción es exigirlas cada vez que se guarda.
+
 **B27. Resultado duplicado.** La lista guarda Correcto/Incorrecto y la ejecución SI/NO/NA, sin relación. Propongo quitar el de la lista: `checklist/form.html`, `checklist/detail.html`, `static/js/checklist-form.js`. **Requiere tu decisión.**
 
 **B28. PostgreSQL no arranca con la base vacía.** `ddl-auto: validate` sin esquema y `sql/init.sql` obsoleto. Propongo Flyway: `pom.xml`, `application.yml`, script inicial nuevo, borrar `sql/init.sql`. **Requiere tu visto bueno** (dependencia nueva). Súbelo a prioridad 1 si vas a desplegar pronto.
@@ -336,3 +350,4 @@ Los avisos de confirmación se dieron siempre por aceptados con JavaScript.
 | B23 | Clic y HTTP | Abrir `/no-existe` y pulsar "Volver a Listas"; pedir por HTTP otra URL y un CSS inexistentes | Responden 404 con la página de no encontrado; el botón lleva a las listas |
 | B24 | Clic y HTTP | Pedir `/` por HTTP; en Plantillas, pulsar "Inicio" en la barra superior y en la miga | Las tres llevan a `/checklists` |
 | B25 | HTTP | Cabeceras de texto, número y fecha en T1 y lista CT2 desde ella. Guardar valores válidos; enviar un número no válido; completar la lista e intentar cambiar | Se guardan y el detalle los muestra; con error o fuera de Borrador avisa y no cambia nada |
+| B26 | Clic y código | Cabeceras Matrícula (obligatoria), Kilómetros, Caducidad y Turno (selección, obligatoria); lista CT2. Rellenar (código) y guardar (clic) sin Turno; completar (clic); elegir Turno, guardar y completar | Primero avisa de que falta Turno; después se completa y los datos quedan como texto, con la fecha `31/12/2026` |

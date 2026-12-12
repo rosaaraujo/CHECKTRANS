@@ -161,7 +161,7 @@ public class ChecklistController {
         try {
             checklistService.updateStatus(id, status);
             redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
-        } catch (InvalidStatusTransitionException e) {
+        } catch (InvalidStatusTransitionException | HeaderValueRejectedException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return REDIRECT_CHECKLISTS + "/" + id;

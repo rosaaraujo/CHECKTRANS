@@ -42,6 +42,12 @@ public class ChecklistHeaderValue {
     @Column(nullable = false)
     private Integer headerOrder;
 
+    @Column
+    private Boolean required;
+
+    @Column(columnDefinition = "TEXT")
+    private String options;
+
     public ChecklistHeaderValue() {
     }
 
@@ -107,5 +113,21 @@ public class ChecklistHeaderValue {
 
     public void setHeaderOrder(Integer headerOrder) {
         this.headerOrder = headerOrder;
+    }
+
+    public Boolean getRequired() {
+        return required;
+    }
+
+    public void setRequired(Boolean required) {
+        this.required = required;
+    }
+
+    public String getOptions() {
+        return options;
+    }
+
+    public void setOptions(String options) {
+        this.options = options;
     }
 }

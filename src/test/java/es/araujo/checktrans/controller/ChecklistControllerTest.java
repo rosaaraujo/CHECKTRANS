@@ -1,6 +1,7 @@
 package es.araujo.checktrans.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
+import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.exception.HeaderValueRejectedException;
 import org.mockito.ArgumentCaptor;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
@@ -146,6 +148,53 @@ class ChecklistControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/detail"))
                 .andExpect(model().attributeExists("checklist"));
+    }
+
+    @Test
+    void shouldShowHeaderForm_whenChecklistIsDraft() throws Exception {
+        when(checklistService.findById(1L)).thenReturn(checklistWithHeader(ChecklistStatus.DRAFT));
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("action=\"/checklists/1/headers\"")))
+                .andExpect(content().string(containsString("name=\"values[10]\"")))
+                .andExpect(content().string(containsString("value=\"2026-12-31\"")));
+    }
+
+    @Test
+    void shouldShowHeaderAsText_whenChecklistIsNotDraft() throws Exception {
+        when(checklistService.findById(1L)).thenReturn(checklistWithHeader(ChecklistStatus.COMPLETED));
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(not(containsString("values[10]"))))
+                .andExpect(content().string(containsString("31/12/2026")));
+    }
+
+    @Test
+    void shouldRedirectWithError_whenCompletingWithRequiredHeadersEmpty() throws Exception {
+        when(checklistService.updateStatus(1L, ChecklistStatus.COMPLETED))
+                .thenThrow(new HeaderValueRejectedException("Faltan datos"));
+
+        mockMvc.perform(post("/checklists/1/status").param("status", "COMPLETED"))
+                .andExpect(redirectedUrl("/checklists/1"))
+                .andExpect(flash().attribute("error", "Faltan datos"));
+    }
+
+    private ChecklistDTO checklistWithHeader(ChecklistStatus status) {
+        ChecklistHeaderValueDTO header = new ChecklistHeaderValueDTO();
+        header.setId(10L);
+        header.setHeaderLabel("Caducidad");
+        header.setHeaderType("DATE");
+        header.setValue("2026-12-31");
+        header.setRequired(true);
+        ChecklistDTO dto = new ChecklistDTO();
+        dto.setId(1L);
+        dto.setCode("CT-001");
+        dto.setCheckDate(LocalDateTime.now());
+        dto.setCreatedAt(LocalDateTime.now());
+        dto.setUpdatedAt(LocalDateTime.now());
+        dto.setStatus(status);
+        dto.setHeaderValues(List.of(header));
+        return dto;
     }
 
     @Test

@@ -29,6 +29,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -126,6 +127,8 @@ public class ChecklistService {
                 headerValue.setHeaderType(header.getHeaderType().name());
                 headerValue.setHeaderOrder(header.getHeaderOrder());
                 headerValue.setValue(null);
+                headerValue.setRequired(header.getRequired());
+                headerValue.setOptions(header.getOptions());
                 checklist.addHeaderValue(headerValue);
             }
         }
@@ -153,6 +156,9 @@ public class ChecklistService {
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", id));
         if (!checklist.getStatus().nextStatuses().contains(newStatus)) {
             throw new InvalidStatusTransitionException();
+        }
+        if (newStatus == ChecklistStatus.COMPLETED) {
+            requireHeaderValues(checklist);
         }
         checklist.setStatus(newStatus);
         Checklist saved = checklistRepository.save(checklist);
@@ -198,6 +204,18 @@ public class ChecklistService {
                     "Valor no v\u00e1lido en '" + headerValue.getHeaderLabel() + "': " + trimmed);
         }
         return trimmed;
+    }
+
+    private void requireHeaderValues(Checklist checklist) {
+        String missing = checklist.getHeaderValues().stream()
+                .filter(headerValue -> Boolean.TRUE.equals(headerValue.getRequired()))
+                .filter(headerValue -> headerValue.getValue() == null)
+                .map(ChecklistHeaderValue::getHeaderLabel)
+                .collect(Collectors.joining(", "));
+        if (!missing.isEmpty()) {
+            throw new HeaderValueRejectedException(
+                    "No se puede completar la lista. Faltan datos de cabecera obligatorios: " + missing);
+        }
     }
 
     public void delete(Long id) {
@@ -280,6 +298,8 @@ public class ChecklistService {
         dto.setHeaderType(headerValue.getHeaderType());
         dto.setValue(headerValue.getValue());
         dto.setHeaderOrder(headerValue.getHeaderOrder());
+        dto.setRequired(headerValue.getRequired());
+        dto.setOptions(headerValue.getOptions());
         return dto;
     }
 }

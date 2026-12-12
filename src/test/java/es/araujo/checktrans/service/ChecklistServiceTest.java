@@ -5,6 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import es.araujo.checktrans.domain.Checklist;
+import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
+import es.araujo.checktrans.domain.template.ChecklistTemplateHeader;
+import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.domain.enums.ItemType;
@@ -289,6 +292,63 @@ class ChecklistServiceTest {
 
         assertNull(checklist.getHeaderValues().get(0).getValue());
         verify(checklistRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldCopyRequiredAndOptions_whenCreatingFromTemplate() {
+        ChecklistTemplate template = new ChecklistTemplate();
+        template.setId(1L);
+        ChecklistTemplateHeader header = new ChecklistTemplateHeader();
+        header.setCode("H1");
+        header.setLabel("Turno");
+        header.setHeaderOrder(1);
+        header.setHeaderType(ChecklistHeaderType.SELECT);
+        header.setOptions("Dia\r\n\r\n Noche ");
+        header.setRequired(true);
+        ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
+        createDTO.setCode("CT-001");
+        createDTO.setTemplateId(1L);
+        when(templateRepository.findById(1L)).thenReturn(Optional.of(template));
+        when(versionRepository.findFirstByTemplateIdAndActiveVersionTrue(1L))
+                .thenReturn(Optional.of(versionWithItem("Elemento")));
+        when(headerRepository.findByTemplateIdOrderByHeaderOrderAsc(1L)).thenReturn(List.of(header));
+        when(checklistRepository.save(any(Checklist.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ChecklistHeaderValueDTO result = checklistService.create(createDTO).getHeaderValues().get(0);
+
+        assertTrue(result.getRequired());
+        assertEquals(List.of("Dia", "Noche"), result.getOptionList());
+    }
+
+    @Test
+    void shouldRejectCompletion_whenARequiredHeaderIsEmpty() {
+        Checklist checklist = draftWithHeaders();
+        checklist.getHeaderValues().get(0).setRequired(true);
+        checklist.getHeaderValues().get(1).setRequired(true);
+        checklist.getHeaderValues().get(1).setValue("10");
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+
+        HeaderValueRejectedException exception = assertThrows(HeaderValueRejectedException.class,
+                () -> checklistService.updateStatus(1L, ChecklistStatus.COMPLETED));
+
+        assertEquals("No se puede completar la lista. Faltan datos de cabecera obligatorios: TEXT",
+                exception.getMessage());
+        assertEquals(ChecklistStatus.DRAFT, checklist.getStatus());
+        verify(checklistRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldComplete_whenRequiredHeadersAreFilled() {
+        Checklist checklist = draftWithHeaders();
+        checklist.getHeaderValues().get(0).setRequired(true);
+        checklist.getHeaderValues().get(0).setValue("1234-ABC");
+        checklist.setCheckDate(LocalDateTime.now());
+        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
+        when(checklistRepository.save(checklist)).thenReturn(checklist);
+
+        checklistService.updateStatus(1L, ChecklistStatus.COMPLETED);
+
+        assertEquals(ChecklistStatus.COMPLETED, checklist.getStatus());
     }
 
     private Checklist draftWithHeaders() {
