@@ -26,7 +26,7 @@ Estados: Pendiente, En curso, Hecho, Descartado.
 | C01 | Plantilla completa en una sola página | Hecho | 13/12/2026 | 157 en verde (antes 223: se retiran los de las pantallas eliminadas); probado en la app con PostgreSQL 16 | Script `V2`. Los items de lista de opciones se comportan como SI-NO-NA en listas y ejecuciones hasta C02 y C03 |
 | C02 | Estructura de la lista: versiones y fases | Hecho | 13/12/2026 | 164 en verde; probado en la app con PostgreSQL 16 | Script `V3`, que borra listas y ejecuciones. Los elementos adicionales siguen hasta C05 |
 | C03 | Ejecución por inspecciones | Hecho | 13/12/2026 | 150 en verde (se retiran los de estados y cabeceras de la lista); probado en la app con PostgreSQL 16 | Script `V4`, que borra las ejecuciones |
-| C04 | Visualización de listas y ejecuciones | Pendiente | | | |
+| C04 | Visualización de listas y ejecuciones | Hecho | 13/12/2026 | 156 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | C05 | Edición de la lista | Pendiente | | | |
 
 ## Modelo acordado
@@ -246,8 +246,41 @@ La fecha de la inspección se rellena con la actual y se puede cambiar; desapare
 
 ### C04 - Visualización de listas y ejecuciones
 
-- Tarjetas de `checklist/list.html` (versión y última ejecución) y `checklist/detail.html`.
-- `execution/list.html` y `detail.html`: inspección actual, quién hizo cada una y cuándo; la búsqueda por inspector pasa aquí.
+#### Qué pasa hoy
+
+- La tarjeta de una lista y su detalle no dicen si se ha ejecutado, cuándo ni en qué estado está.
+- El listado de ejecuciones es una tabla con la inspección actual, inicio, fin y estado: no se ve cuánto falta ni quién ha inspeccionado, y no se puede filtrar.
+
+#### Qué se verá
+
+- **Tarjeta de lista:** la última ejecución (estado, fecha y avance, por ejemplo "2 de 4 inspecciones") o "Sin ejecutar".
+- **Detalle de lista:** sus ejecuciones, de la más reciente a la más antigua, con versión, estado, avance y enlace.
+- **Listado de ejecuciones:** avance, inspección actual, inspectores que han participado, búsqueda por inspector y filtro por estado.
+- **Detalle de ejecución:** un resumen de las inspecciones arriba (código, nombre, quién, cuándo y estado) que lleva a cada una.
+
+La búsqueda por inspector encuentra las ejecuciones en las que esa persona figura en alguna inspección.
+
+#### Base de datos
+
+Sin cambios ni script: todo sale de los datos que ya se guardan.
+
+#### Código
+
+Consultas nuevas en `ChecklistExecutionRepository`; datos de avance e inspectores en los DTO; `ChecklistService`, `ChecklistExecutionService`, sus controladores y las vistas `checklist/` y `execution/`.
+
+#### Tests
+
+Última ejecución y avance en la lista, búsqueda por inspector y filtro por estado (combinados y con paginación), y contenido de las vistas.
+
+#### Decidido (13/12/2026)
+
+La tarjeta muestra el estado de la última ejecución; el listado de ejecuciones sigue siendo una tabla; el detalle tiene un resumen de inspecciones.
+
+#### Notas de la implementación
+
+- La última ejecución es la iniciada más recientemente.
+- El avance y los inspectores se calculan en `ChecklistExecutionDTO`.
+- La etiqueta de estado es un fragmento común, `fragments/execution-status.html`.
 
 ### C05 - Edición de la lista
 
@@ -290,3 +323,6 @@ Recorrido final: crear una plantilla en una página, crear una lista, ejecutar l
 | C03 | Completar sin inspector ni el campo obligatorio | No se completa y se indica lo que falta |
 | C03 | Completar las tres con distinto inspector, con un item de lista de opciones | Ejecución completada; respuesta elegida en el desplegable |
 | C03 | Reabrir, volver a completar y aprobar | Se conserva la respuesta; aprobada ya no se puede reabrir |
+| C04 | Listas con una ejecución a medias y sin ejecutar | La tarjeta muestra estado, fecha y avance, o "Sin ejecutar" |
+| C04 | Filtrar ejecuciones por parte del nombre y por estado | Aparece la que coincide; si no hay ninguna, se indica |
+| C04 | Abrir el detalle de la lista y de la ejecución | Tabla de ejecuciones y resumen de inspecciones |

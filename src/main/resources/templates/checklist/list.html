@@ -78,6 +78,17 @@
                             <i class="fas fa-file-alt me-1 text-muted"></i>
                             <span th:text="${checklist.templateName}">Plantilla</span>
                         </div>
+                        <div class="border-top pt-2 mb-3" th:with="last=${lastExecutions[checklist.id]}">
+                            <small class="text-muted d-block">&Uacute;ltima ejecuci&oacute;n</small>
+                            <a th:if="${last != null}" th:href="@{/executions/{id}(id=${last.id})}"
+                               class="text-decoration-none text-body">
+                                <th:block th:replace="~{fragments/execution-status :: badge(${last.status})}"></th:block>
+                                <span class="ms-1" th:text="${#temporals.format(last.startDateTime, 'dd/MM/yyyy')}">01/01/2026</span>
+                                <span class="d-block small"
+                                      th:text="|${last.completedCount} de ${last.inspectionCount} inspecciones|">0 de 0</span>
+                            </a>
+                            <span th:if="${last == null}" class="text-muted">Sin ejecutar</span>
+                        </div>
                         <div class="row text-center g-2 mt-auto">
                             <div class="col-4">
                                 <div class="border rounded p-2">

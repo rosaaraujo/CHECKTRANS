@@ -3,6 +3,7 @@ package es.araujo.checktrans.dto;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 public class ChecklistExecutionDTO {
 
@@ -132,5 +133,23 @@ public class ChecklistExecutionDTO {
                 .filter(phase -> currentInspectionId.equals(phase.getId()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    public int getInspectionCount() {
+        return phases == null ? 0 : phases.size();
+    }
+
+    public long getCompletedCount() {
+        return phases == null ? 0 : phases.stream()
+                .filter(ChecklistExecutionPhaseDTO::isCompleted)
+                .count();
+    }
+
+    public List<String> getInspectors() {
+        return phases == null ? List.of() : phases.stream()
+                .map(ChecklistExecutionPhaseDTO::getInspectorName)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 }

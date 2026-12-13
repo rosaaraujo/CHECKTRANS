@@ -20,6 +20,10 @@ import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.time.LocalDateTime;
 import java.util.List;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
+import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -41,6 +45,9 @@ class ChecklistControllerTest {
 
     @MockitoBean
     private ChecklistTemplateService templateService;
+
+    @MockitoBean
+    private ChecklistExecutionService executionService;
 
     @Test
     void shouldShowListPage() throws Exception {
@@ -190,6 +197,40 @@ class ChecklistControllerTest {
                 .andExpect(content().string(containsString("action=\"/executions/start/1\"")))
                 .andExpect(content().string(not(containsString("Inspector"))))
                 .andExpect(content().string(not(containsString("Cambiar Estado"))));
+    }
+
+    @Test
+    void shouldShowTheLastExecutionOfEachList() throws Exception {
+        ChecklistDTO executed = checklistWithHeader();
+        ChecklistDTO pending = checklistWithHeader();
+        pending.setId(2L);
+        when(checklistService.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(executed, pending), PageRequest.of(0, 10), 2));
+        when(executionService.findLatestByChecklist(List.of(1L, 2L))).thenReturn(Map.of(1L, execution()));
+
+        mockMvc.perform(get("/checklists"))
+                .andExpect(content().string(containsString("APROBADA")))
+                .andExpect(content().string(containsString("href=\"/executions/7\"")))
+                .andExpect(content().string(containsString("Sin ejecutar")));
+    }
+
+    @Test
+    void shouldShowTheExecutionsInTheDetail() throws Exception {
+        when(checklistService.findById(1L)).thenReturn(checklistWithHeader());
+        when(executionService.findByChecklist(1L)).thenReturn(List.of(execution()));
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("APROBADA")))
+                .andExpect(content().string(containsString("href=\"/executions/7\"")));
+    }
+
+    private ChecklistExecutionDTO execution() {
+        ChecklistExecutionDTO execution = new ChecklistExecutionDTO();
+        execution.setId(7L);
+        execution.setVersionNumber(1);
+        execution.setStatus(ExecutionStatus.APPROVED);
+        execution.setStartDateTime(LocalDateTime.now());
+        return execution;
     }
 
     @Test

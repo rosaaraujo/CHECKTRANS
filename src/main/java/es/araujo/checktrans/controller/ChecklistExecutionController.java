@@ -35,10 +35,16 @@ public class ChecklistExecutionController {
     }
 
     @GetMapping
-    public String list(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<ChecklistExecutionDTO> executions = executionService.findAll(
+    public String list(@RequestParam(defaultValue = "0") int page,
+                       @RequestParam(required = false) String inspector,
+                       @RequestParam(required = false) ExecutionStatus status,
+                       Model model) {
+        Page<ChecklistExecutionDTO> executions = executionService.search(inspector, status,
                 PageRequest.of(page, 10, Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("executions", executions);
+        model.addAttribute("inspector", inspector);
+        model.addAttribute("status", status);
+        model.addAttribute("statuses", ExecutionStatus.values());
         return "execution/list";
     }
 

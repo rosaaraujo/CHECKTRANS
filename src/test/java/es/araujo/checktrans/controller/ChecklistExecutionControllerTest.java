@@ -52,12 +52,33 @@ class ChecklistExecutionControllerTest {
     @Test
     void shouldShowListPage() throws Exception {
         Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 1);
-        when(executionService.findAll(any(Pageable.class))).thenReturn(page);
+        when(executionService.search(any(), any(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/executions"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("execution/list"))
                 .andExpect(content().string(containsString("I-02 - Remolque")));
+    }
+
+    @Test
+    void shouldFilterByInspectorAndStatus_keepingThemInThePagination() throws Exception {
+        Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 25);
+        when(executionService.search(eq("Luis"), eq(ExecutionStatus.IN_PROGRESS), any(Pageable.class)))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/executions").param("inspector", "Luis").param("status", "IN_PROGRESS"))
+                .andExpect(content().string(containsString("1 de 2")))
+                .andExpect(content().string(containsString(
+                        "/executions?inspector=Luis&amp;status=IN_PROGRESS&amp;page=1")));
+    }
+
+    @Test
+    void shouldSummariseTheInspectionsInTheDetail() throws Exception {
+        when(executionService.findById(1L)).thenReturn(execution());
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("href=\"#inspection-20\"")))
+                .andExpect(content().string(containsString("id=\"inspection-20\"")));
     }
 
     @Test

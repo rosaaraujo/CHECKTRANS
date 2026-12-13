@@ -28,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
@@ -176,6 +177,40 @@ class ChecklistExecutionServiceTest {
 
         assertThrows(InvalidStatusTransitionException.class,
                 () -> executionService.updateStatus(id, ExecutionStatus.APPROVED));
+    }
+
+    @Test
+    void shouldSearchByInspectorAndStatus() {
+        ChecklistExecutionDTO approved = completeAll();
+        executionService.updateStatus(approved.getId(), ExecutionStatus.APPROVED);
+        ChecklistExecutionDTO open = executionService.startExecution(approved.getChecklistId());
+        PageRequest page = PageRequest.of(0, 10);
+
+        assertEquals(2, executionService.search(null, null, page).getTotalElements());
+        assertEquals(1, executionService.search(" an ", null, page).getTotalElements());
+        assertEquals(0, executionService.search("Luis", null, page).getTotalElements());
+        assertEquals(open.getId(), executionService.search("", ExecutionStatus.IN_PROGRESS, page)
+                .getContent().get(0).getId());
+        assertEquals(0, executionService.search("Ana", ExecutionStatus.IN_PROGRESS, page).getTotalElements());
+        assertEquals(2, executionService.search(null, null, PageRequest.of(0, 1)).getTotalPages());
+    }
+
+    @Test
+    void shouldReturnTheExecutionsOfAListWithItsProgress() {
+        Checklist checklist = checklist(true);
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+        ExecutionSaveDTO headers = form();
+        headers.setHeaders(Map.of(execution.getPhases().get(0).getHeaders().get(0).getId(), "1234-ABC"));
+        complete(execution.getId(), execution.getPhases().get(0), headers);
+        entityManager.flush();
+
+        ChecklistExecutionDTO latest = executionService.findLatestByChecklist(List.of(checklist.getId(), 999L))
+                .get(checklist.getId());
+
+        assertEquals(1, latest.getCompletedCount());
+        assertEquals(3, latest.getInspectionCount());
+        assertEquals(List.of("Ana"), latest.getInspectors());
+        assertEquals(1, executionService.findByChecklist(checklist.getId()).size());
     }
 
     private ChecklistExecutionDTO completeAll() {

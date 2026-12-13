@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,9 +61,28 @@ public class ChecklistExecutionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ChecklistExecutionDTO> findAll(Pageable pageable) {
-        return executionRepository.findAllByOrderByCreatedAtDesc(pageable)
+    public Page<ChecklistExecutionDTO> search(String inspector, ExecutionStatus status, Pageable pageable) {
+        List<ExecutionStatus> statuses = status != null ? List.of(status) : List.of(ExecutionStatus.values());
+        String name = inspector != null ? inspector.trim() : "";
+        return executionRepository.search(name, statuses, pageable)
                 .map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChecklistExecutionDTO> findByChecklist(Long checklistId) {
+        return executionRepository.findByChecklistIdOrderByCreatedAtDesc(checklistId).stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, ChecklistExecutionDTO> findLatestByChecklist(Collection<Long> checklistIds) {
+        Map<Long, ChecklistExecutionDTO> latest = new LinkedHashMap<>();
+        for (Long checklistId : checklistIds) {
+            executionRepository.findTopByChecklistIdOrderByCreatedAtDesc(checklistId)
+                    .ifPresent(execution -> latest.put(checklistId, toDTO(execution)));
+        }
+        return latest;
     }
 
     @Transactional(readOnly = true)

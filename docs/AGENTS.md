@@ -465,7 +465,7 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ```
 
 ### Tests
-- **Totales**: 150, BUILD SUCCESS (Fase C, C03).
+- **Totales**: 156, BUILD SUCCESS (Fase C, C04).
 - Fase 4: 14 tests de integración cubren CRUD por código, activos, versiones, fases, ítems, cascade delete, variantes de ItemType, transición de ChecklistExecutionStatus.
 - Fase 5: 11 tests unitarios de servicio (Mockito) + 9 tests MVC (MockMvc) cubren CRUD completo, validación, búsqueda, soft delete.
 - Fase 6: 5 nuevos tests unitarios de servicio (findVersionsByTemplateId, findVersionById, version mismatch, error cases) + 2 nuevos tests MVC (version history, version detail). 16 tests de servicio total + 11 tests MVC total.
@@ -475,6 +475,9 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 - `ChecklistTemplateService` recibe la plantilla entera (`ChecklistTemplateCreateDTO`), la valida y crea una versión; el orden es la posición en el formulario.
 - `static/js/template-editor.js` renumera los nombres de los campos (`phases[0].items[1].code`) al añadir, mover o eliminar filas.
 - `TemplateContentException` lleva los errores por campo; el formulario los pinta junto a cada uno.
+
+### Visualización (Fase C, C04)
+- `/executions` filtra por `inspector` y `status`; la lista y su detalle muestran sus ejecuciones.
 
 ### Ejecución por inspecciones (Fase C, C03)
 - `ChecklistExecution` fija la versión de lista; cada `ChecklistExecutionPhase` es una inspección (I-00 cabeceras, I-01... fases) con inspector, fecha y `completedAt`.

@@ -6,6 +6,7 @@ import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
+import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
@@ -36,10 +37,14 @@ public class ChecklistController {
     private final ChecklistService checklistService;
     private final ChecklistTemplateService templateService;
 
+    private final ChecklistExecutionService executionService;
+
     public ChecklistController(ChecklistService checklistService,
-                                ChecklistTemplateService templateService) {
+                                ChecklistTemplateService templateService,
+                                ChecklistExecutionService executionService) {
         this.checklistService = checklistService;
         this.templateService = templateService;
+        this.executionService = executionService;
     }
 
     @GetMapping
@@ -58,6 +63,8 @@ public class ChecklistController {
         }
 
         model.addAttribute("checklists", checklistPage);
+        model.addAttribute("lastExecutions", executionService.findLatestByChecklist(
+                checklistPage.map(ChecklistDTO::getId).getContent()));
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", checklistPage.getTotalPages());
         model.addAttribute("totalItems", checklistPage.getTotalElements());
@@ -120,6 +127,7 @@ public class ChecklistController {
     public String detail(@PathVariable Long id, Model model) {
         ChecklistDTO checklist = checklistService.findById(id);
         model.addAttribute("checklist", checklist);
+        model.addAttribute("executions", executionService.findByChecklist(id));
 
         return VIEW_DETAIL;
     }
