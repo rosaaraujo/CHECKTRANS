@@ -6,24 +6,24 @@
         if (stored) {
             return stored.getAttribute('data-answer') || '';
         }
-        var select = cell.querySelector('select.answer');
-        if (select) {
-            return select.value;
+        var field = cell.querySelector('select.answer, input.answer:not([type="radio"])');
+        if (field) {
+            return field.value;
         }
         var checked = cell.querySelector('input.answer:checked');
         return checked ? checked.value : '';
     }
 
     function updateSummary() {
-        var counts = { SI: 0, NO: 0, NA: 0, list: 0, pending: 0 };
+        var counts = { SI: 0, NO: 0, NA: 0, other: 0, pending: 0 };
         document.querySelectorAll('.answer-cell').forEach(function (cell) {
             var answer = currentAnswer(cell);
             if (!answer) {
                 counts.pending++;
-            } else if (answer === 'SI' || answer === 'NO' || answer === 'NA') {
+            } else if (cell.getAttribute('data-yes-no') === 'true') {
                 counts[answer]++;
             } else {
-                counts.list++;
+                counts.other++;
             }
         });
         document.querySelectorAll('.pending-items').forEach(function (element) {
@@ -32,7 +32,7 @@
         document.getElementById('countSi').textContent = counts.SI;
         document.getElementById('countNo').textContent = counts.NO;
         document.getElementById('countNa').textContent = counts.NA;
-        document.getElementById('countList').textContent = counts.list;
+        document.getElementById('countOther').textContent = counts.other;
         document.getElementById('countPending').textContent = counts.pending;
     }
 

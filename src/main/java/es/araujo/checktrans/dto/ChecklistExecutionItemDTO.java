@@ -1,6 +1,8 @@
 package es.araujo.checktrans.dto;
 
 import java.util.Arrays;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ChecklistExecutionItemDTO {
@@ -94,6 +96,17 @@ public class ChecklistExecutionItemDTO {
 
     public void setObservations(String observations) {
         this.observations = observations;
+    }
+
+    public String getDisplayValue() {
+        if (value != null && "DATE".equals(itemType)) {
+            return LocalDate.parse(value).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        }
+        return value;
+    }
+
+    public boolean isYesNo() {
+        return itemType == null || "YES_NO_NA".equals(itemType);
     }
 
     public List<String> getOptionList() {

@@ -129,14 +129,20 @@
                                             <span th:text="${item.description}">Descripci&oacute;n</span>
                                             <span th:if="${item.required}" class="text-danger">*</span>
                                         </td>
-                                        <td data-label="Valoraci&oacute;n" class="answer-cell">
+                                        <td data-label="Valoraci&oacute;n" class="answer-cell" th:attr="data-yes-no=${item.yesNo}">
                                             <select th:if="${item.itemType == 'SELECT'}" class="form-select form-select-sm answer"
                                                     th:name="|items[${item.id}].value|" th:aria-label="${item.description}">
                                                 <option value="">Sin responder</option>
                                                 <option th:each="option : ${item.optionList}" th:value="${option}"
                                                         th:text="${option}" th:selected="${option == item.value}">Opci&oacute;n</option>
                                             </select>
-                                            <div th:unless="${item.itemType == 'SELECT'}" class="btn-group btn-group-sm" role="group">
+                                            <input th:if="${item.itemType == 'TEXT' or item.itemType == 'NUMBER' or item.itemType == 'DATE'}"
+                                                   class="form-control form-control-sm answer"
+                                                   th:type="${item.itemType == 'NUMBER' ? 'number' : (item.itemType == 'DATE' ? 'date' : 'text')}"
+                                                   th:attr="step=${item.itemType == 'NUMBER' ? 'any' : null}"
+                                                   th:name="|items[${item.id}].value|" th:value="${item.value}"
+                                                   th:aria-label="${item.description}">
+                                            <div th:if="${item.yesNo}" class="btn-group btn-group-sm" role="group">
                                                 <th:block th:each="answer : ${ {'SI', 'NO', 'NA'} }">
                                                     <input type="radio" class="btn-check answer" th:id="|${answer}_${item.id}|"
                                                            th:name="|items[${item.id}].value|" th:value="${answer}"
@@ -199,10 +205,10 @@
                                     <tr th:each="item : ${inspection.items}">
                                         <td data-label="#" th:text="${item.itemOrder}">1</td>
                                         <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
-                                        <td data-label="Resultado" class="answer-cell">
+                                        <td data-label="Resultado" class="answer-cell" th:attr="data-yes-no=${item.yesNo}">
                                             <span class="answer-value" th:attr="data-answer=${item.value}"
                                                   th:classappend="${item.value == 'SI' ? 'result-si' : (item.value == 'NO' ? 'result-no' : 'result-na')}"
-                                                  th:text="${item.value != null ? item.value : 'Sin respuesta'}">SI</span>
+                                                  th:text="${item.value != null ? item.displayValue : 'Sin respuesta'}">SI</span>
                                         </td>
                                         <td data-label="Observaciones" th:text="${item.observations}">-</td>
                                     </tr>
@@ -224,7 +230,7 @@
                     <div th:if="${not inspection.completed and not current}" class="card-body text-muted">
                         <span th:if="${not #lists.isEmpty(inspection.items)}" class="pending-items"
                               th:attr="data-pending=${inspection.items.size()}"
-                              th:text="|${inspection.items.size()} elementos. |"></span>
+                              th:text="|${inspection.items.size()} items. |"></span>
                         Se rellena al completar las inspecciones anteriores.
                     </div>
                 </div>
@@ -268,7 +274,7 @@
                         <p class="mb-1">SI: <strong class="text-success" id="countSi">0</strong></p>
                         <p class="mb-1">NO: <strong class="text-danger" id="countNo">0</strong></p>
                         <p class="mb-1">NA: <strong class="text-muted" id="countNa">0</strong></p>
-                        <p class="mb-1">De lista: <strong id="countList">0</strong></p>
+                        <p class="mb-1">Otras: <strong id="countOther">0</strong></p>
                         <p class="mb-0">Pendientes: <strong class="text-warning" id="countPending">0</strong></p>
                     </div>
                 </div>

@@ -28,6 +28,8 @@ Estados: Pendiente, En curso, Hecho, Descartado.
 | C03 | Ejecución por inspecciones | Hecho | 13/12/2026 | 150 en verde (se retiran los de estados y cabeceras de la lista); probado en la app con PostgreSQL 16 | Script `V4`, que borra las ejecuciones |
 | C04 | Visualización de listas y ejecuciones | Hecho | 13/12/2026 | 156 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | C05 | Edición de la lista | Hecho | 13/12/2026 | 165 en verde; probado en la app con PostgreSQL 16 | Script `V5`, que quita las observaciones de los items de lista |
+| C06 | Items de tipo texto, fecha y número | Pendiente | | | |
+| C07 | Elementos en las fases | Pendiente | | | |
 
 ## Modelo acordado
 
@@ -327,6 +329,45 @@ Guardado que crea una versión, sin cambios, edición simultánea, validaciones,
 - La confirmación al quitar un obligatorio se pide al eliminar un item o una cabecera; al eliminar una fase con items se sigue pidiendo la de la fase.
 - Las reglas de validación, comunes a plantillas y listas, están en `ContentRules`.
 - Corregido un fallo de C01: un item desmarcado como obligatorio se guardaba como obligatorio, en plantillas y listas. Los items de plantilla que se intentaron marcar como opcionales siguen como obligatorios y hay que desmarcarlos de nuevo.
+
+### C06 - Items de tipo texto, fecha y número
+
+#### Qué se verá
+
+- El tipo de un item, en plantillas y listas, puede ser además Texto, Número o Fecha.
+- En la inspección cada uno se rellena con su campo (texto, número o calendario).
+- El resumen de la ejecución cuenta SI, NO y NA solo en los items de ese tipo; el resto de respuestas van en "Otras".
+
+#### Base de datos
+
+Sin cambios.
+
+#### Tests
+
+Edición con los tipos nuevos, respuesta válida y no válida al inspeccionar y vista.
+
+### C07 - Elementos en las fases
+
+#### Qué se verá
+
+- Cada fase puede tener, además de items, **elementos** (por ejemplo, "Extintor"), con una o varias **características** de tipo texto, número, fecha u opción (opciones separadas por guiones).
+- Se definen en el editor de plantillas y de listas, y se copian al crear la lista.
+- En la inspección se indica **cuántos** hay de cada elemento y se rellenan las características de cada uno.
+
+#### Supuestos (corregir si no es así)
+
+- Cada característica puede marcarse obligatoria.
+- Para completar la inspección hay que indicar la cantidad de cada elemento; puede ser 0 y como máximo 100.
+- Al reducir la cantidad se descartan los últimos, con confirmación si tenían datos.
+- Los nombres no se repiten: elementos en su fase y características en su elemento. No llevan código.
+
+#### Base de datos (`V6`)
+
+Una columna `elements` en las fases de plantilla, de lista y de inspección, con la definición (y en la inspección las respuestas) en JSON. No borra nada.
+
+#### Tests
+
+Editor, validaciones, copia a lista y ejecución, cantidad y características al inspeccionar, completar, vistas y migración.
 
 ## Supuestos
 

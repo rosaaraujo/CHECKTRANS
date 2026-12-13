@@ -19,6 +19,9 @@ import java.util.stream.Collectors;
 
 final class ContentRules {
 
+    private static final List<String> TYPES_WITHOUT_OPTIONS = List.of(
+            ItemType.YES_NO_NA.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(), ItemType.DATE.name());
+
     private ContentRules() {
     }
 
@@ -30,7 +33,7 @@ final class ContentRules {
         for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
             phase.setDescription(cleanText(phase.getDescription()));
             for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
-                if (ItemType.YES_NO_NA.name().equals(item.getItemType())) {
+                if (TYPES_WITHOUT_OPTIONS.contains(item.getItemType())) {
                     item.setOptions(null);
                 } else if (ItemType.SELECT.name().equals(item.getItemType()) && item.getOptions() != null) {
                     item.setOptions(splitOptions(item.getOptions()).stream().collect(Collectors.joining("-")));

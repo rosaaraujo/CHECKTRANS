@@ -213,6 +213,42 @@ class ChecklistExecutionServiceTest {
         assertEquals(1, executionService.findByChecklist(checklist.getId()).size());
     }
 
+    @Test
+    void shouldValidateTextNumberAndDateAnswers() {
+        Checklist checklist = new Checklist();
+        checklist.setCode("CT-002");
+        checklist.setName("Tipos");
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(1);
+        checklist.addVersion(version);
+        version.addPhase(phase(1, "Texto", ItemType.TEXT, null));
+        version.addPhase(phase(2, "Numero", ItemType.NUMBER, null));
+        version.addPhase(phase(3, "Fecha", ItemType.DATE, null));
+        entityManager.persistAndFlush(checklist);
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+        Long id = execution.getId();
+        ChecklistExecutionPhaseDTO text = execution.getPhases().get(0);
+        ChecklistExecutionPhaseDTO number = execution.getPhases().get(1);
+        ChecklistExecutionPhaseDTO date = execution.getPhases().get(2);
+        ExecutionSaveDTO answer = form();
+        answer.setItems(answers(text, "SI, con reparos"));
+        complete(id, text, answer);
+
+        answer.setItems(answers(number, "doce"));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, number.getId(), answer));
+        answer.setItems(answers(number, "12.5"));
+        complete(id, number, answer);
+        answer.setItems(answers(date, "31/12/2026"));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, date.getId(), answer));
+        answer.setItems(answers(date, "2026-12-31"));
+        complete(id, date, answer);
+
+        assertEquals("31/12/2026", executionService.findById(id).getPhases().get(2)
+                .getItems().get(0).getDisplayValue());
+    }
+
     private ChecklistExecutionDTO completeAll() {
         ChecklistExecutionDTO execution = executionService.startExecution(checklist(true).getId());
         List<ChecklistExecutionPhaseDTO> inspections = execution.getPhases();

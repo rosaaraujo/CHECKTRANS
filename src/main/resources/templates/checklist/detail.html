@@ -119,8 +119,11 @@
                                 <tr th:each="item : ${group.items}">
                                     <td data-label="#" th:text="${item.itemOrder}">1</td>
                                     <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
-                                    <td data-label="Tipo"
-                                        th:text="${item.itemType == 'SELECT' ? item.options : 'SI-NO-NA'}">SI-NO-NA</td>
+                                    <td data-label="Tipo">
+                                        <span th:if="${item.itemType == 'SELECT'}" th:text="${item.options}">Opciones</span>
+                                        <th:block th:unless="${item.itemType == 'SELECT'}"
+                                                  th:replace="~{fragments/item-type :: label(${item.itemType != null ? item.itemType : 'YES_NO_NA'})}"></th:block>
+                                    </td>
                                     <td data-label="Obligatorio" th:text="${item.required == true ? 'SÍ' : 'NO'}">NO</td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(group.items)}">

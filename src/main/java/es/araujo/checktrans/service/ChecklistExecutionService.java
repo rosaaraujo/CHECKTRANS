@@ -294,17 +294,20 @@ public class ChecklistExecutionService {
         if (trimmed == null) {
             return null;
         }
+        requireParsable(header.getHeaderType(), trimmed, header.getHeaderLabel());
+        return trimmed;
+    }
+
+    private void requireParsable(String type, String value, String field) {
         try {
-            if (ChecklistHeaderType.NUMBER.name().equals(header.getHeaderType())) {
-                new BigDecimal(trimmed);
-            } else if (ChecklistHeaderType.DATE.name().equals(header.getHeaderType())) {
-                LocalDate.parse(trimmed);
+            if (ChecklistHeaderType.NUMBER.name().equals(type)) {
+                new BigDecimal(value);
+            } else if (ChecklistHeaderType.DATE.name().equals(type)) {
+                LocalDate.parse(value);
             }
         } catch (NumberFormatException | DateTimeParseException e) {
-            throw new InspectionRejectedException(
-                    "Valor no v\u00e1lido en '" + header.getHeaderLabel() + "': " + trimmed);
+            throw new InspectionRejectedException("Valor no v\u00e1lido en '" + field + "': " + value);
         }
-        return trimmed;
     }
 
     private Map<ChecklistExecutionItem, ExecutionSaveDTO.ItemForm> readItemForms(
@@ -324,6 +327,13 @@ public class ChecklistExecutionService {
 
     private void requireAllowedAnswer(ChecklistExecutionItem item, String value) {
         if (value == null) {
+            return;
+        }
+        if (ItemType.TEXT.name().equals(item.getItemType())) {
+            return;
+        }
+        if (ItemType.NUMBER.name().equals(item.getItemType()) || ItemType.DATE.name().equals(item.getItemType())) {
+            requireParsable(item.getItemType(), value, item.getDescription());
             return;
         }
         List<String> allowed = ItemType.SELECT.name().equals(item.getItemType())

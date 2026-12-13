@@ -67,8 +67,7 @@
                     <tr th:each="item : ${phase.items}">
                         <td data-label="C&oacute;digo" th:text="${item.code}"></td>
                         <td data-label="Descripci&oacute;n" th:text="${item.description}"></td>
-                        <td data-label="Tipo"
-                            th:text="${item.itemType == 'YES_NO_NA'} ? 'SI-NO-NA' : (${item.itemType == 'SELECT'} ? 'Lista de opciones' : ${item.itemType})"></td>
+                        <td data-label="Tipo"><th:block th:replace="~{fragments/item-type :: label(${item.itemType})}"></th:block></td>
                         <td data-label="Opciones" th:text="${item.options}"></td>
                         <td data-label="Obligatorio" th:text="${item.required} ? 'SI' : 'NO'"></td>
                     </tr>
