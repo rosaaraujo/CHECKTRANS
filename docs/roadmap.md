@@ -140,22 +140,10 @@
 
 ---
 
-### Fase 8 — Cabeceras, Documentos y Dashboard (En progreso)
+### Fase 8 — Cabeceras de plantilla (Completada en parte)
 
-**Objetivo:** Completar las listas con datos de cabecera, documentos y dashboard de KPIs.
-
-**Hecho:**
-- Cabeceras de plantilla y creación de listas desde plantilla, con elementos extra
-- Relleno de los datos de cabecera (Fase B)
-
-**Pendiente:**
-- Firma digital mediante pad HTML5 Canvas, guardada como Base64
-- **PDF**: documento profesional con logo corporativo, tabla de cabeceras, ítems codificados por color (SI=verde, NO=rojo, NA=gris), firma y sello, números de página, pie con versión y fecha
-- **Excel (XLSX)**: mismo contenido estructurado con estilos, celdas coloreadas, anchos de columna y bordes
-- Filtro por texto en el histórico, con acceso a PDF y Excel
-- Dashboard: KPIs por estado, inspector y tipo de transporte, con filtros por fechas, estado e inspector
-
-**Tecnologías previstas:** Apache POI (Excel), iText o Flying Saucer (PDF), Thymeleaf + Bootstrap 5 para el dashboard
+- Cabeceras de plantilla, creación de listas desde plantilla y relleno de cabeceras (Fase B)
+- Lo que quedaba pendiente (firma, PDF, Excel, filtro y dashboard) pasa a la Fase H
 
 ---
 
@@ -168,63 +156,6 @@
 - Cada ítem se califica como SI / NO / NA, con observaciones
 - Resumen y confirmación antes de completar; los obligatorios se exigen
 - Listado y consulta de ejecuciones completadas en modo solo lectura
-
----
-
-### Fase 10 — API REST (Pendiente)
-
-**Objetivo:** Exponer una API REST para integraciones con sistemas externos.
-
-**Funcionalidades:**
-- Endpoints REST para listas de chequeo
-- Endpoints REST para ejecuciones
-- Endpoints REST para plantillas
-- Documentación OpenAPI/Swagger
-- Autenticación con API Key o JWT
-
----
-
-### Fase 11 — Notificaciones y Alertas (Pendiente)
-
-**Objetivo:** Sistema de notificaciones para eventos del ciclo de vida de las listas.
-
-**Funcionalidades:**
-- Notificaciones in-app
-- Alertas por email (SMTP)
-- Webhooks para integraciones
-- Suscripciones a eventos por usuario
-
----
-
-### Fase 12 — Despliegue en Railway (Pendiente)
-
-**Objetivo:** Desplegar la aplicación en Railway.app con CI/CD.
-
-**Funcionalidades:**
-- Pipeline CI/CD con Railway
-- Variables de entorno para configuración
-- Base de datos PostgreSQL gestionada por Railway
-- Dominio personalizado
-- SSL/TLS automático
-- Backup de base de datos
-
----
-
-### Fase 13 — Autenticación y Autorización (Pendiente)
-
-**Objetivo:** Implementar seguridad con Spring Security y control de acceso basado en roles.
-
-**Funcionalidades:**
-- Registro y login de usuarios
-- Roles: `ADMIN`, `INSPECTOR`, `VIEWER`
-- Protección de rutas por rol
-- Página de login personalizada con Thymeleaf
-- Sesión y cierre de sesión
-- Registro de auditoría (quién creó/modificó cada checklist)
-
-**Modelo de dominio a implementar:**
-- `User` — Usuario del sistema
-- `Role` — Rol (enum)
 
 ---
 
@@ -248,6 +179,73 @@
 
 `POST /api/templates` y `POST /api/checklists` (D1), y `POST /api/crearEjecucion` y `GET /api/verEjecucion` (D2), detallados en `docs/fase D - importacion JSON.md`.
 
+## Fases pendientes, en orden de realización
+
+Se numeran con letras, como B, C y D; las tareas, con la letra y un número.
+
+## Fase E — Autenticación y autorización (antes 13)
+| Tarea | Contenido |
+|---|---|
+| E1 | Usuarios y roles (`ADMIN`, `INSPECTOR`, `VIEWER`): entidades, script Flyway, primer administrador y pantalla de gestión |
+| E2 | Página de login, sesión y cierre de sesión |
+| E3 | Protección de pantallas y acciones según el rol |
+| E4 | Autenticación de `/api` con clave (antes en la API REST, Fase 10) |
+| E5 | El inspector se toma del usuario conectado (nueva; hoy se escribe a mano) |
+| E6 | Auditoría: quién crea y modifica plantillas, listas y ejecuciones |
+
+Spring Security, login propio con Thymeleaf; modelo `User` y `Role`.
+
+## Fase F — Cambios de diseño (nueva)
+| Tarea | Contenido |
+|---|---|
+| F1 | Pantallas de ejecución e inspección adaptadas a móviles de 6,1 pulgadas (unos 390 px de ancho): sin desplazamiento horizontal, controles grandes y acciones a mano |
+| F2 | Constructor visual de plantillas y listas: paleta de casillas con icono (fases, cabeceras, items, elementos y características de cada tipo) que se arrastran y sueltan en el lienzo |
+| F3 | Edición en el constructor: propiedades de cada casilla, reordenar y mover arrastrando, eliminar y guardar como versión nueva |
+| F4 | Colores e iconos para una lista o una fase: campos nuevos (script Flyway), selección en el constructor, visualización en las pantallas y JSON de la API |
+
+Supuestos: el constructor es una pantalla nueva y el editor actual se mantiene; se hace con Vanilla JS; los colores e iconos definidos en una plantilla se copian a sus listas.
+
+## Fase G — Despliegue en OVH con Easypanel (antes 12, Railway)
+| Tarea | Contenido |
+|---|---|
+| G1 | Configuración de producción: variables, contraseñas y zona horaria |
+| G2 | Base de datos y aplicación en Easypanel, con traspaso de datos |
+| G3 | Dominio y HTTPS |
+| G4 | Copias de seguridad y prueba de restauración |
+| G5 | Despliegue automático desde `main` |
+
+Detalle en `docs/despliegue.md`. No se publica antes de terminar la Fase E.
+
+## Fase H — Informes y dashboard (antes 8)
+| Tarea | Contenido |
+|---|---|
+| H1 | Filtro por texto en el histórico de ejecuciones |
+| H2 | Firma digital en pantalla (antes del PDF, que la incluye) |
+| H3 | PDF de una ejecución |
+| H4 | Excel (XLSX) de una ejecución |
+| H5 | Dashboard de indicadores con filtros |
+
+Apache POI (Excel); iText o Flying Saucer (PDF). PDF con logo, tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), firma, números de página y versión y fecha al pie. La firma usa HTML5 Canvas y se guarda en Base64. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
+
+## Fase I — Resto de la API (antes 10)
+| Tarea | Contenido |
+|---|---|
+| I1 | Consultar y listar plantillas |
+| I2 | Consultar y listar listas |
+| I3 | Buscar ejecuciones |
+| I4 | Rellenar y completar inspecciones |
+| I5 | Documentación OpenAPI/Swagger |
+
+## Fase J — Notificaciones y alertas (antes 11)
+| Tarea | Contenido |
+|---|---|
+| J1 | Notificaciones en la aplicación |
+| J2 | Alertas por email |
+| J3 | Webhooks |
+| J4 | Suscripciones por usuario |
+
+---
+
 ## Resumen de Versiones
 
 | Versión | Fases      | Funcionalidad Principal               | Tests |
@@ -264,7 +262,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** ninguna (Fase C completada)
-**Próxima fase:** se retoman las fases pendientes
+**Fase activa:** ninguna (Fases C y D completadas)
+**Próxima fase:** E (autenticación y autorización)
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 186 tests, BUILD SUCCESS
