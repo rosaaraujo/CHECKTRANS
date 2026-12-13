@@ -25,7 +25,6 @@ import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
-import es.araujo.checktrans.repository.template.ChecklistTemplateHeaderRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
 import java.time.LocalDateTime;
@@ -55,16 +54,13 @@ class ChecklistServiceTest {
     private ChecklistTemplateVersionRepository versionRepository;
 
     @Mock
-    private ChecklistTemplateHeaderRepository headerRepository;
-
-    @Mock
     private ChecklistExecutionRepository executionRepository;
 
     private ChecklistService checklistService;
 
     @BeforeEach
     void setUp() {
-        checklistService = new ChecklistService(checklistRepository, templateRepository, versionRepository, headerRepository, executionRepository);
+        checklistService = new ChecklistService(checklistRepository, templateRepository, versionRepository, executionRepository);
     }
 
     @Test
@@ -104,7 +100,6 @@ class ChecklistServiceTest {
         when(templateRepository.findById(1L)).thenReturn(Optional.of(template));
         when(versionRepository.findFirstByTemplateIdAndActiveVersionTrue(1L)).thenReturn(Optional.of(activeVersion));
         lenient().when(versionRepository.findTopByTemplateIdOrderByVersionNumberDesc(1L)).thenReturn(Optional.of(latestVersion));
-        when(headerRepository.findByTemplateIdOrderByHeaderOrderAsc(1L)).thenReturn(List.of());
         when(checklistRepository.save(any(Checklist.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ChecklistDTO result = checklistService.create(createDTO);
@@ -309,9 +304,9 @@ class ChecklistServiceTest {
         createDTO.setCode("CT-001");
         createDTO.setTemplateId(1L);
         when(templateRepository.findById(1L)).thenReturn(Optional.of(template));
-        when(versionRepository.findFirstByTemplateIdAndActiveVersionTrue(1L))
-                .thenReturn(Optional.of(versionWithItem("Elemento")));
-        when(headerRepository.findByTemplateIdOrderByHeaderOrderAsc(1L)).thenReturn(List.of(header));
+        ChecklistTemplateVersion version = versionWithItem("Elemento");
+        version.addHeader(header);
+        when(versionRepository.findFirstByTemplateIdAndActiveVersionTrue(1L)).thenReturn(Optional.of(version));
         when(checklistRepository.save(any(Checklist.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ChecklistHeaderValueDTO result = checklistService.create(createDTO).getHeaderValues().get(0);

@@ -1,7 +1,10 @@
 package es.araujo.checktrans.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ChecklistPhaseCreateDTO {
 
@@ -9,14 +12,15 @@ public class ChecklistPhaseCreateDTO {
     @Size(max = 20, message = "{phase.code.max}")
     private String code;
 
-    private Integer phaseOrder;
-
     @NotBlank(message = "{phase.name.required}")
     @Size(max = 200, message = "{phase.name.max}")
     private String name;
 
     @Size(max = 4000, message = "{phase.description.max}")
     private String description;
+
+    @Valid
+    private List<ChecklistTemplateItemCreateDTO> items = new ArrayList<>();
 
     public ChecklistPhaseCreateDTO() {
     }
@@ -27,14 +31,6 @@ public class ChecklistPhaseCreateDTO {
 
     public void setCode(String code) {
         this.code = code;
-    }
-
-    public Integer getPhaseOrder() {
-        return phaseOrder;
-    }
-
-    public void setPhaseOrder(Integer phaseOrder) {
-        this.phaseOrder = phaseOrder;
     }
 
     public String getName() {
@@ -51,5 +47,13 @@ public class ChecklistPhaseCreateDTO {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public List<ChecklistTemplateItemCreateDTO> getItems() {
+        return items;
+    }
+
+    public void setItems(List<ChecklistTemplateItemCreateDTO> items) {
+        this.items = items;
     }
 }

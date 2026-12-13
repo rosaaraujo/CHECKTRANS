@@ -14,13 +14,13 @@ import jakarta.persistence.UniqueConstraint;
 
 @Entity
 @Table(name = "checklist_template_headers", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"template_id", "code"})
+    @UniqueConstraint(columnNames = {"version_id", "code"})
 })
 public class ChecklistTemplateHeader extends AuditableEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "template_id", nullable = false)
-    private ChecklistTemplate template;
+    @JoinColumn(name = "version_id", nullable = false)
+    private ChecklistTemplateVersion version;
 
     @Column(nullable = false, length = 20)
     private String code;
@@ -44,12 +44,12 @@ public class ChecklistTemplateHeader extends AuditableEntity {
     public ChecklistTemplateHeader() {
     }
 
-    public ChecklistTemplate getTemplate() {
-        return template;
+    public ChecklistTemplateVersion getVersion() {
+        return version;
     }
 
-    public void setTemplate(ChecklistTemplate template) {
-        this.template = template;
+    public void setVersion(ChecklistTemplateVersion version) {
+        this.version = version;
     }
 
     public String getCode() {

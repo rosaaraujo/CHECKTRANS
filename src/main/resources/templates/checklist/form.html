@@ -128,9 +128,6 @@
                     </div>
                 </div>
             </div>
-            <div th:if="${selectedTemplate != null}" class="col-md-4">
-                <div th:replace="~{fragments/template-actions :: template-actions(templateId=${selectedTemplate.id}, versionId=null, phaseId=null, activePage='')}"></div>
-            </div>
         </div>
 
     <script th:src="@{/js/checklist-form.js}"></script>

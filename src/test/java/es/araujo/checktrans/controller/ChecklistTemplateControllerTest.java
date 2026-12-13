@@ -2,18 +2,27 @@ package es.araujo.checktrans.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
+import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
+import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.ConcurrentTemplateChangeException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.TemplateContentException;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.data.domain.Page;
@@ -22,6 +31,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(ChecklistTemplateController.class)
 class ChecklistTemplateControllerTest {
@@ -85,6 +95,7 @@ class ChecklistTemplateControllerTest {
         dto.setName("Inspeccion General");
 
         when(templateService.findById(1L)).thenReturn(dto);
+        when(templateService.findContent(1L)).thenReturn(templateContent());
 
         mockMvc.perform(get("/templates/1"))
                 .andExpect(status().isOk())
@@ -102,6 +113,7 @@ class ChecklistTemplateControllerTest {
         inactive.setActive(false);
         when(templateService.findById(1L)).thenReturn(active);
         when(templateService.findById(2L)).thenReturn(inactive);
+        when(templateService.findContent(any(Long.class))).thenReturn(templateContent());
 
         mockMvc.perform(get("/templates/1"))
                 .andExpect(content().string(containsString("action=\"/templates/1/deactivate\"")));
@@ -117,6 +129,7 @@ class ChecklistTemplateControllerTest {
         dto.setName("Inspeccion General");
 
         when(templateService.findById(1L)).thenReturn(dto);
+        when(templateService.findContent(1L)).thenReturn(templateContent());
 
         mockMvc.perform(get("/templates/1/edit"))
                 .andExpect(status().isOk())
@@ -153,7 +166,7 @@ class ChecklistTemplateControllerTest {
     @Test
     void shouldUpdateTemplate() throws Exception {
         when(templateService.update(any(Long.class), any(ChecklistTemplateCreateDTO.class)))
-                .thenReturn(new ChecklistTemplateDTO());
+                .thenReturn(true);
 
         mockMvc.perform(post("/templates/1/edit")
                         .param("code", "TMP-002")
@@ -206,10 +219,121 @@ class ChecklistTemplateControllerTest {
         versionDto.setVersionNumber(2);
 
         when(templateService.findVersionById(1L, 10L)).thenReturn(versionDto);
+        when(templateService.findVersionContent(1L, 10L)).thenReturn(templateContent());
 
         mockMvc.perform(get("/templates/1/versions/10"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("template/version-detail"))
                 .andExpect(model().attributeExists("version"));
+    }
+
+    @Test
+    void shouldShowWholeTemplateInOneForm_whenEditing() throws Exception {
+        when(templateService.findContent(1L)).thenReturn(templateContent());
+
+        mockMvc.perform(get("/templates/1/edit"))
+                .andExpect(content().string(containsString("name=\"headers[0].code\"")))
+                .andExpect(content().string(containsString("name=\"phases[0].name\"")))
+                .andExpect(content().string(containsString("name=\"phases[0].items[0].description\"")))
+                .andExpect(content().string(containsString("/js/template-editor.js")));
+    }
+
+    @Test
+    void shouldShowCollapsibleSectionsWithButtonsAtTheBottom_whenEditing() throws Exception {
+        when(templateService.findContent(1L)).thenReturn(templateContent());
+
+        String html = mockMvc.perform(get("/templates/1/edit"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(html.contains("data-bs-target=\"#section-data\""));
+        assertTrue(html.contains("data-bs-target=\"#section-headers\""));
+        assertTrue(html.contains("data-bs-target=\"#section-phases\""));
+        assertTrue(html.lastIndexOf("Guardar") > html.indexOf("data-action=\"add-phase\""));
+    }
+
+    @Test
+    void shouldShowErrorNextToItemField_whenNestedValueIsMissing() throws Exception {
+        mockMvc.perform(post("/templates")
+                        .param("code", "TMP-001")
+                        .param("name", "Inspeccion")
+                        .param("phases[0].code", "F1")
+                        .param("phases[0].name", "Fase")
+                        .param("phases[0].items[0].code", "")
+                        .param("phases[0].items[0].description", "Texto escrito")
+                        .param("phases[0].items[0].itemType", "YES_NO_NA"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("template/form"))
+                .andExpect(content().string(containsString("El c\u00f3digo del item es obligatorio")))
+                .andExpect(content().string(containsString("Texto escrito")));
+        verify(templateService, never()).create(any());
+    }
+
+    @Test
+    void shouldShowContentErrors_whenServiceRejectsThem() throws Exception {
+        when(templateService.create(any(ChecklistTemplateCreateDTO.class))).thenThrow(
+                new TemplateContentException(Map.of("headers[0].code", "Codigo repetido")));
+
+        mockMvc.perform(post("/templates")
+                        .param("code", "TMP-001")
+                        .param("name", "Inspeccion")
+                        .param("headers[0].code", "H1")
+                        .param("headers[0].label", "Matricula")
+                        .param("headers[0].headerType", "TEXT"))
+                .andExpect(view().name("template/form"))
+                .andExpect(content().string(containsString("Codigo repetido")));
+    }
+
+    @Test
+    void shouldShowWarning_whenAnotherPersonSavedTheTemplate() throws Exception {
+        when(templateService.update(any(Long.class), any(ChecklistTemplateCreateDTO.class)))
+                .thenThrow(new ConcurrentTemplateChangeException());
+
+        mockMvc.perform(post("/templates/1/edit").param("code", "TMP-001").param("name", "Inspeccion"))
+                .andExpect(view().name("template/form"))
+                .andExpect(content().string(containsString("Otra persona ha guardado la plantilla")));
+    }
+
+    @Test
+    void shouldBindMoreThan256Items() throws Exception {
+        ChecklistTemplateDTO created = new ChecklistTemplateDTO();
+        created.setId(1L);
+        ArgumentCaptor<ChecklistTemplateCreateDTO> sent = ArgumentCaptor.forClass(ChecklistTemplateCreateDTO.class);
+        when(templateService.create(sent.capture())).thenReturn(created);
+        MockHttpServletRequestBuilder request = post("/templates")
+                .param("code", "TMP-001")
+                .param("name", "Inspeccion")
+                .param("phases[0].code", "F1")
+                .param("phases[0].name", "Fase");
+        for (int i = 0; i < 300; i++) {
+            request.param("phases[0].items[" + i + "].code", "I" + i)
+                    .param("phases[0].items[" + i + "].description", "Item")
+                    .param("phases[0].items[" + i + "].itemType", "YES_NO_NA");
+        }
+
+        mockMvc.perform(request).andExpect(redirectedUrl("/templates/1"));
+
+        assertEquals(300, sent.getValue().getPhases().get(0).getItems().size());
+    }
+
+    private ChecklistTemplateCreateDTO templateContent() {
+        ChecklistTemplateHeaderCreateDTO header = new ChecklistTemplateHeaderCreateDTO();
+        header.setCode("H1");
+        header.setLabel("Matricula");
+        header.setHeaderType("TEXT");
+        ChecklistTemplateItemCreateDTO item = new ChecklistTemplateItemCreateDTO();
+        item.setCode("I1");
+        item.setDescription("Luces");
+        item.setItemType("SELECT");
+        item.setOptions("Bien-Mal");
+        ChecklistPhaseCreateDTO phase = new ChecklistPhaseCreateDTO();
+        phase.setCode("F1");
+        phase.setName("Exterior");
+        phase.getItems().add(item);
+        ChecklistTemplateCreateDTO content = new ChecklistTemplateCreateDTO();
+        content.setCode("TMP-001");
+        content.setName("Inspeccion");
+        content.getHeaders().add(header);
+        content.getPhases().add(phase);
+        return content;
     }
 }

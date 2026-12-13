@@ -20,7 +20,6 @@ import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
-import es.araujo.checktrans.repository.template.ChecklistTemplateHeaderRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
 import java.math.BigDecimal;
@@ -47,18 +46,15 @@ public class ChecklistService {
     private final ChecklistRepository checklistRepository;
     private final ChecklistTemplateRepository templateRepository;
     private final ChecklistTemplateVersionRepository versionRepository;
-    private final ChecklistTemplateHeaderRepository headerRepository;
     private final ChecklistExecutionRepository executionRepository;
 
     public ChecklistService(ChecklistRepository checklistRepository,
                             ChecklistTemplateRepository templateRepository,
                             ChecklistTemplateVersionRepository versionRepository,
-                            ChecklistTemplateHeaderRepository headerRepository,
                             ChecklistExecutionRepository executionRepository) {
         this.checklistRepository = checklistRepository;
         this.templateRepository = templateRepository;
         this.versionRepository = versionRepository;
-        this.headerRepository = headerRepository;
         this.executionRepository = executionRepository;
     }
 
@@ -117,9 +113,7 @@ public class ChecklistService {
                 }
             }
 
-            List<ChecklistTemplateHeader> headers = headerRepository
-                    .findByTemplateIdOrderByHeaderOrderAsc(template.getId());
-            for (ChecklistTemplateHeader header : headers) {
+            for (ChecklistTemplateHeader header : activeVersion.getHeaders()) {
                 ChecklistHeaderValue headerValue = new ChecklistHeaderValue();
                 headerValue.setHeaderId(header.getId());
                 headerValue.setHeaderCode(header.getCode());

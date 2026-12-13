@@ -105,6 +105,7 @@ Version concreta de una plantilla, con su propio ciclo de vida.
 | versionNumber | Integer                    | Numero de version              |
 | status        | ChecklistExecutionStatus   | Estado del ciclo de vida       |
 | effectiveDate | LocalDate                  | Fecha de entrada en vigor      |
+| headers       | List<ChecklistTemplateHeader> | Cabeceras de la version     |
 | phases        | List<ChecklistPhase>       | Fases de la version            |
 
 **Estados (ChecklistExecutionStatus):**
@@ -136,7 +137,7 @@ Item predefinido dentro de una fase de plantilla. Define el tipo de respuesta es
 | description | String (500)         | Descripcion del elemento              |
 | itemType    | ItemType             | Tipo de respuesta esperada            |
 | required    | Boolean              | Si la respuesta es obligatoria        |
-| options     | String (TEXT)        | Opciones para tipo SELECT (opcional)  |
+| options     | String (TEXT)        | Opciones para tipo SELECT, separadas por guiones |
 
 ### ItemType
 
@@ -250,6 +251,7 @@ Usuario del sistema.
 
 ```
 ChecklistTemplate           1 ----- * ChecklistTemplateVersion
+ChecklistTemplateVersion    1 ----- * ChecklistTemplateHeader
 ChecklistTemplateVersion    1 ----- * ChecklistPhase
 ChecklistPhase              1 ----- * ChecklistItem (template)
 Checklist                   1 ----- * ChecklistItem (execution)

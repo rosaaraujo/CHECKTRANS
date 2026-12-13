@@ -353,3 +353,24 @@ body {
     color: var(--color-no);
     font-weight: 600;
 }
+
+.section-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.section-chevron {
+    transition: transform 0.3s ease;
+}
+
+.section-toggle.collapsed .section-chevron {
+    transform: rotate(-90deg);
+}

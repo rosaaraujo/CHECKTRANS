@@ -1,7 +1,6 @@
 package es.araujo.checktrans.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class ChecklistTemplateHeaderCreateDTO {
@@ -14,15 +13,12 @@ public class ChecklistTemplateHeaderCreateDTO {
     @Size(max = 200, message = "{header.label.max}")
     private String label;
 
-    private Integer headerOrder;
-
     @NotBlank(message = "{header.type.required}")
     private String headerType;
 
     @Size(max = 4000, message = "{header.options.max}")
     private String options;
 
-    @NotNull(message = "{header.required.required}")
     private Boolean required = false;
 
     public ChecklistTemplateHeaderCreateDTO() {
@@ -42,14 +38,6 @@ public class ChecklistTemplateHeaderCreateDTO {
 
     public void setLabel(String label) {
         this.label = label;
-    }
-
-    public Integer getHeaderOrder() {
-        return headerOrder;
-    }
-
-    public void setHeaderOrder(Integer headerOrder) {
-        this.headerOrder = headerOrder;
     }
 
     public String getHeaderType() {
@@ -73,6 +61,6 @@ public class ChecklistTemplateHeaderCreateDTO {
     }
 
     public void setRequired(Boolean required) {
-        this.required = required;
+        this.required = required != null && required;
     }
 }

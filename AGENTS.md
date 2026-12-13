@@ -2,9 +2,13 @@
 
 ## Fase actual
 
-**Fase B (refactorización)**: corrección de fallos y cierre de funcionalidad a medias. Puntos B00-B31 y seguimiento en `docs/fase B - refactorizacion.md`. Cada punto se hace solo cuando se pide, de uno en uno.
+**Fase C (cambios conceptuales y de diseño)**: plantillas y listas en una sola página, listas versionadas y ejecución por inspecciones. Puntos C01-C05 y seguimiento en `docs/fase C - cambios conceptuales.md`. Cada punto se hace solo cuando se pide, de uno en uno.
+
+La Fase B (refactorización, B00-B31) está completada: `docs/fase B - refactorizacion.md`.
 
 ## Requisitos implementados
+
+La Fase C (C01) unificó la plantilla en una sola página: ya no existen los controladores, servicios ni vistas separadas de cabeceras, fases e items que citan R001 a R004. R001 (código duplicado junto al campo) se mantiene en el editor, R002 pasa a ser el orden de las filas en pantalla y R003 y R004 quedan sin efecto.
 
 ### R001 - Códigos únicos con mensaje inline
 **Descripción**: Validar que los códigos de plantillas de checklist, fases, items, cabeceras y checklists sean únicos en su ámbito (global o por padre). Mostrar el mensaje de error junto al campo en el formulario, no en una página de error aparte.

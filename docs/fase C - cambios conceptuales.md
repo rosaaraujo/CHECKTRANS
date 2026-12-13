@@ -1,0 +1,194 @@
+# CHECKTRANS - Fase C: Cambios conceptuales y de diseño
+
+Fase abierta el 13/12/2026, antes de retomar las fases pendientes (resto de la 8 y 10 a 13). Revisa elementos, funciones, dependencias y visualización de lo hecho hasta ahora.
+
+Ideas centrales: plantillas y listas se editan enteras en una sola página; la lista es una definición propia y versionada; la ejecución de una lista y versión se realiza por inspecciones secuenciales.
+
+## Ciclo de trabajo
+
+Cada punto se hace solo cuando se pide por su número, y de uno en uno:
+
+1. Explicar el punto con detalle, añadir la explicación a su apartado y esperar confirmación.
+2. Implementar.
+3. Test nuevo o ajustado (patrón AAA).
+4. `.\mvnw.cmd test`.
+5. Anotar aquí estado, fecha, tests, notas y la comprobación en la aplicación (y en los `.md` afectados).
+6. Enseñar el resultado. Commit solo si se pide.
+
+**Estándares:** Controller → Service → Repository, DTOs, sin Lombok ni comentarios, inyección por constructor, Thymeleaf + Vanilla JS. Un cambio en una entidad lleva su script Flyway.
+
+## Seguimiento
+
+Estados: Pendiente, En curso, Hecho, Descartado.
+
+| Punto | Título | Estado | Fecha | Tests | Notas |
+|-------|--------|--------|-------|-------|-------|
+| C01 | Plantilla completa en una sola página | Hecho | 13/12/2026 | 157 en verde (antes 223: se retiran los de las pantallas eliminadas); probado en la app con PostgreSQL 16 | Script `V2`. Los items de lista de opciones se comportan como SI-NO-NA en listas y ejecuciones hasta C02 y C03 |
+| C02 | Estructura de la lista: versiones y fases | Pendiente | | | |
+| C03 | Ejecución por inspecciones | Pendiente | | | |
+| C04 | Visualización de listas y ejecuciones | Pendiente | | | |
+| C05 | Edición de la lista | Pendiente | | | |
+
+## Modelo acordado
+
+| Elemento | Contiene |
+|---|---|
+| Plantilla | Código, nombre, descripción, versiones |
+| Versión de plantilla | Cabeceras, fases e items |
+| Lista | Código, nombre, plantilla de origen, versiones |
+| Versión de lista | Cabeceras, fases e items |
+| Ejecución | Lista y versión, inspecciones, estado |
+| Inspección | Código (I-00, I-01...), inspector, fecha, observaciones, datos rellenados, estado |
+
+### Reglas
+
+- Un solo Guardar por edición crea **una** versión nueva; sin cambios, ninguna.
+- Solo se ejecuta la **última** versión de una lista; una ejecución empezada termina con la suya.
+- I-00 rellena las cabeceras; I-01 la primera fase, I-02 la segunda, etc. Sin cabeceras no hay I-00: se crean solo las inspecciones de las fases (I-01...).
+- Las inspecciones son secuenciales y pueden hacerlas personas distintas, que escriben su nombre (no hay inicio de sesión hasta la Fase 13).
+- La inspección actual se deduce de las completadas.
+- Solo se puede reabrir la **última** completada, mientras no se haya completado la siguiente.
+- Se aprueba o rechaza la ejecución entera, una vez completada la última inspección.
+- Los elementos obligatorios se pueden eliminar de una lista, con confirmación.
+- Las listas en blanco usan el mismo editor que las creadas desde plantilla.
+- Lo añadido en una lista no vuelve a la plantilla.
+- Las listas y ejecuciones actuales son de prueba y se pueden borrar. **Las plantillas se conservan.**
+
+### Tipos de item
+
+- **SI-NO-NA**, como hasta ahora.
+- **Lista de opciones** (nuevo): opciones cerradas separadas por guiones (`Bueno-Regular-Malo`), que define quien crea la plantilla o edita la lista. Al inspeccionar solo se puede elegir una de ellas.
+  - Se usa el tipo `SELECT` y el campo `options`, que ya existen en `ItemType` y en la plantilla pero hoy no se ofrecen en pantalla.
+  - Al menos dos opciones, sin vacías ni repetidas. El guion separa, así que una opción no puede contenerlo.
+  - C01 lo define en el editor; C02 y C05 copian y editan las opciones; C03 muestra el desplegable, valida la respuesta y amplía `checklist_execution_items.response_value` (hoy `varchar(10)`).
+
+## Puntos
+
+### C01 - Plantilla completa en una sola página
+
+#### Qué pasa hoy
+
+- Crear una plantilla solo pide código, nombre y descripción. Cabeceras, fases e items se dan de alta después, en seis pantallas distintas con su menú lateral.
+- Solo crea versión nueva cambiar los datos de la plantilla. Añadir, modificar o borrar fases e items cambia la versión activa sin dejar rastro.
+- Las cabeceras cuelgan de la plantilla, no de la versión.
+- Los items tienen un campo `options` que ningún servicio guarda desde pantalla.
+
+#### Qué se verá
+
+| Dirección | Contenido |
+|---|---|
+| `/templates/new` | Editor vacío |
+| `/templates/{id}/edit` | Editor con la versión activa |
+| `/templates/{id}` | La versión activa completa, en solo lectura |
+| `/templates/{id}/versions/{versionId}` | Una versión anterior completa, en solo lectura |
+
+La página ocupa todo el ancho, sin columna derecha. De arriba abajo:
+
+1. Botones: Guardar, Cancelar, Versiones, Crear lista y Desactivar.
+2. Datos: código, nombre y descripción.
+3. Cabeceras, una fila cada una: código, etiqueta, tipo, opciones (solo tipo selección), obligatorio.
+4. Fases, plegables: código, nombre, descripción y sus items.
+5. Items, una fila cada uno: código, descripción, tipo (SI-NO-NA o Lista de opciones), opciones, obligatorio.
+
+Cada bloque tiene "Añadir"; cada fila, subir, bajar y eliminar. El orden es la posición en pantalla, así que desaparece el campo "Orden". Eliminar una fase con items pide confirmación. Nada se graba hasta pulsar Guardar; salir con cambios sin guardar avisa.
+
+#### Guardado
+
+- El formulario envía la plantilla entera; Controller → Service la valida y la graba en una sola transacción.
+- Cualquier cambio, también solo de nombre o descripción, crea una versión nueva y la deja activa. Sin cambios no se crea. Las versiones anteriores no se modifican.
+- El alta crea la plantilla con su versión 1 completa. Se admite sin cabeceras o sin fases.
+- Si hay errores no se graba nada: se vuelve al editor con lo escrito, cada error junto a su campo y la fase desplegada.
+- Códigos únicos: plantilla en toda la aplicación; cabeceras y fases dentro de la versión; items dentro de su fase.
+- Las opciones de una lista se validan según "Tipos de item".
+- Si otra persona guardó la plantilla mientras se editaba, se rechaza el guardado y se avisa, para no pisar sus cambios.
+
+#### Base de datos (`V2`)
+
+- `checklist_template_headers` pasa de `template_id` a `version_id`.
+- Cada cabecera actual se copia a todas las versiones de su plantilla.
+- Código único por versión.
+
+#### Código
+
+- Nuevo: un DTO con la estructura completa, el guardado en `ChecklistTemplateService`, la vista del editor, un fragmento de solo lectura y `static/js/template-editor.js`.
+- `copyPhases` se sustituye por la creación de la versión a partir del formulario.
+- `ChecklistService.create` pasa a leer las cabeceras de la versión activa.
+- Se eliminan los controladores y servicios de cabecera, fase e item, sus DTO de alta, las vistas `header/`, `phase/` e `item/`, y `fragments/template-actions.html` (también se usa en `checklist/form.html`).
+- Las direcciones antiguas de cabeceras, fases e items dejan de existir.
+
+#### Tests
+
+Se retiran los de los controladores y servicios eliminados; sus casos (código duplicado, orden, versión no activa) pasan a los de plantilla. Nuevos, entre otros: alta completa en un guardado, versión nueva solo si hay cambios, versiones anteriores intactas, errores sin grabar nada, opciones de lista no válidas y la migración de cabeceras de `V2`.
+
+#### Notas de la implementación
+
+- Los DTO de cabecera, fase e item (`...CreateDTO`) se reutilizan como filas del formulario; se eliminan los DTO de lectura.
+- Errores nuevos: `TemplateContentException` (errores por campo) y `ConcurrentTemplateChangeException`. Se elimina `InactiveVersionException`.
+- Si hay errores de formato (campos obligatorios o longitudes), los de códigos repetidos y opciones se muestran en el siguiente intento.
+- La comprobación de "otra persona ha guardado" no cubre dos guardados en el mismo instante.
+
+#### Ajustes de diseño (13/12/2026)
+
+Pedidos tras probar el editor; sustituyen a lo descrito arriba en "Qué se verá":
+
+- "Datos de la Plantilla", "Cabeceras" y "Fases" son secciones con el mismo encabezado azul, que se pliegan y despliegan. La consulta de la plantilla y de sus versiones usa el mismo encabezado en "Cabeceras" y "Fases".
+- Código, nombre y descripción van en una sola línea.
+- Guardar y Cancelar están al final del formulario; arriba quedan Versiones, Crear lista y Desactivar.
+
+#### Límite hasta C02 y C03
+
+Se podrán definir items de lista de opciones, pero las listas y ejecuciones seguirán tratándolos como SI-NO-NA hasta esos puntos.
+
+### C02 - Estructura de la lista: versiones y fases
+
+- Hoy `ChecklistService.create` copia cabeceras e items, pero la lista no tiene fases propias, pierde las vacías y no copia las opciones de los `SELECT`.
+- Posible fallo actual, sin comprobar: la descripción de un item admite 255 caracteres en la lista y 500 en la plantilla. Comprobarlo con un test.
+- Entidades de versión y fase de lista; la versión 1 es copia completa de la plantilla. Script `V3`.
+- Desaparecen los "elementos adicionales" (`checklist/form.html`, `checklist-form.js`, `ChecklistCreateDTO.items`).
+
+### C03 - Ejecución por inspecciones
+
+- `startExecution` fija la versión de lista y genera I-00 (solo si hay cabeceras) y una inspección por fase, partiendo de `ChecklistExecutionPhase`.
+- Inspector, fecha, observaciones, valores de cabecera y estados salen de `Checklist`. Script `V4`.
+- Completar una inspección exige sus campos obligatorios y que la anterior esté completada; completar la última completa la ejecución.
+- Reapertura de la última completada; aprobar y rechazar la ejecución.
+- `execution/execute.html`: avance por inspecciones; solo la actual es editable, las demás se consultan.
+
+### C04 - Visualización de listas y ejecuciones
+
+- Tarjetas de `checklist/list.html` (versión y última ejecución) y `checklist/detail.html`.
+- `execution/list.html` y `detail.html`: inspección actual, quién hizo cada una y cuándo; la búsqueda por inspector pasa aquí.
+
+### C05 - Edición de la lista
+
+- El editor de C01 reutilizado (fragmento Thymeleaf y JS comunes): cabeceras, fases e items, heredados o nuevos; al guardar, versión nueva.
+- Historial y versiones anteriores en solo lectura.
+- Una lista con ejecuciones no se borra (`ChecklistInUseException`).
+
+## Supuestos
+
+A revisar al explicar cada punto:
+
+- Una fase sin items tiene igualmente su inspección.
+- La última inspección se puede reabrir mientras la ejecución no esté aprobada ni rechazada.
+- Los códigos I-nn son automáticos según el orden de las fases.
+- Las cabeceras de tipo selección siguen como ahora (una opción por línea); el guion es solo para los items.
+- El resumen de una ejecución sigue contando SI, NO, NA y pendientes; las respuestas de lista se cuentan aparte como respondidas.
+
+## Por concretar
+
+Otros cambios de visualización y dependencias.
+
+## Comprobaciones en la aplicación
+
+Recorrido final: crear una plantilla en una página, crear una lista, ejecutar la versión 1 con inspectores distintos, editar la lista (versión 2), ejecutarla y ver que la ejecución de la versión 1 y la plantilla no cambian.
+
+| Punto | Comprobación | Resultado |
+|-------|--------------|-----------|
+| C01 | Arrancar sobre el esquema `V1` con una plantilla de dos versiones y una cabecera | `V2` aplicada; la cabecera queda en las dos versiones |
+| C01 | Añadir dos fases y dos items, reordenar y guardar con una lista de una sola opción | No se graba; el error sale junto a "Opciones" |
+| C01 | Corregir y guardar; volver a guardar sin cambios | Versión 3; después "No había cambios que guardar" |
+| C01 | Consultar la versión 2 | Sin fases, como estaba |
+| C01 | Alta completa en `/templates/new`, plegar una fase y cancelar su borrado | Plantilla creada con cabecera, fase e item en la versión 1 |
+| C01 | Crear una lista desde la plantilla nueva | La lista lleva la cabecera de la versión activa |
+| C01 | Plegar "Datos" y "Cabeceras" y guardar con el botón del final | Las secciones se pliegan y la plantilla se graba |
