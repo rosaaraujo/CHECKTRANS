@@ -15,6 +15,8 @@ public class ExecutionSaveDTO {
     private Map<Long, String> headers;
     private Map<Long, ItemForm> items;
 
+    private Map<Integer, ElementForm> elements;
+
     public String getInspectorName() {
         return inspectorName;
     }
@@ -53,6 +55,36 @@ public class ExecutionSaveDTO {
 
     public void setItems(Map<Long, ItemForm> items) {
         this.items = items;
+    }
+
+    public Map<Integer, ElementForm> getElements() {
+        return elements;
+    }
+
+    public void setElements(Map<Integer, ElementForm> elements) {
+        this.elements = elements;
+    }
+
+    public static class ElementForm {
+
+        private String quantity;
+        private Map<Integer, Map<Integer, String>> values;
+
+        public String getQuantity() {
+            return quantity;
+        }
+
+        public void setQuantity(String quantity) {
+            this.quantity = quantity;
+        }
+
+        public Map<Integer, Map<Integer, String>> getValues() {
+            return values;
+        }
+
+        public void setValues(Map<Integer, Map<Integer, String>> values) {
+            this.values = values;
+        }
     }
 
     public static class ItemForm {

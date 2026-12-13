@@ -4,7 +4,7 @@
 
 ## Fase actual: Fase C (cambios conceptuales y de diseño)
 
-El detalle y el seguimiento de cada punto (C01-C05) están en `docs/fase C - cambios conceptuales.md`. Los cinco puntos están hechos. La Fase B (`docs/fase B - refactorizacion.md`) está completada.
+El detalle y el seguimiento de cada punto (C01-C07) están en `docs/fase C - cambios conceptuales.md`. Los siete puntos están hechos. La Fase B (`docs/fase B - refactorizacion.md`) está completada.
 
 ### Ciclo de trabajo
 

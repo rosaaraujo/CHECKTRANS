@@ -153,7 +153,80 @@
                     <i class="fas fa-plus me-1"></i>A&ntilde;adir item
                 </button>
             </div>
+            <div class="ms-lg-4 mt-4">
+                <h6 class="fw-bold">Elementos</h6>
+                <div data-list="elements">
+                    <th:block th:each="element, elementStat : ${phase?.elements}">
+                        <div th:replace="~{:: element-card(${prefix + 'elements[' + elementStat.index + '].'}, ${element})}"></div>
+                    </th:block>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-action="add-element">
+                    <i class="fas fa-plus me-1"></i>A&ntilde;adir elemento
+                </button>
+            </div>
         </div>
+    </div>
+</div>
+
+<div th:fragment="element-card(prefix, element)" class="border rounded p-3 mb-3" data-row="element">
+    <div class="row g-2 mb-2">
+        <div class="col-lg">
+            <label class="form-label small text-muted mb-1">Nombre del elemento</label>
+            <input type="text" class="form-control" data-field="name" maxlength="200"
+                   th:name="${prefix + 'name'}" th:value="${element?.name}"
+                   th:classappend="${errors?.get(prefix + 'name')} ? 'is-invalid'">
+            <div class="invalid-feedback" th:text="${errors?.get(prefix + 'name')}"></div>
+        </div>
+        <div class="col-lg-auto align-self-end text-lg-end">
+            <div th:replace="~{:: row-buttons('Eliminar elemento')}"></div>
+        </div>
+    </div>
+    <div class="ms-lg-4">
+        <div data-list="characteristics">
+            <th:block th:each="characteristic, characteristicStat : ${element?.characteristics}">
+                <div th:replace="~{:: characteristic-row(${prefix + 'characteristics[' + characteristicStat.index + '].'}, ${characteristic})}"></div>
+            </th:block>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="add-characteristic">
+            <i class="fas fa-plus me-1"></i>A&ntilde;adir caracter&iacute;stica
+        </button>
+    </div>
+</div>
+
+<div th:fragment="characteristic-row(prefix, characteristic)" class="row g-2 mb-2" data-row="characteristic">
+    <div class="col-lg-4">
+        <label class="form-label small text-muted mb-1">Caracter&iacute;stica</label>
+        <input type="text" class="form-control" data-field="name" maxlength="200"
+               th:name="${prefix + 'name'}" th:value="${characteristic?.name}"
+               th:classappend="${errors?.get(prefix + 'name')} ? 'is-invalid'">
+        <div class="invalid-feedback" th:text="${errors?.get(prefix + 'name')}"></div>
+    </div>
+    <div class="col-lg-2">
+        <label class="form-label small text-muted mb-1">Tipo</label>
+        <select class="form-select" data-field="type" data-options-when="SELECT" th:name="${prefix + 'type'}">
+            <option value="TEXT" th:selected="${characteristic?.type == 'TEXT'}">Texto</option>
+            <option value="NUMBER" th:selected="${characteristic?.type == 'NUMBER'}">N&uacute;mero</option>
+            <option value="DATE" th:selected="${characteristic?.type == 'DATE'}">Fecha</option>
+            <option value="SELECT" th:selected="${characteristic?.type == 'SELECT'}">Opci&oacute;n</option>
+        </select>
+    </div>
+    <div class="col-lg-3">
+        <div data-options>
+            <label class="form-label small text-muted mb-1">Opciones (con guiones)</label>
+            <input type="text" class="form-control" maxlength="4000" placeholder="Bueno-Regular-Malo"
+                   data-field="options" th:name="${prefix + 'options'}" th:value="${characteristic?.options}"
+                   th:classappend="${errors?.get(prefix + 'options')} ? 'is-invalid'">
+            <div class="invalid-feedback" th:text="${errors?.get(prefix + 'options')}"></div>
+        </div>
+    </div>
+    <div class="col-lg-1">
+        <label class="form-label small text-muted mb-1 d-block text-nowrap">Obligatorio</label>
+        <input type="checkbox" class="form-check-input" value="true" data-field="required"
+               aria-label="Obligatorio" th:name="${prefix + 'required'}"
+               th:checked="${characteristic == null or characteristic.required}">
+    </div>
+    <div class="col-lg-2 text-lg-end align-self-end">
+        <div th:replace="~{:: row-buttons('Eliminar característica')}"></div>
     </div>
 </div>
 

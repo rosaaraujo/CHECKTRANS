@@ -59,7 +59,7 @@ IN_PROGRESS --> COMPLETED --> APPROVED
                           \-> REJECTED
 ```
 
-Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder). Desde C05 la lista se edita y cada guardado crea una versión.
+Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder). Desde C05 la lista se edita y cada guardado crea una versión. Desde C07 cada fase tiene además elementos: nombre y características (name, type TEXT/NUMBER/DATE/SELECT, options, required); en la inspección, cantidad y valores por unidad.
 
 ### ChecklistItem (Item de Lista)
 

@@ -28,8 +28,8 @@ Estados: Pendiente, En curso, Hecho, Descartado.
 | C03 | Ejecución por inspecciones | Hecho | 13/12/2026 | 150 en verde (se retiran los de estados y cabeceras de la lista); probado en la app con PostgreSQL 16 | Script `V4`, que borra las ejecuciones |
 | C04 | Visualización de listas y ejecuciones | Hecho | 13/12/2026 | 156 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | C05 | Edición de la lista | Hecho | 13/12/2026 | 165 en verde; probado en la app con PostgreSQL 16 | Script `V5`, que quita las observaciones de los items de lista |
-| C06 | Items de tipo texto, fecha y número | Pendiente | | | |
-| C07 | Elementos en las fases | Pendiente | | | |
+| C06 | Items de tipo texto, fecha y número | Hecho | 13/12/2026 | 166 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
+| C07 | Elementos en las fases | Hecho | 13/12/2026 | 169 en verde; probado en la app con PostgreSQL 16 | Script `V6`, que solo añade columnas |
 
 ## Modelo acordado
 
@@ -346,6 +346,11 @@ Sin cambios.
 
 Edición con los tipos nuevos, respuesta válida y no válida al inspeccionar y vista.
 
+#### Notas de la implementación
+
+- Los números admiten decimales y las fechas se muestran como dd/MM/aaaa.
+- El tipo `TIME` y los demás de `ItemType` siguen sin ofrecerse.
+
 ### C07 - Elementos en las fases
 
 #### Qué se verá
@@ -368,6 +373,12 @@ Una columna `elements` en las fases de plantilla, de lista y de inspección, con
 #### Tests
 
 Editor, validaciones, copia a lista y ejecución, cantidad y características al inspeccionar, completar, vistas y migración.
+
+#### Notas de la implementación
+
+- La definición y las respuestas son registros (`ElementDefinition`, `ElementResult`) guardados con un `AttributeConverter`; no hay tablas nuevas porque no se consulta por su contenido.
+- La inspección genera los campos de cada unidad al indicar la cantidad, sin guardar antes.
+- El resumen SI/NO/NA de la ejecución no cuenta las características.
 
 ## Supuestos
 
@@ -412,3 +423,6 @@ Recorrido final: crear una plantilla en una página, crear una lista, ejecutar l
 | C05 | Desmarcar "Obligatorio" en un item y guardar | Se guarda como opcional |
 | C05 | Consultar las versiones y la primera | Historial y solo lectura |
 | C05 | Crear una lista sin plantilla y guardar dos items con el mismo código | Se abre el editor; el error sale junto al código; corregido, versión 1 |
+| C06 | Items de número, fecha y texto en una plantilla, su lista y la ejecución | Cada uno con su campo; el resumen los cuenta en "Otras" |
+| C07 | Plantilla con un elemento de tres características, lista e inspección | Se copian; al indicar 2 aparecen dos bloques |
+| C07 | Completar con una característica obligatoria vacía y reducir la cantidad | No se completa e indica cuál; reducir pide confirmación |

@@ -240,7 +240,7 @@
 
 **Objetivo:** Revisar elementos, dependencias y visualización antes de retomar las fases pendientes: plantillas y listas editadas en una sola página, listas versionadas y ejecución por inspecciones.
 
-**Alcance:** Puntos C01-C05, detallados en `docs/fase C - cambios conceptuales.md`. Cada punto se realiza, se testea y se documenta por separado.
+**Alcance:** Puntos C01-C07, detallados en `docs/fase C - cambios conceptuales.md`. Cada punto se realiza, se testea y se documenta por separado.
 
 ---
 
@@ -263,4 +263,4 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 **Fase activa:** ninguna (Fase C completada)
 **Próxima fase:** se retoman las fases pendientes
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 165 tests, BUILD SUCCESS
+**Tests:** 169 tests, BUILD SUCCESS

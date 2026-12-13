@@ -22,6 +22,9 @@ public class ChecklistPhaseCreateDTO {
     @Valid
     private List<ChecklistTemplateItemCreateDTO> items = new ArrayList<>();
 
+    @Valid
+    private List<ElementDTO> elements = new ArrayList<>();
+
     public ChecklistPhaseCreateDTO() {
     }
 
@@ -55,5 +58,13 @@ public class ChecklistPhaseCreateDTO {
 
     public void setItems(List<ChecklistTemplateItemCreateDTO> items) {
         this.items = items;
+    }
+
+    public List<ElementDTO> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementDTO> elements) {
+        this.elements = elements;
     }
 }

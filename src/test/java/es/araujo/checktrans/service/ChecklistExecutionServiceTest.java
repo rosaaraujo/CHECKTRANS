@@ -1,10 +1,14 @@
 package es.araujo.checktrans.service;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementDefinition;
+import es.araujo.checktrans.domain.ElementResult;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.ChecklistItem;
@@ -247,6 +251,60 @@ class ChecklistExecutionServiceTest {
 
         assertEquals("31/12/2026", executionService.findById(id).getPhases().get(2)
                 .getItems().get(0).getDisplayValue());
+    }
+
+    @Test
+    void shouldFillTheCharacteristicsOfEachElement() {
+        Checklist checklist = new Checklist();
+        checklist.setCode("CT-003");
+        checklist.setName("Elementos");
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(1);
+        checklist.addVersion(version);
+        ChecklistListPhase phase = new ChecklistListPhase();
+        phase.setCode("F1");
+        phase.setName("Cabina");
+        phase.setPhaseOrder(1);
+        phase.setElements(List.of(new ElementDefinition("Extintor", List.of(
+                new CharacteristicDefinition("Peso", "NUMBER", null, true),
+                new CharacteristicDefinition("Estado", "SELECT", "Bueno-Malo", false)))));
+        version.addPhase(phase);
+        entityManager.persistAndFlush(checklist);
+        entityManager.clear();
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+        Long id = execution.getId();
+        Long inspection = execution.getPhases().get(0).getId();
+        ExecutionSaveDTO answer = form();
+        executionService.saveInspection(id, inspection, answer);
+        InspectionRejectedException noQuantity = assertThrows(InspectionRejectedException.class,
+                () -> executionService.completeInspection(id, inspection));
+
+        ExecutionSaveDTO.ElementForm element = new ExecutionSaveDTO.ElementForm();
+        element.setQuantity("101");
+        answer.setElements(Map.of(0, element));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, inspection, answer));
+        element.setQuantity("2");
+        element.setValues(Map.of(0, Map.of(0, "6", 1, "Regular")));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, inspection, answer));
+        element.setValues(Map.of(0, Map.of(0, "6", 1, "Bueno")));
+        executionService.saveInspection(id, inspection, answer);
+        InspectionRejectedException noWeight = assertThrows(InspectionRejectedException.class,
+                () -> executionService.completeInspection(id, inspection));
+        element.setValues(Map.of(1, Map.of(0, "9")));
+        executionService.saveInspection(id, inspection, answer);
+        executionService.completeInspection(id, inspection);
+        entityManager.flush();
+        entityManager.clear();
+
+        ElementResult result = executionService.findById(id).getPhases().get(0).getElements().get(0);
+        assertTrue(noQuantity.getMessage().contains("Cantidad de Extintor"));
+        assertTrue(noWeight.getMessage().contains("Extintor 2: Peso"));
+        assertEquals(2, result.quantity());
+        assertEquals("6", result.value(0, 0));
+        assertEquals("Bueno", result.value(0, 1));
+        assertEquals("9", result.value(1, 0));
     }
 
     private ChecklistExecutionDTO completeAll() {

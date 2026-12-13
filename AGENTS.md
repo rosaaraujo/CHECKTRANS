@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-**Fase C (cambios conceptuales y de diseño)**: plantillas y listas en una sola página, listas versionadas y ejecución por inspecciones. Completada: puntos C01-C05 y seguimiento en `docs/fase C - cambios conceptuales.md`. Cada punto se hace solo cuando se pide, de uno en uno.
+**Fase C (cambios conceptuales y de diseño)**: plantillas y listas en una sola página, listas versionadas y ejecución por inspecciones. Completada: puntos C01-C07 y seguimiento en `docs/fase C - cambios conceptuales.md`. Cada punto se hace solo cuando se pide, de uno en uno.
 
 La Fase B (refactorización, B00-B31) está completada: `docs/fase B - refactorizacion.md`.
 

@@ -1,6 +1,8 @@
 package es.araujo.checktrans.dto;
 
+import es.araujo.checktrans.domain.ElementResult;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ChecklistExecutionPhaseDTO {
@@ -16,6 +18,8 @@ public class ChecklistExecutionPhaseDTO {
     private String observations;
     private List<ChecklistExecutionHeaderDTO> headers;
     private List<ChecklistExecutionItemDTO> items;
+
+    private List<ElementResult> elements = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -107,5 +111,13 @@ public class ChecklistExecutionPhaseDTO {
 
     public boolean isCompleted() {
         return completedAt != null;
+    }
+
+    public List<ElementResult> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementResult> elements) {
+        this.elements = elements;
     }
 }

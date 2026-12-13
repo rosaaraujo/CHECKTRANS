@@ -17,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementResult;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
@@ -79,6 +81,26 @@ class ChecklistExecutionControllerTest {
         mockMvc.perform(get("/executions/1"))
                 .andExpect(content().string(containsString("href=\"#inspection-20\"")))
                 .andExpect(content().string(containsString("id=\"inspection-20\"")));
+    }
+
+    @Test
+    void shouldAskHowManyElementsThereAre_andShowTheirCharacteristics() throws Exception {
+        ChecklistExecutionDTO execution = execution();
+        List<CharacteristicDefinition> characteristics =
+                List.of(new CharacteristicDefinition("Estado", "SELECT", "Bueno-Malo", true));
+        ChecklistExecutionPhaseDTO current = execution.getPhases().stream()
+                .filter(phase -> phase.getId().equals(execution.getCurrentInspectionId()))
+                .findFirst().orElseThrow();
+        current.setElements(List.of(
+                new ElementResult("Extintor", characteristics, null, List.of()),
+                new ElementResult("Rueda", characteristics, 2, List.of(List.of("Malo"), List.of("Bueno")))));
+        when(executionService.findById(1L)).thenReturn(execution);
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("name=\"elements[0].quantity\"")))
+                .andExpect(content().string(containsString("name=\"elements[1].values[1][0]\"")))
+                .andExpect(content().string(containsString("name=\"elements[0].values[UNIT][0]\"")))
+                .andExpect(content().string(containsString("countPending")));
     }
 
     @Test

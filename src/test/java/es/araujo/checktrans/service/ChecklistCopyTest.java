@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementDefinition;
+import es.araujo.checktrans.dto.CharacteristicDTO;
 import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.domain.template.ChecklistItem;
 import es.araujo.checktrans.domain.template.ChecklistPhase;
@@ -178,6 +181,32 @@ class ChecklistCopyTest {
 
         assertEquals(1, checklistService.findById(id).getVersionNumber());
         assertEquals(1, checklistService.findById(id).getPhaseCount());
+    }
+
+    @Test
+    void shouldCopyAndEditTheElementsOfAPhase() {
+        ChecklistTemplate template = template("Original");
+        template.getVersions().get(0).getPhases().get(0).setElements(List.of(new ElementDefinition("Extintor",
+                List.of(new CharacteristicDefinition("Estado", "SELECT", "Bueno-Malo", true)))));
+        entityManager.flush();
+        Long id = checklistService.create(createDTO(template)).getId();
+        flushAndClear();
+        assertFalse(checklistService.update(id, checklistService.findContent(id)));
+        ChecklistEditDTO edit = checklistService.findContent(id);
+        CharacteristicDTO state = edit.getPhases().get(0).getElements().get(0).getCharacteristics().get(0);
+        state.setOptions("Bueno");
+
+        TemplateContentException error = assertThrows(TemplateContentException.class,
+                () -> checklistService.update(id, edit));
+        state.setOptions("Bueno - Regular");
+        checklistService.update(id, edit);
+        flushAndClear();
+
+        assertTrue(error.getErrors().containsKey("phases[0].elements[0].characteristics[0].options"));
+        assertEquals("Bueno-Regular", checklistService.findById(id).getPhases().get(0).getElements().get(0)
+                .characteristics().get(0).options());
+        assertEquals("Bueno-Malo", checklistService.findVersionContent(id, 1).getPhases().get(0).getElements()
+                .get(0).getCharacteristics().get(0).getOptions());
     }
 
     private void flushAndClear() {

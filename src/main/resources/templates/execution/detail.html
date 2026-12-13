@@ -162,6 +162,25 @@
                             </table>
                         </div>
 
+                        <div class="border rounded p-3 mb-3" th:each="element, elementStat : ${inspection.elements}"
+                             data-element>
+                            <label class="form-label required fw-bold" th:for="|quantity-${elementStat.index}|"
+                                   th:text="|¿Cuántos hay de ${element.name}?|">Cantidad</label>
+                            <input type="number" min="0" max="100" step="1" class="form-control w-auto mb-3" data-quantity
+                                   th:id="|quantity-${elementStat.index}|"
+                                   th:name="|elements[${elementStat.index}].quantity|" th:value="${element.quantity}">
+                            <div data-units>
+                                <th:block th:if="${element.quantity != null and element.quantity > 0}">
+                                    <th:block th:each="unit : ${#numbers.sequence(0, element.quantity - 1)}">
+                                        <div th:replace="~{fragments/element-unit :: unit(${element}, ${elementStat.index}, ${unit})}"></div>
+                                    </th:block>
+                                </th:block>
+                            </div>
+                            <template data-unit-template>
+                                <div th:replace="~{fragments/element-unit :: unit(${element}, ${elementStat.index}, ${null})}"></div>
+                            </template>
+                        </div>
+
                         <div class="mb-3">
                             <label for="observations" class="form-label">Observaciones de la inspecci&oacute;n</label>
                             <textarea id="observations" name="observations" class="form-control" rows="2"
@@ -214,6 +233,28 @@
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+                        <div class="mb-3" th:each="element : ${inspection.elements}">
+                            <h6 class="fw-bold" th:text="|${element.name}: ${element.quantity}|">Elemento</h6>
+                            <div class="table-responsive" th:if="${element.quantity != null and element.quantity > 0}">
+                                <table class="table table-checktrans">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th th:each="characteristic : ${element.characteristics}"
+                                                th:text="${characteristic.name}">Caracter&iacute;stica</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="unit : ${#numbers.sequence(0, element.quantity - 1)}">
+                                            <td data-label="#" th:text="${unit + 1}">1</td>
+                                            <td th:each="characteristic, c : ${element.characteristics}"
+                                                th:attr="data-label=${characteristic.name}"
+                                                th:text="${element.value(unit, c.index) != null ? element.display(unit, c.index) : '-'}">-</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                         <p class="mb-0" th:if="${inspection.observations}">
                             <span class="text-muted small">Observaciones: </span>

@@ -290,7 +290,7 @@ docker compose up --build
 
 ## Fase Actual
 
-**Fase C**: Cambios conceptuales y de diseño (C01-C05 completados)
+**Fase C**: Cambios conceptuales y de diseño (C01-C07 completados)
 **Después**: resto de la Fase 8 y Fases 10 a 13
 
 ## Archivos Creados en Fase 4
@@ -465,7 +465,7 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ```
 
 ### Tests
-- **Totales**: 165, BUILD SUCCESS (Fase C, C05).
+- **Totales**: 169, BUILD SUCCESS (Fase C, C07).
 - Fase 4: 14 tests de integración cubren CRUD por código, activos, versiones, fases, ítems, cascade delete, variantes de ItemType, transición de ChecklistExecutionStatus.
 - Fase 5: 11 tests unitarios de servicio (Mockito) + 9 tests MVC (MockMvc) cubren CRUD completo, validación, búsqueda, soft delete.
 - Fase 6: 5 nuevos tests unitarios de servicio (findVersionsByTemplateId, findVersionById, version mismatch, error cases) + 2 nuevos tests MVC (version history, version detail). 16 tests de servicio total + 11 tests MVC total.
@@ -475,6 +475,14 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 - `ChecklistTemplateService` recibe la plantilla entera (`ChecklistTemplateCreateDTO`), la valida y crea una versión; el orden es la posición en el formulario.
 - `static/js/template-editor.js` renumera los nombres de los campos (`phases[0].items[1].code`) al añadir, mover o eliminar filas.
 - `TemplateContentException` lleva los errores por campo; el formulario los pinta junto a cada uno.
+
+### Elementos en las fases (Fase C, C07)
+- Las fases de plantilla, lista e inspección tienen `elements` (JSON, `V6`) con sus características.
+- Editor: `element-card` y `characteristic-row`; inspección: `fragments/element-unit.html` y `execution.js`.
+- En las plantillas Thymeleaf, `__texto__` es preprocesado: no usarlo como marcador.
+
+### Tipos de item (Fase C, C06)
+- SI-NO-NA, lista de opciones, texto, número y fecha.
 
 ### Edición de listas (Fase C, C05)
 - `/checklists/{id}/edit` usa `fragments/editor-sections.html` y `template-editor.js`, comunes con las plantillas; `ContentRules` valida ambos.

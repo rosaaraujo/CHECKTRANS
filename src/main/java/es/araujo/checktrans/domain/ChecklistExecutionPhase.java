@@ -1,5 +1,6 @@
 package es.araujo.checktrans.domain;
 
+import jakarta.persistence.Convert;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,6 +49,10 @@ public class ChecklistExecutionPhase {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    @Convert(converter = ElementResultsConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<ElementResult> elements = new ArrayList<>();
 
     @OneToMany(mappedBy = "inspection", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("headerOrder ASC")
@@ -119,5 +124,13 @@ public class ChecklistExecutionPhase {
 
     public boolean isCompleted() {
         return completedAt != null;
+    }
+
+    public List<ElementResult> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementResult> elements) {
+        this.elements = elements;
     }
 }

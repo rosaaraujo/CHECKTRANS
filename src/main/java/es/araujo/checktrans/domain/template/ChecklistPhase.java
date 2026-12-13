@@ -1,5 +1,8 @@
 package es.araujo.checktrans.domain.template;
 
+import es.araujo.checktrans.domain.ElementDefinition;
+import es.araujo.checktrans.domain.ElementDefinitionsConverter;
+import jakarta.persistence.Convert;
 import es.araujo.checktrans.domain.AuditableEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -35,6 +38,10 @@ public class ChecklistPhase extends AuditableEntity {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Convert(converter = ElementDefinitionsConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<ElementDefinition> elements = new ArrayList<>();
 
     @OneToMany(mappedBy = "phase", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("itemOrder ASC")
@@ -99,5 +106,13 @@ public class ChecklistPhase extends AuditableEntity {
 
     public void setItems(List<ChecklistItem> items) {
         this.items = items;
+    }
+
+    public List<ElementDefinition> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementDefinition> elements) {
+        this.elements = elements;
     }
 }

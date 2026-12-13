@@ -1,5 +1,7 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementResult;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistExecution;
 import es.araujo.checktrans.domain.ChecklistExecutionHeader;
@@ -49,6 +51,7 @@ public class ChecklistExecutionService {
     private static final Logger log = LoggerFactory.getLogger(ChecklistExecutionService.class);
 
     private static final int MAX_INSPECTOR_NAME = 100;
+    private static final int MAX_QUANTITY = 100;
     private static final List<String> YES_NO_NA_ANSWERS = List.of("SI", "NO", "NA");
 
     private final ChecklistExecutionRepository executionRepository;
@@ -126,7 +129,10 @@ public class ChecklistExecutionService {
         Map<ChecklistExecutionHeader, String> headerValues = readHeaderValues(inspection, saveDTO.getHeaders());
         Map<ChecklistExecutionItem, ExecutionSaveDTO.ItemForm> itemForms = readItemForms(inspection, saveDTO.getItems());
 
+        List<ElementResult> elements = readElements(inspection, saveDTO.getElements());
+
         inspection.setInspectorName(inspectorName);
+        inspection.setElements(elements);
         inspection.setInspectionDate(saveDTO.getInspectionDate());
         inspection.setObservations(trimToNull(saveDTO.getObservations()));
         headerValues.forEach(ChecklistExecutionHeader::setValue);
@@ -206,6 +212,9 @@ public class ChecklistExecutionService {
         for (ChecklistListPhase listPhase : version.getPhases()) {
             ChecklistExecutionPhase inspection = inspection(order++, listPhase.getName());
             listPhase.getItems().forEach(item -> inspection.addItem(copyItem(item)));
+            inspection.setElements(new ArrayList<>(listPhase.getElements().stream()
+                    .map(element -> new ElementResult(element.name(), element.characteristics(), null, List.of()))
+                    .toList()));
             execution.addPhase(inspection);
         }
     }
@@ -359,9 +368,82 @@ public class ChecklistExecutionService {
         inspection.getItems().stream()
                 .filter(item -> Boolean.TRUE.equals(item.getRequired()) && item.getValue() == null)
                 .forEach(item -> missing.add(item.getDescription()));
+        inspection.getElements().forEach(element -> addMissing(element, missing));
         if (!missing.isEmpty()) {
             throw new InspectionRejectedException(
                     "No se puede completar la inspecci\u00f3n. Falta: " + String.join(", ", missing));
+        }
+    }
+
+    private List<ElementResult> readElements(ChecklistExecutionPhase inspection,
+                                             Map<Integer, ExecutionSaveDTO.ElementForm> forms) {
+        List<ElementResult> elements = new ArrayList<>(inspection.getElements());
+        if (forms != null) {
+            for (int e = 0; e < elements.size(); e++) {
+                ExecutionSaveDTO.ElementForm form = forms.get(e);
+                if (form != null) {
+                    elements.set(e, readElement(elements.get(e), form));
+                }
+            }
+        }
+        return elements;
+    }
+
+    private ElementResult readElement(ElementResult element, ExecutionSaveDTO.ElementForm form) {
+        Integer quantity = readQuantity(element.name(), trimToNull(form.getQuantity()));
+        List<List<String>> values = new ArrayList<>();
+        for (int unit = 0; quantity != null && unit < quantity; unit++) {
+            Map<Integer, String> submitted = form.getValues() == null ? null : form.getValues().get(unit);
+            List<String> unitValues = new ArrayList<>();
+            for (int c = 0; c < element.characteristics().size(); c++) {
+                String value = submitted != null && submitted.containsKey(c)
+                        ? trimToNull(submitted.get(c))
+                        : element.value(unit, c);
+                requireAllowedValue(element.characteristics().get(c), value,
+                        element.name() + " " + (unit + 1));
+                unitValues.add(value);
+            }
+            values.add(unitValues);
+        }
+        return new ElementResult(element.name(), element.characteristics(), quantity, values);
+    }
+
+    private Integer readQuantity(String element, String quantity) {
+        if (quantity == null) {
+            return null;
+        }
+        if (!quantity.matches("\\d{1,3}") || Integer.parseInt(quantity) > MAX_QUANTITY) {
+            throw new InspectionRejectedException(
+                    "La cantidad de '" + element + "' debe estar entre 0 y " + MAX_QUANTITY);
+        }
+        return Integer.valueOf(quantity);
+    }
+
+    private void requireAllowedValue(CharacteristicDefinition characteristic, String value, String unit) {
+        if (value == null) {
+            return;
+        }
+        String field = unit + ": " + characteristic.name();
+        if (ItemType.SELECT.name().equals(characteristic.type())) {
+            if (!List.of(characteristic.options().split("-")).contains(value)) {
+                throw new InspectionRejectedException("Respuesta no v\u00e1lida en '" + field + "': " + value);
+            }
+        } else {
+            requireParsable(characteristic.type(), value, field);
+        }
+    }
+
+    private void addMissing(ElementResult element, List<String> missing) {
+        if (element.quantity() == null) {
+            missing.add("Cantidad de " + element.name());
+            return;
+        }
+        for (int unit = 0; unit < element.quantity(); unit++) {
+            for (int c = 0; c < element.characteristics().size(); c++) {
+                if (element.characteristics().get(c).required() && element.value(unit, c) == null) {
+                    missing.add(element.name() + " " + (unit + 1) + ": " + element.characteristics().get(c).name());
+                }
+            }
         }
     }
 
@@ -412,6 +494,7 @@ public class ChecklistExecutionService {
         dto.setItems(phase.getItems().stream()
                 .map(this::toItemDTO)
                 .toList());
+        dto.setElements(phase.getElements());
         return dto;
     }
 

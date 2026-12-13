@@ -62,6 +62,12 @@
     <template id="item-template">
         <div th:replace="~{fragments/template-editor :: item-row('', ${null})}"></div>
     </template>
+<template id="element-template">
+        <div th:replace="~{fragments/template-editor :: element-card('', ${null})}"></div>
+    </template>
+<template id="characteristic-template">
+        <div th:replace="~{fragments/template-editor :: characteristic-row('', ${null})}"></div>
+    </template>
 </th:block>
 
 </body>

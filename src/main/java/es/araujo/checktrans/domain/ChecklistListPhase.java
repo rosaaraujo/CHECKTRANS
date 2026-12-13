@@ -1,5 +1,6 @@
 package es.araujo.checktrans.domain;
 
+import jakarta.persistence.Convert;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,6 +39,10 @@ public class ChecklistListPhase {
 
     @Column(name = "phase_order", nullable = false)
     private Integer phaseOrder;
+
+    @Convert(converter = ElementDefinitionsConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<ElementDefinition> elements = new ArrayList<>();
 
     @OneToMany(mappedBy = "phase", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("itemOrder ASC")
@@ -106,5 +111,13 @@ public class ChecklistListPhase {
 
     public List<ChecklistItem> getItems() {
         return items;
+    }
+
+    public List<ElementDefinition> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementDefinition> elements) {
+        this.elements = elements;
     }
 }

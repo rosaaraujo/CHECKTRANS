@@ -1,11 +1,15 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementDefinition;
 import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.domain.enums.ItemType;
+import es.araujo.checktrans.dto.CharacteristicDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.EditableContent;
+import es.araujo.checktrans.dto.ElementDTO;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.TemplateContentException;
 import java.util.ArrayList;
@@ -22,6 +26,9 @@ final class ContentRules {
     private static final List<String> TYPES_WITHOUT_OPTIONS = List.of(
             ItemType.YES_NO_NA.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(), ItemType.DATE.name());
 
+    private static final String INVALID_OPTIONS =
+            "Escriba al menos dos opciones distintas separadas por guiones, sin dejar ninguna vac\u00eda";
+
     private ContentRules() {
     }
 
@@ -32,6 +39,15 @@ final class ContentRules {
         }
         for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
             phase.setDescription(cleanText(phase.getDescription()));
+            for (ElementDTO element : phase.getElements()) {
+                for (CharacteristicDTO characteristic : element.getCharacteristics()) {
+                    boolean select = ItemType.SELECT.name().equals(characteristic.getType());
+                    String options = select && characteristic.getOptions() != null
+                            ? String.join("-", splitOptions(characteristic.getOptions()))
+                            : null;
+                    characteristic.setOptions(options);
+                }
+            }
             for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
                 if (TYPES_WITHOUT_OPTIONS.contains(item.getItemType())) {
                     item.setOptions(null);
@@ -83,14 +99,66 @@ final class ContentRules {
                     errors.put(prefix + "code", new DuplicateCodeException("Item", item.getCode()).getMessage());
                 }
                 if (ItemType.SELECT.name().equals(item.getItemType()) && !hasValidOptions(item.getOptions())) {
-                    errors.put(prefix + "options",
-                            "Escriba al menos dos opciones distintas separadas por guiones, sin dejar ninguna vac\u00eda");
+                    errors.put(prefix + "options", INVALID_OPTIONS);
                 }
             }
+            validateElements(phase, "phases[" + p + "].elements[", errors);
         }
         if (!errors.isEmpty()) {
             throw new TemplateContentException(errors);
         }
+    }
+
+    private static void validateElements(ChecklistPhaseCreateDTO phase, String prefix, Map<String, String> errors) {
+        Set<String> names = new HashSet<>();
+        for (int e = 0; e < phase.getElements().size(); e++) {
+            ElementDTO element = phase.getElements().get(e);
+            String field = prefix + e + "].";
+            if (!names.add(element.getName())) {
+                errors.put(field + "name", "Ya existe un elemento con ese nombre en la fase");
+            } else if (element.getCharacteristics().isEmpty()) {
+                errors.put(field + "name", "A\u00f1ada al menos una caracter\u00edstica");
+            }
+            Set<String> characteristicNames = new HashSet<>();
+            for (int c = 0; c < element.getCharacteristics().size(); c++) {
+                CharacteristicDTO characteristic = element.getCharacteristics().get(c);
+                String inner = field + "characteristics[" + c + "].";
+                if (!characteristicNames.add(characteristic.getName())) {
+                    errors.put(inner + "name", "Ya existe una caracter\u00edstica con ese nombre en el elemento");
+                }
+                if (ItemType.SELECT.name().equals(characteristic.getType())
+                        && !hasValidOptions(characteristic.getOptions())) {
+                    errors.put(inner + "options", INVALID_OPTIONS);
+                }
+            }
+        }
+    }
+
+    static List<ElementDefinition> toDefinitions(List<ElementDTO> elements) {
+        return new ArrayList<>(elements.stream()
+                .map(element -> new ElementDefinition(element.getName(), element.getCharacteristics().stream()
+                        .map(c -> new CharacteristicDefinition(c.getName(), c.getType(), c.getOptions(),
+                                c.isRequired()))
+                        .toList()))
+                .toList());
+    }
+
+    static List<ElementDTO> toElementDTOs(List<ElementDefinition> definitions) {
+        return new ArrayList<>(definitions.stream()
+                .map(definition -> {
+                    ElementDTO element = new ElementDTO();
+                    element.setName(definition.name());
+                    definition.characteristics().forEach(c -> {
+                        CharacteristicDTO characteristic = new CharacteristicDTO();
+                        characteristic.setName(c.name());
+                        characteristic.setType(c.type());
+                        characteristic.setOptions(c.options());
+                        characteristic.setRequired(c.required());
+                        element.getCharacteristics().add(characteristic);
+                    });
+                    return element;
+                })
+                .toList());
     }
 
     private static boolean hasValidOptions(String options) {
@@ -111,6 +179,7 @@ final class ContentRules {
         }
         for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
             signature.add(Arrays.asList("phase", phase.getCode(), phase.getName(), phase.getDescription()));
+            signature.add(toDefinitions(phase.getElements()));
             for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
                 signature.add(Arrays.asList("item", item.getCode(), item.getDescription(), item.getItemType(),
                         item.getOptions(), item.getRequired()));

@@ -26,6 +26,14 @@
             rows(phase.querySelector('[data-list="items"]'), 'item').forEach(function (item, i) {
                 nameFields(item, 'phases[' + p + '].items[' + i + '].');
             });
+            rows(phase.querySelector('[data-list="elements"]'), 'element').forEach(function (element, e) {
+                var prefix = 'phases[' + p + '].elements[' + e + '].';
+                nameFields(element, prefix);
+                rows(element.querySelector('[data-list="characteristics"]'), 'characteristic')
+                    .forEach(function (characteristic, c) {
+                        nameFields(characteristic, prefix + 'characteristics[' + c + '].');
+                    });
+            });
         });
     }
 
@@ -54,17 +62,21 @@
     }
 
     function isFilledRequired(row) {
-        if (row.dataset.row === 'phase') {
+        if (row.dataset.row === 'phase' || row.dataset.row === 'element') {
             return false;
         }
         var required = row.querySelector('[data-field="required"]');
-        var code = row.querySelector('[data-field="code"]');
-        return required.checked && code.value.trim() !== '';
+        var key = row.querySelector('[data-field="code"]') || row.querySelector('[data-field="name"]');
+        return required.checked && key.value.trim() !== '';
     }
 
     function remove(row) {
-        if (row.dataset.row === 'phase' && row.querySelector('[data-row="item"]')
-                && !window.confirm('¿Eliminar la fase con todos sus items?')) {
+        if (row.dataset.row === 'phase' && row.querySelector('[data-row="item"], [data-row="element"]')
+                && !window.confirm('¿Eliminar la fase con todos sus items y elementos?')) {
+            return;
+        }
+        if (row.dataset.row === 'element' && row.querySelector('[data-row="characteristic"]')
+                && !window.confirm('¿Eliminar el elemento con todas sus características?')) {
             return;
         }
         if (form.dataset.confirmRequired && isFilledRequired(row)
@@ -95,6 +107,10 @@
             addRow('phase-template', form.querySelector('[data-list="phases"]'));
         } else if (action === 'add-item') {
             addRow('item-template', button.parentNode.querySelector('[data-list="items"]'));
+        } else if (action === 'add-element') {
+            addRow('element-template', button.parentNode.querySelector('[data-list="elements"]'));
+        } else if (action === 'add-characteristic') {
+            addRow('characteristic-template', button.parentNode.querySelector('[data-list="characteristics"]'));
         } else if (action === 'toggle') {
             toggle(button);
         } else if (action === 'remove') {

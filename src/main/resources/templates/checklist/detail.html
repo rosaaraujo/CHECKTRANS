@@ -134,6 +134,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <div th:replace="~{fragments/elements :: definitions(${group.elements})}"></div>
                 </div>
                 <div th:if="${#lists.isEmpty(checklist.phases)}" class="card card-checktrans">
                     <div class="card-header">

@@ -132,6 +132,7 @@ public class ChecklistService {
         phase.setName(templatePhase.getName());
         phase.setDescription(templatePhase.getDescription());
         phase.setPhaseOrder(templatePhase.getPhaseOrder());
+        phase.setElements(new ArrayList<>(templatePhase.getElements()));
         for (es.araujo.checktrans.domain.template.ChecklistItem templateItem : templatePhase.getItems()) {
             ChecklistItem item = new ChecklistItem();
             item.setCode(templateItem.getCode());
@@ -234,6 +235,7 @@ public class ChecklistService {
             phase.setCode(phaseDTO.getCode());
             phase.setName(phaseDTO.getName());
             phase.setDescription(phaseDTO.getDescription());
+            phase.setElements(ContentRules.toDefinitions(phaseDTO.getElements()));
             phase.setPhaseOrder(phaseOrder++);
             int itemOrder = 1;
             for (ChecklistTemplateItemCreateDTO itemDTO : phaseDTO.getItems()) {
@@ -275,6 +277,7 @@ public class ChecklistService {
             phaseDTO.setCode(phase.getCode());
             phaseDTO.setName(phase.getName());
             phaseDTO.setDescription(phase.getDescription());
+            phaseDTO.setElements(ContentRules.toElementDTOs(phase.getElements()));
             for (ChecklistItem item : phase.getItems()) {
                 ChecklistTemplateItemCreateDTO itemDTO = new ChecklistTemplateItemCreateDTO();
                 itemDTO.setCode(item.getCode());
@@ -343,7 +346,7 @@ public class ChecklistService {
 
         List<PhaseGroupDTO> phaseDTOs = checklist.getPhases().stream()
                 .map(phase -> new PhaseGroupDTO(phase.getPhaseOrder(), phase.getName(),
-                        phase.getItems().stream().map(this::toItemDTO).toList()))
+                        phase.getItems().stream().map(this::toItemDTO).toList(), phase.getElements()))
                 .toList();
         dto.setPhases(phaseDTOs);
         dto.setPhaseCount(phaseDTOs.size());

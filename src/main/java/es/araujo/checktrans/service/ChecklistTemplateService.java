@@ -233,6 +233,7 @@ public class ChecklistTemplateService {
             phase.setPhaseOrder(phaseOrder++);
             phase.setName(phaseDTO.getName());
             phase.setDescription(phaseDTO.getDescription());
+            phase.setElements(ContentRules.toDefinitions(phaseDTO.getElements()));
 
             int itemOrder = 1;
             for (ChecklistTemplateItemCreateDTO itemDTO : phaseDTO.getItems()) {
@@ -275,6 +276,7 @@ public class ChecklistTemplateService {
             phaseDTO.setCode(phase.getCode());
             phaseDTO.setName(phase.getName());
             phaseDTO.setDescription(phase.getDescription());
+            phaseDTO.setElements(ContentRules.toElementDTOs(phase.getElements()));
             for (ChecklistItem item : phase.getItems()) {
                 ChecklistTemplateItemCreateDTO itemDTO = new ChecklistTemplateItemCreateDTO();
                 itemDTO.setCode(item.getCode());

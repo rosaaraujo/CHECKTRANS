@@ -9,6 +9,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import es.araujo.checktrans.dto.CharacteristicDTO;
+import es.araujo.checktrans.dto.ElementDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
@@ -245,6 +247,7 @@ class ChecklistControllerTest {
         mockMvc.perform(get("/checklists/1/edit"))
                 .andExpect(content().string(containsString("data-confirm-required=\"true\"")))
                 .andExpect(content().string(containsString("name=\"phases[0].items[0].code\"")))
+                .andExpect(content().string(containsString("name=\"phases[0].elements[0].characteristics[0].type\"")))
                 .andExpect(content().string(containsString("/js/template-editor.js")));
     }
 
@@ -277,6 +280,7 @@ class ChecklistControllerTest {
                 .andExpect(content().string(containsString("href=\"/checklists/1/versions/1\"")));
         mockMvc.perform(get("/checklists/1/versions/1"))
                 .andExpect(content().string(containsString("Solo lectura")))
+                .andExpect(content().string(containsString("Peso")))
                 .andExpect(content().string(containsString("Luces")));
     }
 
@@ -306,6 +310,13 @@ class ChecklistControllerTest {
         ChecklistEditDTO content = new ChecklistEditDTO();
         content.setCode("CT-001");
         content.setName("Lista");
+        CharacteristicDTO characteristic = new CharacteristicDTO();
+        characteristic.setName("Peso");
+        characteristic.setType("NUMBER");
+        ElementDTO element = new ElementDTO();
+        element.setName("Extintor");
+        element.getCharacteristics().add(characteristic);
+        phase.getElements().add(element);
         content.getPhases().add(phase);
         return content;
     }
