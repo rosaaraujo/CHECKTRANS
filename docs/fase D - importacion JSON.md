@@ -2,7 +2,7 @@
 
 Crear plantillas y listas completas, con todas sus características, enviando un JSON a un endpoint POST. Lo usarán otras aplicaciones o funciones que generen esos JSON (por detallar). **Solo crea:** no modifica plantillas ni listas existentes y no hay formulario de subida.
 
-**Los endpoints no piden usuario ni contraseña** (no hay login hasta la Fase 13): usar solo en local.
+**Los endpoints no piden usuario ni contraseña** (no hay login hasta la Fase E): usar solo en local.
 
 ## Seguimiento
 

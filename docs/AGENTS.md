@@ -270,14 +270,14 @@ docker compose up --build
 
 ## Funcionalidades Pendientes (Próximas Fases)
 
-### Resto de la Fase 8
-- Firma digital mediante pad HTML5 Canvas
-- Documentos PDF y Excel (XLSX) de una ejecución
-- Filtro en el histórico de ejecuciones
-- Dashboard de indicadores
+Detalle y tareas en `docs/roadmap.md`, en este orden:
 
-### Fases 10 a 13
-- API REST, notificaciones, despliegue en Railway y autenticación (detalle en `docs/roadmap.md`)
+- **Fase E**: autenticación y autorización (E1-E6)
+- **Fase F**: cambios de diseño (F1-F4)
+- **Fase G**: despliegue en OVH con Easypanel (G1-G5)
+- **Fase H**: informes y dashboard (H1-H5)
+- **Fase I**: resto de la API (I1-I5)
+- **Fase J**: notificaciones y alertas (J1-J4)
 
 ## Diseño de UI (Implementado)
 - Server-side rendering con Thymeleaf, sin frameworks SPA
@@ -290,8 +290,8 @@ docker compose up --build
 
 ## Fase Actual
 
-**Fase C**: Cambios conceptuales y de diseño (C01-C07 completados)
-**Después**: resto de la Fase 8 y Fases 10 a 13
+Fases C y D completadas.
+**Después**: Fases E a J
 
 ## Archivos Creados en Fase 4
 
