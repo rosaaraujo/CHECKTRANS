@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+    <div th:fragment="definitions(elements)" class="card-body border-top" th:if="${not #lists.isEmpty(elements)}">
+        <h6 class="fw-bold">Elementos</h6>
+        <div class="mb-2" th:each="element : ${elements}">
+            <span class="fw-bold" th:text="${element.name}">Elemento</span>
+            <ul class="mb-0">
+                <li th:each="characteristic : ${element.characteristics}">
+                    <span th:text="${characteristic.name}">Caracter&iacute;stica</span>:
+                    <span th:if="${characteristic.type == 'SELECT'}" th:text="${characteristic.options}">Opciones</span>
+                    <th:block th:unless="${characteristic.type == 'SELECT'}"
+                              th:replace="~{fragments/item-type :: label(${characteristic.type})}"></th:block>
+                    <span th:if="${characteristic.required}" class="text-danger">*</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

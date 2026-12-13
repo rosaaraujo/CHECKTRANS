@@ -1,22 +1,20 @@
 package es.araujo.checktrans.dto;
 
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 
 public class ChecklistDTO {
 
     private Long id;
+    private String name;
+    private Integer versionNumber;
+    private Integer templateVersionNumber;
     private String code;
-    private String inspectorName;
-    private LocalDateTime checkDate;
-    private ChecklistStatus status;
-    private String observations;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Long templateId;
     private String templateName;
-    private List<ChecklistItemDTO> items;
+    private List<PhaseGroupDTO> phases;
     private List<ChecklistHeaderValueDTO> headerValues;
     private int headerCount;
     private int phaseCount;
@@ -41,38 +39,6 @@ public class ChecklistDTO {
         this.code = code;
     }
 
-    public String getInspectorName() {
-        return inspectorName;
-    }
-
-    public void setInspectorName(String inspectorName) {
-        this.inspectorName = inspectorName;
-    }
-
-    public LocalDateTime getCheckDate() {
-        return checkDate;
-    }
-
-    public void setCheckDate(LocalDateTime checkDate) {
-        this.checkDate = checkDate;
-    }
-
-    public ChecklistStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(ChecklistStatus status) {
-        this.status = status;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -87,14 +53,6 @@ public class ChecklistDTO {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
-    }
-
-    public List<ChecklistItemDTO> getItems() {
-        return items;
-    }
-
-    public void setItems(List<ChecklistItemDTO> items) {
-        this.items = items;
     }
 
     public Long getTemplateId() {
@@ -143,5 +101,37 @@ public class ChecklistDTO {
 
     public void setItemCount(int itemCount) {
         this.itemCount = itemCount;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public Integer getVersionNumber() {
+        return versionNumber;
+    }
+
+    public void setVersionNumber(Integer versionNumber) {
+        this.versionNumber = versionNumber;
+    }
+
+    public Integer getTemplateVersionNumber() {
+        return templateVersionNumber;
+    }
+
+    public void setTemplateVersionNumber(Integer templateVersionNumber) {
+        this.templateVersionNumber = templateVersionNumber;
+    }
+
+    public List<PhaseGroupDTO> getPhases() {
+        return phases;
+    }
+
+    public void setPhases(List<PhaseGroupDTO> phases) {
+        this.phases = phases;
     }
 }

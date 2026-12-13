@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -32,14 +33,15 @@ public class ChecklistExecution {
     @JoinColumn(name = "checklist_id", nullable = false)
     private Checklist checklist;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "checklist_version_id", nullable = false)
+    private ChecklistVersion version;
+
     @Column(name = "start_date_time", nullable = false)
     private LocalDateTime startDateTime;
 
     @Column(name = "end_date_time")
     private LocalDateTime endDateTime;
-
-    @Column(columnDefinition = "TEXT")
-    private String observations;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -52,6 +54,7 @@ public class ChecklistExecution {
     private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "execution", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("phaseOrder ASC")
     private List<ChecklistExecutionPhase> phases = new ArrayList<>();
 
     public ChecklistExecution() {}
@@ -88,8 +91,6 @@ public class ChecklistExecution {
     public void setStartDateTime(LocalDateTime startDateTime) { this.startDateTime = startDateTime; }
     public LocalDateTime getEndDateTime() { return endDateTime; }
     public void setEndDateTime(LocalDateTime endDateTime) { this.endDateTime = endDateTime; }
-    public String getObservations() { return observations; }
-    public void setObservations(String observations) { this.observations = observations; }
     public ExecutionStatus getStatus() { return status; }
     public void setStatus(ExecutionStatus status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
@@ -98,4 +99,12 @@ public class ChecklistExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
     public List<ChecklistExecutionPhase> getPhases() { return phases; }
     public void setPhases(List<ChecklistExecutionPhase> phases) { this.phases = phases; }
+
+    public ChecklistVersion getVersion() {
+        return version;
+    }
+
+    public void setVersion(ChecklistVersion version) {
+        this.version = version;
+    }
 }

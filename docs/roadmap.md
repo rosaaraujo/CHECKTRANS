@@ -228,11 +228,19 @@
 
 ---
 
-## Fase B — Refactorización (En progreso)
+## Fase B — Refactorización (Completada)
 
 **Objetivo:** Corregir los fallos detectados y completar lo que quedó a medias antes de añadir funcionalidad nueva.
 
 **Alcance:** Puntos B00-B31, detallados en `docs/fase B - refactorizacion.md`. Cada punto se realiza, se testea y se documenta por separado.
+
+---
+
+## Fase C — Cambios conceptuales y de diseño (Completada)
+
+**Objetivo:** Revisar elementos, dependencias y visualización antes de retomar las fases pendientes: plantillas y listas editadas en una sola página, listas versionadas y ejecución por inspecciones.
+
+**Alcance:** Puntos C01-C07, detallados en `docs/fase C - cambios conceptuales.md`. Cada punto se realiza, se testea y se documenta por separado.
 
 ---
 
@@ -252,7 +260,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** Fase B — Refactorización
-**Próxima fase:** Se retoman las fases pendientes al cerrar la Fase B
+**Fase activa:** ninguna (Fase C completada)
+**Próxima fase:** se retoman las fases pendientes
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 220 tests, BUILD SUCCESS
+**Tests:** 169 tests, BUILD SUCCESS

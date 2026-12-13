@@ -1,24 +1,42 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementResult;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistExecution;
+import es.araujo.checktrans.domain.ChecklistExecutionHeader;
 import es.araujo.checktrans.domain.ChecklistExecutionItem;
 import es.araujo.checktrans.domain.ChecklistExecutionPhase;
+import es.araujo.checktrans.domain.ChecklistHeaderValue;
+import es.araujo.checktrans.domain.ChecklistItem;
+import es.araujo.checktrans.domain.ChecklistListPhase;
+import es.araujo.checktrans.domain.ChecklistVersion;
+import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionHeaderDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
-import es.araujo.checktrans.exception.RequiredItemsPendingException;
+import es.araujo.checktrans.exception.InspectionRejectedException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -32,6 +50,10 @@ public class ChecklistExecutionService {
 
     private static final Logger log = LoggerFactory.getLogger(ChecklistExecutionService.class);
 
+    private static final int MAX_INSPECTOR_NAME = 100;
+    private static final int MAX_QUANTITY = 100;
+    private static final List<String> YES_NO_NA_ANSWERS = List.of("SI", "NO", "NA");
+
     private final ChecklistExecutionRepository executionRepository;
     private final ChecklistRepository checklistRepository;
 
@@ -42,9 +64,28 @@ public class ChecklistExecutionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ChecklistExecutionDTO> findAll(Pageable pageable) {
-        return executionRepository.findAllByOrderByCreatedAtDesc(pageable)
+    public Page<ChecklistExecutionDTO> search(String inspector, ExecutionStatus status, Pageable pageable) {
+        List<ExecutionStatus> statuses = status != null ? List.of(status) : List.of(ExecutionStatus.values());
+        String name = inspector != null ? inspector.trim() : "";
+        return executionRepository.search(name, statuses, pageable)
                 .map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChecklistExecutionDTO> findByChecklist(Long checklistId) {
+        return executionRepository.findByChecklistIdOrderByCreatedAtDesc(checklistId).stream()
+                .map(this::toDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, ChecklistExecutionDTO> findLatestByChecklist(Collection<Long> checklistIds) {
+        Map<Long, ChecklistExecutionDTO> latest = new LinkedHashMap<>();
+        for (Long checklistId : checklistIds) {
+            executionRepository.findTopByChecklistIdOrderByCreatedAtDesc(checklistId)
+                    .ifPresent(execution -> latest.put(checklistId, toDTO(execution)));
+        }
+        return latest;
     }
 
     @Transactional(readOnly = true)
@@ -58,8 +99,7 @@ public class ChecklistExecutionService {
         Checklist checklist = checklistRepository.findById(checklistId)
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", checklistId));
 
-        Optional<ChecklistExecution> inProgress = executionRepository
-                .findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(checklistId, ExecutionStatus.IN_PROGRESS);
+        Optional<ChecklistExecution> inProgress = findInProgress(checklistId);
         if (inProgress.isPresent()) {
             return toDTO(inProgress.get());
         }
@@ -68,35 +108,9 @@ public class ChecklistExecutionService {
         execution.setChecklist(checklist);
         execution.setStartDateTime(LocalDateTime.now());
         execution.setStatus(ExecutionStatus.IN_PROGRESS);
-
-        if (checklist.getItems() != null) {
-            Map<Integer, List<es.araujo.checktrans.domain.ChecklistItem>> itemsByPhase =
-                    checklist.getItems().stream()
-                            .collect(Collectors.groupingBy(
-                                    item -> item.getPhaseOrder() != null ? item.getPhaseOrder() : 0));
-
-            for (Map.Entry<Integer, List<es.araujo.checktrans.domain.ChecklistItem>> entry : itemsByPhase.entrySet()) {
-                List<es.araujo.checktrans.domain.ChecklistItem> phaseItems = entry.getValue();
-                String phaseName = phaseItems.stream()
-                        .findFirst()
-                        .map(item -> item.getPhaseName() != null ? item.getPhaseName() : "")
-                        .orElse("");
-
-                ChecklistExecutionPhase phase = new ChecklistExecutionPhase();
-                phase.setCode("PHASE_" + entry.getKey());
-                phase.setName(phaseName);
-                phase.setPhaseOrder(entry.getKey());
-
-                for (es.araujo.checktrans.domain.ChecklistItem checklistItem : phaseItems) {
-                    ChecklistExecutionItem execItem = new ChecklistExecutionItem();
-                    execItem.setCode(checklistItem.getCode() != null ? checklistItem.getCode() : "ITEM_" + checklistItem.getItemOrder());
-                    execItem.setDescription(checklistItem.getDescription());
-                    execItem.setItemOrder(checklistItem.getItemOrder());
-                    execItem.setRequired(checklistItem.getRequired());
-                    phase.addItem(execItem);
-                }
-                execution.addPhase(phase);
-            }
+        checklist.getCurrentVersion().ifPresent(version -> addInspections(execution, version));
+        if (execution.getPhases().isEmpty()) {
+            throw new InspectionRejectedException("La lista no tiene contenido que inspeccionar");
         }
 
         ChecklistExecution saved = executionRepository.save(execution);
@@ -104,72 +118,337 @@ public class ChecklistExecutionService {
         return toDTO(saved);
     }
 
-    public ChecklistExecutionDTO saveItems(Long executionId, ExecutionSaveDTO saveDTO) {
+    public ChecklistExecutionDTO saveInspection(Long executionId, Long inspectionId, ExecutionSaveDTO saveDTO) {
         ChecklistExecution execution = findOpenExecution(executionId);
+        ChecklistExecutionPhase inspection = requireCurrent(execution, inspectionId);
 
-        execution.setObservations(saveDTO.getObservations());
-
-        for (ChecklistExecutionPhase phase : execution.getPhases()) {
-            applyPhaseObservations(phase, saveDTO.getPhaseObservations());
-            applyItemValues(phase, saveDTO.getItems());
+        String inspectorName = trimToNull(saveDTO.getInspectorName());
+        if (inspectorName != null && inspectorName.length() > MAX_INSPECTOR_NAME) {
+            throw new InspectionRejectedException("El nombre del inspector no puede tener m\u00e1s de 100 caracteres");
         }
+        Map<ChecklistExecutionHeader, String> headerValues = readHeaderValues(inspection, saveDTO.getHeaders());
+        Map<ChecklistExecutionItem, ExecutionSaveDTO.ItemForm> itemForms = readItemForms(inspection, saveDTO.getItems());
+
+        List<ElementResult> elements = readElements(inspection, saveDTO.getElements());
+
+        inspection.setInspectorName(inspectorName);
+        inspection.setElements(elements);
+        inspection.setInspectionDate(saveDTO.getInspectionDate());
+        inspection.setObservations(trimToNull(saveDTO.getObservations()));
+        headerValues.forEach(ChecklistExecutionHeader::setValue);
+        itemForms.forEach((item, form) -> {
+            item.setValue(trimToNull(form.getValue()));
+            item.setObservations(trimToNull(form.getObservations()));
+        });
 
         ChecklistExecution saved = executionRepository.save(execution);
-        log.info("ChecklistExecution {} items saved", executionId);
+        log.info("Inspection {} of execution {} saved", inspection.getCode(), executionId);
         return toDTO(saved);
     }
 
-    public ChecklistExecutionDTO complete(Long executionId) {
+    public ChecklistExecutionDTO completeInspection(Long executionId, Long inspectionId) {
         ChecklistExecution execution = findOpenExecution(executionId);
+        ChecklistExecutionPhase inspection = requireCurrent(execution, inspectionId);
+        requireFilled(inspection);
 
-        List<String> pendingItems = execution.getPhases().stream()
-                .flatMap(phase -> phase.getItems().stream())
-                .filter(this::isRequiredAndUnanswered)
-                .map(ChecklistExecutionItem::getDescription)
-                .toList();
-        if (!pendingItems.isEmpty()) {
-            throw new RequiredItemsPendingException(pendingItems);
+        inspection.setCompletedAt(LocalDateTime.now());
+        if (currentInspection(execution).isEmpty()) {
+            execution.setStatus(ExecutionStatus.COMPLETED);
+            execution.setEndDateTime(LocalDateTime.now());
         }
 
-        execution.setStatus(ExecutionStatus.COMPLETED);
-        execution.setEndDateTime(LocalDateTime.now());
-
         ChecklistExecution saved = executionRepository.save(execution);
-        log.info("ChecklistExecution {} completed", executionId);
+        log.info("Inspection {} of execution {} completed", inspection.getCode(), executionId);
         return toDTO(saved);
     }
 
-    private boolean isRequiredAndUnanswered(ChecklistExecutionItem item) {
-        return Boolean.TRUE.equals(item.getRequired())
-                && (item.getValue() == null || item.getValue().isBlank());
+    public ChecklistExecutionDTO reopen(Long executionId) {
+        ChecklistExecution execution = findExecution(executionId);
+        if (!isReopenable(execution)) {
+            throw new InspectionRejectedException("Una ejecuci\u00f3n aprobada o rechazada no se puede reabrir");
+        }
+        ChecklistExecutionPhase last = lastCompletedInspection(execution)
+                .orElseThrow(() -> new InspectionRejectedException("No hay ninguna inspecci\u00f3n completada"));
+        boolean anotherInProgress = findInProgress(execution.getChecklist().getId())
+                .filter(other -> !other.getId().equals(execution.getId()))
+                .isPresent();
+        if (anotherInProgress) {
+            throw new InspectionRejectedException("Ya hay otra ejecuci\u00f3n en curso de esta lista");
+        }
+
+        last.setCompletedAt(null);
+        execution.setStatus(ExecutionStatus.IN_PROGRESS);
+        execution.setEndDateTime(null);
+
+        ChecklistExecution saved = executionRepository.save(execution);
+        log.info("Inspection {} of execution {} reopened", last.getCode(), executionId);
+        return toDTO(saved);
+    }
+
+    public ChecklistExecutionDTO updateStatus(Long executionId, ExecutionStatus newStatus) {
+        ChecklistExecution execution = findExecution(executionId);
+        if (!execution.getStatus().nextStatuses().contains(newStatus)) {
+            throw new InvalidStatusTransitionException();
+        }
+        execution.setStatus(newStatus);
+        ChecklistExecution saved = executionRepository.save(execution);
+        log.info("ChecklistExecution {} status updated to {}", executionId, newStatus);
+        return toDTO(saved);
+    }
+
+    private Optional<ChecklistExecution> findInProgress(Long checklistId) {
+        return executionRepository
+                .findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(checklistId, ExecutionStatus.IN_PROGRESS);
+    }
+
+    private void addInspections(ChecklistExecution execution, ChecklistVersion version) {
+        execution.setVersion(version);
+        if (!version.getHeaderValues().isEmpty()) {
+            ChecklistExecutionPhase inspection = inspection(0, "Datos de cabecera");
+            version.getHeaderValues().forEach(header -> inspection.addHeader(copyHeader(header)));
+            execution.addPhase(inspection);
+        }
+        int order = 1;
+        for (ChecklistListPhase listPhase : version.getPhases()) {
+            ChecklistExecutionPhase inspection = inspection(order++, listPhase.getName());
+            listPhase.getItems().forEach(item -> inspection.addItem(copyItem(item)));
+            inspection.setElements(new ArrayList<>(listPhase.getElements().stream()
+                    .map(element -> new ElementResult(element.name(), element.characteristics(), null, List.of()))
+                    .toList()));
+            execution.addPhase(inspection);
+        }
+    }
+
+    private ChecklistExecutionPhase inspection(int order, String name) {
+        ChecklistExecutionPhase inspection = new ChecklistExecutionPhase();
+        inspection.setCode(String.format("I-%02d", order));
+        inspection.setName(name);
+        inspection.setPhaseOrder(order);
+        return inspection;
+    }
+
+    private ChecklistExecutionHeader copyHeader(ChecklistHeaderValue header) {
+        ChecklistExecutionHeader copy = new ChecklistExecutionHeader();
+        copy.setHeaderCode(header.getHeaderCode());
+        copy.setHeaderLabel(header.getHeaderLabel());
+        copy.setHeaderType(header.getHeaderType());
+        copy.setHeaderOrder(header.getHeaderOrder());
+        copy.setRequired(header.getRequired());
+        copy.setOptions(header.getOptions());
+        return copy;
+    }
+
+    private ChecklistExecutionItem copyItem(ChecklistItem item) {
+        ChecklistExecutionItem copy = new ChecklistExecutionItem();
+        copy.setCode(item.getCode() != null ? item.getCode() : "ITEM_" + item.getItemOrder());
+        copy.setDescription(item.getDescription());
+        copy.setItemOrder(item.getItemOrder());
+        copy.setItemType(item.getItemType());
+        copy.setOptions(item.getOptions());
+        copy.setRequired(item.getRequired());
+        return copy;
+    }
+
+    private ChecklistExecution findExecution(Long executionId) {
+        return executionRepository.findById(executionId)
+                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", executionId));
     }
 
     private ChecklistExecution findOpenExecution(Long executionId) {
-        ChecklistExecution execution = executionRepository.findById(executionId)
-                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", executionId));
-        if (execution.getStatus() == ExecutionStatus.COMPLETED) {
+        ChecklistExecution execution = findExecution(executionId);
+        if (execution.getStatus() != ExecutionStatus.IN_PROGRESS) {
             throw new ExecutionClosedException();
         }
         return execution;
     }
 
-    private void applyPhaseObservations(ChecklistExecutionPhase phase, Map<Long, String> phaseObservations) {
-        if (phaseObservations != null && phaseObservations.containsKey(phase.getId())) {
-            phase.setObservations(phaseObservations.get(phase.getId()));
+    private Optional<ChecklistExecutionPhase> currentInspection(ChecklistExecution execution) {
+        return execution.getPhases().stream()
+                .filter(inspection -> !inspection.isCompleted())
+                .min(Comparator.comparing(ChecklistExecutionPhase::getPhaseOrder));
+    }
+
+    private Optional<ChecklistExecutionPhase> lastCompletedInspection(ChecklistExecution execution) {
+        return execution.getPhases().stream()
+                .filter(ChecklistExecutionPhase::isCompleted)
+                .max(Comparator.comparing(ChecklistExecutionPhase::getPhaseOrder));
+    }
+
+    private boolean isReopenable(ChecklistExecution execution) {
+        return execution.getStatus() == ExecutionStatus.IN_PROGRESS
+                || execution.getStatus() == ExecutionStatus.COMPLETED;
+    }
+
+    private ChecklistExecutionPhase requireCurrent(ChecklistExecution execution, Long inspectionId) {
+        return currentInspection(execution)
+                .filter(inspection -> Objects.equals(inspection.getId(), inspectionId))
+                .orElseThrow(() -> new InspectionRejectedException("Solo se puede modificar la inspecci\u00f3n actual"));
+    }
+
+    private Map<ChecklistExecutionHeader, String> readHeaderValues(ChecklistExecutionPhase inspection,
+                                                                   Map<Long, String> values) {
+        Map<ChecklistExecutionHeader, String> changes = new LinkedHashMap<>();
+        if (values != null) {
+            for (ChecklistExecutionHeader header : inspection.getHeaders()) {
+                if (values.containsKey(header.getId())) {
+                    changes.put(header, normalizeHeaderValue(header, values.get(header.getId())));
+                }
+            }
+        }
+        return changes;
+    }
+
+    private String normalizeHeaderValue(ChecklistExecutionHeader header, String value) {
+        String trimmed = trimToNull(value);
+        if (trimmed == null) {
+            return null;
+        }
+        requireParsable(header.getHeaderType(), trimmed, header.getHeaderLabel());
+        return trimmed;
+    }
+
+    private void requireParsable(String type, String value, String field) {
+        try {
+            if (ChecklistHeaderType.NUMBER.name().equals(type)) {
+                new BigDecimal(value);
+            } else if (ChecklistHeaderType.DATE.name().equals(type)) {
+                LocalDate.parse(value);
+            }
+        } catch (NumberFormatException | DateTimeParseException e) {
+            throw new InspectionRejectedException("Valor no v\u00e1lido en '" + field + "': " + value);
         }
     }
 
-    private void applyItemValues(ChecklistExecutionPhase phase, Map<Long, ExecutionSaveDTO.ItemForm> itemForms) {
-        if (itemForms == null) {
-            return;
-        }
-        for (ChecklistExecutionItem item : phase.getItems()) {
-            ExecutionSaveDTO.ItemForm itemForm = itemForms.get(item.getId());
-            if (itemForm != null) {
-                item.setValue(itemForm.getValue());
-                item.setObservations(itemForm.getObservations());
+    private Map<ChecklistExecutionItem, ExecutionSaveDTO.ItemForm> readItemForms(
+            ChecklistExecutionPhase inspection, Map<Long, ExecutionSaveDTO.ItemForm> forms) {
+        Map<ChecklistExecutionItem, ExecutionSaveDTO.ItemForm> changes = new LinkedHashMap<>();
+        if (forms != null) {
+            for (ChecklistExecutionItem item : inspection.getItems()) {
+                ExecutionSaveDTO.ItemForm form = forms.get(item.getId());
+                if (form != null) {
+                    requireAllowedAnswer(item, trimToNull(form.getValue()));
+                    changes.put(item, form);
+                }
             }
         }
+        return changes;
+    }
+
+    private void requireAllowedAnswer(ChecklistExecutionItem item, String value) {
+        if (value == null) {
+            return;
+        }
+        if (ItemType.TEXT.name().equals(item.getItemType())) {
+            return;
+        }
+        if (ItemType.NUMBER.name().equals(item.getItemType()) || ItemType.DATE.name().equals(item.getItemType())) {
+            requireParsable(item.getItemType(), value, item.getDescription());
+            return;
+        }
+        List<String> allowed = ItemType.SELECT.name().equals(item.getItemType())
+                ? toItemDTO(item).getOptionList()
+                : YES_NO_NA_ANSWERS;
+        if (!allowed.contains(value)) {
+            throw new InspectionRejectedException(
+                    "Respuesta no v\u00e1lida en '" + item.getDescription() + "': " + value);
+        }
+    }
+
+    private void requireFilled(ChecklistExecutionPhase inspection) {
+        List<String> missing = new ArrayList<>();
+        if (inspection.getInspectorName() == null) {
+            missing.add("Inspector");
+        }
+        if (inspection.getInspectionDate() == null) {
+            missing.add("Fecha");
+        }
+        inspection.getHeaders().stream()
+                .filter(header -> Boolean.TRUE.equals(header.getRequired()) && header.getValue() == null)
+                .forEach(header -> missing.add(header.getHeaderLabel()));
+        inspection.getItems().stream()
+                .filter(item -> Boolean.TRUE.equals(item.getRequired()) && item.getValue() == null)
+                .forEach(item -> missing.add(item.getDescription()));
+        inspection.getElements().forEach(element -> addMissing(element, missing));
+        if (!missing.isEmpty()) {
+            throw new InspectionRejectedException(
+                    "No se puede completar la inspecci\u00f3n. Falta: " + String.join(", ", missing));
+        }
+    }
+
+    private List<ElementResult> readElements(ChecklistExecutionPhase inspection,
+                                             Map<Integer, ExecutionSaveDTO.ElementForm> forms) {
+        List<ElementResult> elements = new ArrayList<>(inspection.getElements());
+        if (forms != null) {
+            for (int e = 0; e < elements.size(); e++) {
+                ExecutionSaveDTO.ElementForm form = forms.get(e);
+                if (form != null) {
+                    elements.set(e, readElement(elements.get(e), form));
+                }
+            }
+        }
+        return elements;
+    }
+
+    private ElementResult readElement(ElementResult element, ExecutionSaveDTO.ElementForm form) {
+        Integer quantity = readQuantity(element.name(), trimToNull(form.getQuantity()));
+        List<List<String>> values = new ArrayList<>();
+        for (int unit = 0; quantity != null && unit < quantity; unit++) {
+            Map<Integer, String> submitted = form.getValues() == null ? null : form.getValues().get(unit);
+            List<String> unitValues = new ArrayList<>();
+            for (int c = 0; c < element.characteristics().size(); c++) {
+                String value = submitted != null && submitted.containsKey(c)
+                        ? trimToNull(submitted.get(c))
+                        : element.value(unit, c);
+                requireAllowedValue(element.characteristics().get(c), value,
+                        element.name() + " " + (unit + 1));
+                unitValues.add(value);
+            }
+            values.add(unitValues);
+        }
+        return new ElementResult(element.name(), element.characteristics(), quantity, values);
+    }
+
+    private Integer readQuantity(String element, String quantity) {
+        if (quantity == null) {
+            return null;
+        }
+        if (!quantity.matches("\\d{1,3}") || Integer.parseInt(quantity) > MAX_QUANTITY) {
+            throw new InspectionRejectedException(
+                    "La cantidad de '" + element + "' debe estar entre 0 y " + MAX_QUANTITY);
+        }
+        return Integer.valueOf(quantity);
+    }
+
+    private void requireAllowedValue(CharacteristicDefinition characteristic, String value, String unit) {
+        if (value == null) {
+            return;
+        }
+        String field = unit + ": " + characteristic.name();
+        if (ItemType.SELECT.name().equals(characteristic.type())) {
+            if (!List.of(characteristic.options().split("-")).contains(value)) {
+                throw new InspectionRejectedException("Respuesta no v\u00e1lida en '" + field + "': " + value);
+            }
+        } else {
+            requireParsable(characteristic.type(), value, field);
+        }
+    }
+
+    private void addMissing(ElementResult element, List<String> missing) {
+        if (element.quantity() == null) {
+            missing.add("Cantidad de " + element.name());
+            return;
+        }
+        for (int unit = 0; unit < element.quantity(); unit++) {
+            for (int c = 0; c < element.characteristics().size(); c++) {
+                if (element.characteristics().get(c).required() && element.value(unit, c) == null) {
+                    missing.add(element.name() + " " + (unit + 1) + ": " + element.characteristics().get(c).name());
+                }
+            }
+        }
+    }
+
+    private String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private ChecklistExecutionDTO toDTO(ChecklistExecution execution) {
@@ -177,20 +456,24 @@ public class ChecklistExecutionService {
         dto.setId(execution.getId());
         dto.setChecklistId(execution.getChecklist().getId());
         dto.setChecklistCode(execution.getChecklist().getCode());
-        dto.setChecklistInspectorName(execution.getChecklist().getInspectorName());
+        dto.setChecklistName(execution.getChecklist().getName());
+        if (execution.getVersion() != null) {
+            dto.setVersionNumber(execution.getVersion().getVersionNumber());
+        }
         dto.setStartDateTime(execution.getStartDateTime());
         dto.setEndDateTime(execution.getEndDateTime());
-        dto.setObservations(execution.getObservations());
         dto.setStatus(execution.getStatus());
         dto.setCreatedAt(execution.getCreatedAt());
         dto.setUpdatedAt(execution.getUpdatedAt());
-
-        if (execution.getPhases() != null) {
-            dto.setPhases(execution.getPhases().stream()
-                    .map(this::toPhaseDTO)
-                    .toList());
+        dto.setPhases(execution.getPhases().stream()
+                .map(this::toPhaseDTO)
+                .toList());
+        if (execution.getStatus() == ExecutionStatus.IN_PROGRESS) {
+            currentInspection(execution).ifPresent(current -> dto.setCurrentInspectionId(current.getId()));
         }
-
+        if (isReopenable(execution)) {
+            lastCompletedInspection(execution).ifPresent(last -> dto.setReopenableInspectionId(last.getId()));
+        }
         return dto;
     }
 
@@ -201,24 +484,44 @@ public class ChecklistExecutionService {
         dto.setCode(phase.getCode());
         dto.setName(phase.getName());
         dto.setPhaseOrder(phase.getPhaseOrder());
+        dto.setInspectorName(phase.getInspectorName());
+        dto.setInspectionDate(phase.getInspectionDate());
+        dto.setCompletedAt(phase.getCompletedAt());
         dto.setObservations(phase.getObservations());
+        dto.setHeaders(phase.getHeaders().stream()
+                .map(this::toHeaderDTO)
+                .toList());
+        dto.setItems(phase.getItems().stream()
+                .map(this::toItemDTO)
+                .toList());
+        dto.setElements(phase.getElements());
+        return dto;
+    }
 
-        if (phase.getItems() != null) {
-            dto.setItems(phase.getItems().stream()
-                    .map(this::toItemDTO)
-                    .toList());
-        }
-
+    private ChecklistExecutionHeaderDTO toHeaderDTO(ChecklistExecutionHeader header) {
+        ChecklistExecutionHeaderDTO dto = new ChecklistExecutionHeaderDTO();
+        dto.setId(header.getId());
+        dto.setHeaderCode(header.getHeaderCode());
+        dto.setHeaderLabel(header.getHeaderLabel());
+        dto.setHeaderType(header.getHeaderType());
+        dto.setRequired(header.getRequired());
+        dto.setOptions(header.getOptions());
+        dto.setValue(header.getValue());
         return dto;
     }
 
     private ChecklistExecutionItemDTO toItemDTO(ChecklistExecutionItem item) {
         ChecklistExecutionItemDTO dto = new ChecklistExecutionItemDTO();
         dto.setId(item.getId());
-        dto.setExecutionPhaseId(item.getExecutionPhase().getId());
+        if (item.getExecutionPhase() != null) {
+            dto.setExecutionPhaseId(item.getExecutionPhase().getId());
+        }
         dto.setCode(item.getCode());
         dto.setDescription(item.getDescription());
         dto.setItemOrder(item.getItemOrder());
+        dto.setItemType(item.getItemType());
+        dto.setOptions(item.getOptions());
+        dto.setRequired(item.getRequired());
         dto.setValue(item.getValue());
         dto.setObservations(item.getObservations());
         return dto;

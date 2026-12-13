@@ -21,7 +21,6 @@ PLANTILLA (definicion)
                               LISTA DE CHEQUEO (instancia)
                                     |
                                     +-- Item de ejecucion (1..*)
-                                    |       +-- observaciones
                                     |
                                     +-- se ejecuta en ----------------+
                                                                      v
@@ -40,27 +39,27 @@ PLANTILLA (definicion)
 
 ### Checklist (Lista de Chequeo)
 
-Lista de chequeo concreta asociada a un transporte.
+Definicion versionada de lo que hay que inspeccionar.
 
-| Atributo       | Tipo         | Descripcion                         |
-|----------------|--------------|-------------------------------------|
-| code           | String       | Codigo unico identificativo         |
-| transportPlate | String       | Matricula del transporte            |
-| transportType  | TransportType| Tipo de transporte                  |
-| inspectorName  | String       | Nombre del inspector                |
-| checkDate      | LocalDateTime| Fecha de la revision                |
-| status         | ChecklistStatus | Estado del ciclo de vida         |
-| observations   | String       | Observaciones generales             |
-| createdAt      | LocalDateTime| Fecha de creacion (auditoria)       |
-| updatedAt      | LocalDateTime| Fecha de modificacion (auditoria)   |
-| template       | Template (opcional) | Plantilla de origen (Fase 2)  |
-| createdBy      | User (opcional) | Usuario creador (Fase 3)         |
+| Atributo       | Tipo          | Descripcion                        |
+|----------------|---------------|------------------------------------|
+| code           | String        | Codigo unico identificativo        |
+| name           | String        | Nombre de la lista                 |
+| templateId     | Long (opcional) | Plantilla de origen              |
+| createdAt      | LocalDateTime | Fecha de creacion (auditoria)      |
+| updatedAt      | LocalDateTime | Fecha de modificacion (auditoria)  |
 
-**Estados (ChecklistStatus):**
+### Ejecucion e inspecciones (Fase C, C03)
+
+Una ejecucion (`ChecklistExecution`) se hace sobre una version de lista y tiene inspecciones secuenciales (`ChecklistExecutionPhase`: code, name, inspectorName, inspectionDate, observations, completedAt), con sus cabeceras o items respondidos.
+
+**Estados (ExecutionStatus):**
 ```
-DRAFT --> COMPLETED --> APPROVED
-                  \-> REJECTED
+IN_PROGRESS --> COMPLETED --> APPROVED
+                          \-> REJECTED
 ```
+
+Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder). Desde C05 la lista se edita y cada guardado crea una versión. Desde C07 cada fase tiene además elementos: nombre y características (name, type TEXT/NUMBER/DATE/SELECT, options, required); en la inspección, cantidad y valores por unidad.
 
 ### ChecklistItem (Item de Lista)
 
@@ -69,7 +68,6 @@ Elemento individual dentro de una lista de chequeo.
 | Atributo     | Tipo      | Descripcion                    |
 |--------------|-----------|--------------------------------|
 | description  | String    | Descripcion del elemento       |
-| observations | String    | Observaciones del item         |
 | itemOrder    | Integer   | Orden del item en la lista     |
 | checklist    | Checklist | Lista a la que pertenece       |
 
@@ -105,6 +103,7 @@ Version concreta de una plantilla, con su propio ciclo de vida.
 | versionNumber | Integer                    | Numero de version              |
 | status        | ChecklistExecutionStatus   | Estado del ciclo de vida       |
 | effectiveDate | LocalDate                  | Fecha de entrada en vigor      |
+| headers       | List<ChecklistTemplateHeader> | Cabeceras de la version     |
 | phases        | List<ChecklistPhase>       | Fases de la version            |
 
 **Estados (ChecklistExecutionStatus):**
@@ -136,7 +135,7 @@ Item predefinido dentro de una fase de plantilla. Define el tipo de respuesta es
 | description | String (500)         | Descripcion del elemento              |
 | itemType    | ItemType             | Tipo de respuesta esperada            |
 | required    | Boolean              | Si la respuesta es obligatoria        |
-| options     | String (TEXT)        | Opciones para tipo SELECT (opcional)  |
+| options     | String (TEXT)        | Opciones para tipo SELECT, separadas por guiones |
 
 ### ItemType
 
@@ -211,14 +210,14 @@ Usuario del sistema.
 
 ## Enumeraciones
 
-### ChecklistStatus
+### ExecutionStatus
 
-| Valor     | Descripcion                       |
-|-----------|-----------------------------------|
-| DRAFT     | En edicion, no completada         |
-| COMPLETED | Todos los items respondidos       |
-| APPROVED  | Aprobada por supervisor           |
-| REJECTED  | Rechazada, requiere revision      |
+| Valor       | Descripcion                                  |
+|-------------|----------------------------------------------|
+| IN_PROGRESS | Quedan inspecciones por completar            |
+| COMPLETED   | Todas las inspecciones completadas           |
+| APPROVED    | Aprobada                                     |
+| REJECTED    | Rechazada                                    |
 
 ### TransportType
 
@@ -250,6 +249,7 @@ Usuario del sistema.
 
 ```
 ChecklistTemplate           1 ----- * ChecklistTemplateVersion
+ChecklistTemplateVersion    1 ----- * ChecklistTemplateHeader
 ChecklistTemplateVersion    1 ----- * ChecklistPhase
 ChecklistPhase              1 ----- * ChecklistItem (template)
 Checklist                   1 ----- * ChecklistItem (execution)
@@ -276,7 +276,7 @@ User                        1 ----- * Execution (executedBy)
 | Termino              | Definicion                                         |
 |----------------------|----------------------------------------------------|
 | Lista de Chequeo     | Conjunto de items a verificar sobre un transporte  |
-| Item (ejecucion)     | Elemento de una lista, con observaciones; el resultado esta en la ejecucion |
+| Item (ejecucion)     | Elemento de una lista; el resultado esta en la ejecucion |
 | Item (definicion)    | Elemento de plantilla con tipo (YES_NO_NA, TEXT...)|
 | Plantilla            | Definicion reutilizable con versionado y fases     |
 | Version              | Version concreta de una plantilla con su ciclo     |

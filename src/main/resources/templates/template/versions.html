@@ -30,8 +30,6 @@
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-8">
                 <div th:if="${#lists.isEmpty(versions)}">
                     <div class="card card-checktrans">
                         <div class="card-body">
@@ -94,11 +92,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <div th:replace="~{fragments/template-actions :: template-actions(templateId=${template.id}, versionId=null, phaseId=null, activePage='versions')}"></div>
-            </div>
-        </div>
     </div>
 </body>
 </html>

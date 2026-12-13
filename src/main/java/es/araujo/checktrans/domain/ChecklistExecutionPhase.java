@@ -1,5 +1,6 @@
 package es.araujo.checktrans.domain;
 
+import jakarta.persistence.Convert;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,7 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,7 +41,25 @@ public class ChecklistExecutionPhase {
     @Column(columnDefinition = "TEXT")
     private String observations;
 
+    @Column(name = "inspector_name", length = 100)
+    private String inspectorName;
+
+    @Column(name = "inspection_date")
+    private LocalDateTime inspectionDate;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Convert(converter = ElementResultsConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private List<ElementResult> elements = new ArrayList<>();
+
+    @OneToMany(mappedBy = "inspection", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("headerOrder ASC")
+    private List<ChecklistExecutionHeader> headers = new ArrayList<>();
+
     @OneToMany(mappedBy = "executionPhase", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("itemOrder ASC")
     private List<ChecklistExecutionItem> items = new ArrayList<>();
 
     public ChecklistExecutionPhase() {}
@@ -67,4 +88,49 @@ public class ChecklistExecutionPhase {
     public void setObservations(String observations) { this.observations = observations; }
     public List<ChecklistExecutionItem> getItems() { return items; }
     public void setItems(List<ChecklistExecutionItem> items) { this.items = items; }
+
+    public String getInspectorName() {
+        return inspectorName;
+    }
+
+    public void setInspectorName(String inspectorName) {
+        this.inspectorName = inspectorName;
+    }
+
+    public LocalDateTime getInspectionDate() {
+        return inspectionDate;
+    }
+
+    public void setInspectionDate(LocalDateTime inspectionDate) {
+        this.inspectionDate = inspectionDate;
+    }
+
+    public LocalDateTime getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
+    }
+
+    public void addHeader(ChecklistExecutionHeader header) {
+        headers.add(header);
+        header.setInspection(this);
+    }
+
+    public List<ChecklistExecutionHeader> getHeaders() {
+        return headers;
+    }
+
+    public boolean isCompleted() {
+        return completedAt != null;
+    }
+
+    public List<ElementResult> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementResult> elements) {
+        this.elements = elements;
+    }
 }

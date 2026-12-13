@@ -20,13 +20,40 @@
             </div>
         </div>
 
+        <div class="card card-checktrans mb-4">
+            <div class="card-body">
+                <form th:action="@{/executions}" method="get" class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label for="inspector" class="form-label">Inspector</label>
+                        <input type="text" id="inspector" name="inspector" th:value="${inspector}"
+                               class="form-control" placeholder="Nombre del inspector...">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="status" class="form-label">Estado</label>
+                        <select id="status" name="status" class="form-select">
+                            <option value="">Todos</option>
+                            <option th:each="option : ${statuses}" th:value="${option}"
+                                    th:selected="${option == status}"
+                                    th:text="${option.name() == 'IN_PROGRESS' ? 'En curso' : (option.name() == 'COMPLETED' ? 'Completada' : (option.name() == 'APPROVED' ? 'Aprobada' : 'Rechazada'))}">En curso</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            <i class="fas fa-search me-1"></i>Buscar
+                        </button>
+                        <a th:href="@{/executions}" class="btn btn-outline-secondary">Limpiar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <div th:if="${#lists.isEmpty(executions.content)}">
             <div class="card card-checktrans">
                 <div class="card-body">
                     <div class="empty-state">
                         <i class="fas fa-play-circle"></i>
                         <h5>No hay ejecuciones</h5>
-                        <p>Seleccione una lista de chequeo para iniciar una ejecuci&oacute;n</p>
+                        <p th:text="${(inspector != null and !inspector.isEmpty()) or status != null} ? 'Ninguna ejecución coincide con la búsqueda' : 'Seleccione una lista de chequeo para iniciar una ejecución'">Seleccione una lista</p>
                         <a th:href="@{/checklists}" class="btn btn-accent mt-2">
                             <i class="fas fa-list me-1"></i>Ir a Listas
                         </a>
@@ -42,7 +69,9 @@
                         <thead>
                             <tr>
                                 <th>Checklist</th>
-                                <th>Inspector</th>
+                                <th>Avance</th>
+                                <th>Inspecci&oacute;n actual</th>
+                                <th>Inspectores</th>
                                 <th class="d-none d-md-table-cell">Inicio</th>
                                 <th class="d-none d-md-table-cell">Fin</th>
                                 <th>Estado</th>
@@ -53,17 +82,20 @@
                             <tr th:each="exec : ${executions.content}">
                                 <td data-label="Checklist">
                                     <strong th:text="${exec.checklistCode}">CT-001</strong>
+                                    <div class="small text-muted" th:text="${exec.checklistName}">Nombre</div>
                                 </td>
-                                <td data-label="Inspector" th:text="${exec.checklistInspectorName}">Inspector</td>
+                                <td data-label="Avance"
+                                    th:text="|${exec.completedCount} de ${exec.inspectionCount}|">0 de 0</td>
+                                <td data-label="Inspección actual"
+                                    th:text="${exec.currentInspection != null ? exec.currentInspection.code + ' - ' + exec.currentInspection.name : '-'}">-</td>
+                                <td data-label="Inspectores"
+                                    th:text="${#lists.isEmpty(exec.inspectors) ? '-' : #strings.listJoin(exec.inspectors, ', ')}">-</td>
                                 <td data-label="Inicio" class="d-none d-md-table-cell"
                                     th:text="${#temporals.format(exec.startDateTime, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
                                 <td data-label="Fin" class="d-none d-md-table-cell"
                                     th:text="${exec.endDateTime != null ? #temporals.format(exec.endDateTime, 'dd/MM/yyyy HH:mm') : '-'}">-</td>
                                 <td data-label="Estado">
-                                    <th:block th:switch="${exec.status.name()}">
-                                        <span th:case="'IN_PROGRESS'" class="badge badge-status badge-draft">EN CURSO</span>
-                                        <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETADA</span>
-                                    </th:block>
+                                    <th:block th:replace="~{fragments/execution-status :: badge(${exec.status})}"></th:block>
                                 </td>
                                 <td data-label="Acciones" class="text-end">
                                     <a th:href="@{/executions/{id}(id=${exec.id})}"
@@ -81,27 +113,27 @@
                 <nav>
                     <ul class="pagination">
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(page=0)}">
+                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=0)}">
                                 <i class="fas fa-angle-double-left"></i>
                             </a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(page=${executions.number - 1})}">
+                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${executions.number - 1})}">
                                 <i class="fas fa-angle-left"></i>
                             </a>
                         </li>
                         <li class="page-item" th:each="i : ${#numbers.sequence(0, executions.totalPages - 1)}"
                             th:classappend="${i == executions.number} ? 'active'">
-                            <a class="page-link" th:href="@{/executions(page=${i})}"
+                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${i})}"
                                th:text="${i + 1}">1</a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == executions.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(page=${executions.number + 1})}">
+                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${executions.number + 1})}">
                                 <i class="fas fa-angle-right"></i>
                             </a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == executions.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(page=${executions.totalPages - 1})}">
+                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${executions.totalPages - 1})}">
                                 <i class="fas fa-angle-double-right"></i>
                             </a>
                         </li>

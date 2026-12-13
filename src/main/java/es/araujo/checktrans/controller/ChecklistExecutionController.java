@@ -4,7 +4,8 @@ import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
-import es.araujo.checktrans.exception.RequiredItemsPendingException;
+import es.araujo.checktrans.exception.InspectionRejectedException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,10 +35,16 @@ public class ChecklistExecutionController {
     }
 
     @GetMapping
-    public String list(@RequestParam(defaultValue = "0") int page, Model model) {
-        Page<ChecklistExecutionDTO> executions = executionService.findAll(
+    public String list(@RequestParam(defaultValue = "0") int page,
+                       @RequestParam(required = false) String inspector,
+                       @RequestParam(required = false) ExecutionStatus status,
+                       Model model) {
+        Page<ChecklistExecutionDTO> executions = executionService.search(inspector, status,
                 PageRequest.of(page, 10, Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("executions", executions);
+        model.addAttribute("inspector", inspector);
+        model.addAttribute("status", status);
+        model.addAttribute("statuses", ExecutionStatus.values());
         return "execution/list";
     }
 
@@ -45,41 +52,59 @@ public class ChecklistExecutionController {
     public String detail(@PathVariable Long id, Model model) {
         ChecklistExecutionDTO execution = executionService.findById(id);
         model.addAttribute("execution", execution);
-        if (execution.getStatus() == ExecutionStatus.IN_PROGRESS) {
-            return "execution/execute";
-        }
         return "execution/detail";
     }
 
     @PostMapping("/start/{checklistId}")
     public String start(@PathVariable Long checklistId, RedirectAttributes redirectAttributes) {
-        ChecklistExecutionDTO execution = executionService.startExecution(checklistId);
-        redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n en curso abierta correctamente");
-        return "redirect:/executions/" + execution.getId();
+        try {
+            ChecklistExecutionDTO execution = executionService.startExecution(checklistId);
+            redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n en curso abierta correctamente");
+            return "redirect:/executions/" + execution.getId();
+        } catch (InspectionRejectedException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/checklists/" + checklistId;
+        }
     }
 
-    @PostMapping("/{id}/save")
+    @PostMapping("/{id}/inspections/{inspectionId}/save")
     public String save(@PathVariable Long id,
+                       @PathVariable Long inspectionId,
                        @ModelAttribute ExecutionSaveDTO saveDTO,
                        RedirectAttributes redirectAttributes) {
-        try {
-            executionService.saveItems(id, saveDTO);
-            redirectAttributes.addFlashAttribute("success", "Progreso guardado correctamente");
-        } catch (ExecutionClosedException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/executions/" + id;
+        return apply(id, redirectAttributes, "Progreso guardado correctamente",
+                () -> executionService.saveInspection(id, inspectionId, saveDTO));
     }
 
-    @PostMapping("/{id}/complete")
+    @PostMapping("/{id}/inspections/{inspectionId}/complete")
     public String complete(@PathVariable Long id,
+                           @PathVariable Long inspectionId,
                            @ModelAttribute ExecutionSaveDTO saveDTO,
                            RedirectAttributes redirectAttributes) {
+        return apply(id, redirectAttributes, "Inspecci\u00f3n completada correctamente", () -> {
+            executionService.saveInspection(id, inspectionId, saveDTO);
+            executionService.completeInspection(id, inspectionId);
+        });
+    }
+
+    @PostMapping("/{id}/reopen")
+    public String reopen(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return apply(id, redirectAttributes, "Inspecci\u00f3n reabierta", () -> executionService.reopen(id));
+    }
+
+    @PostMapping("/{id}/status")
+    public String updateStatus(@PathVariable Long id,
+                               @RequestParam ExecutionStatus status,
+                               RedirectAttributes redirectAttributes) {
+        return apply(id, redirectAttributes, "Estado actualizado correctamente",
+                () -> executionService.updateStatus(id, status));
+    }
+
+    private String apply(Long id, RedirectAttributes redirectAttributes, String success, Runnable action) {
         try {
-            executionService.saveItems(id, saveDTO);
-            executionService.complete(id);
-            redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n completada correctamente");
-        } catch (ExecutionClosedException | RequiredItemsPendingException e) {
+            action.run();
+            redirectAttributes.addFlashAttribute("success", success);
+        } catch (ExecutionClosedException | InspectionRejectedException | InvalidStatusTransitionException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/executions/" + id;

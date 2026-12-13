@@ -12,18 +12,13 @@ public class ChecklistItemDTO {
     @Size(max = 255, message = "{checklist.item.description.max}")
     private String description;
 
-
-    @Size(max = 2000, message = "{checklist.item.observations.max}")
-    private String observations;
-
     @NotNull(message = "{checklist.item.order.required}")
     private Integer itemOrder;
 
     private String code;
     private String itemType;
     private Boolean required;
-    private Integer phaseOrder;
-    private String phaseName;
+    private String options;
 
     public ChecklistItemDTO() {
     }
@@ -42,14 +37,6 @@ public class ChecklistItemDTO {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
     }
 
     public Integer getItemOrder() {
@@ -84,19 +71,11 @@ public class ChecklistItemDTO {
         this.required = required;
     }
 
-    public Integer getPhaseOrder() {
-        return phaseOrder;
+    public String getOptions() {
+        return options;
     }
 
-    public void setPhaseOrder(Integer phaseOrder) {
-        this.phaseOrder = phaseOrder;
-    }
-
-    public String getPhaseName() {
-        return phaseName;
-    }
-
-    public void setPhaseName(String phaseName) {
-        this.phaseName = phaseName;
+    public void setOptions(String options) {
+        this.options = options;
     }
 }

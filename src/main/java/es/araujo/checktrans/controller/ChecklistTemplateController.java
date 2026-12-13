@@ -3,10 +3,14 @@ package es.araujo.checktrans.controller;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.ConcurrentTemplateChangeException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
+import es.araujo.checktrans.exception.TemplateContentException;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -14,7 +18,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,6 +38,8 @@ public class ChecklistTemplateController {
     private static final String VIEW_DETAIL = "template/detail";
     private static final String VIEW_VERSIONS = "template/versions";
     private static final String VIEW_VERSION_DETAIL = "template/version-detail";
+
+    private static final int MAX_ELEMENTS = 2000;
 
     private final ChecklistTemplateService templateService;
 
@@ -61,6 +69,11 @@ public class ChecklistTemplateController {
         return VIEW_LIST;
     }
 
+    @InitBinder("template")
+    public void allowLongTemplates(WebDataBinder binder) {
+        binder.setAutoGrowCollectionLimit(MAX_ELEMENTS);
+    }
+
     @GetMapping("/new")
     public String showCreateForm(Model model) {
         model.addAttribute("template", new ChecklistTemplateCreateDTO());
@@ -70,38 +83,33 @@ public class ChecklistTemplateController {
     @PostMapping
     public String create(@Valid @ModelAttribute("template") ChecklistTemplateCreateDTO createDTO,
                          BindingResult result,
+                         Model model,
                          RedirectAttributes redirectAttributes) {
-        if (result.hasErrors()) {
-            return VIEW_FORM;
+        if (!result.hasErrors()) {
+            try {
+                ChecklistTemplateDTO created = templateService.create(createDTO);
+                redirectAttributes.addFlashAttribute("success", "Plantilla creada correctamente");
+                return REDIRECT_TEMPLATES + "/" + created.getId();
+            } catch (DuplicateCodeException e) {
+                result.rejectValue("code", "duplicate", e.getMessage());
+            } catch (TemplateContentException e) {
+                model.addAttribute("contentErrors", e.getErrors());
+            }
         }
-
-        try {
-            ChecklistTemplateDTO created = templateService.create(createDTO);
-            redirectAttributes.addFlashAttribute("success", "Plantilla creada correctamente");
-            return REDIRECT_TEMPLATES + "/" + created.getId();
-        } catch (DuplicateCodeException e) {
-            result.rejectValue("code", "duplicate", e.getMessage());
-            return VIEW_FORM;
-        }
+        return showFormWithErrors(result, model);
     }
 
     @GetMapping("/{id}")
     public String detail(@PathVariable Long id, Model model) {
-        ChecklistTemplateDTO template = templateService.findById(id);
-        model.addAttribute("template", template);
+        model.addAttribute("template", templateService.findById(id));
+        model.addAttribute("content", templateService.findContent(id));
         return VIEW_DETAIL;
     }
 
     @GetMapping("/{id}/edit")
     public String showEditForm(@PathVariable Long id, Model model) {
-        ChecklistTemplateDTO templateDTO = templateService.findById(id);
-        ChecklistTemplateCreateDTO editDTO = new ChecklistTemplateCreateDTO();
-        editDTO.setCode(templateDTO.getCode());
-        editDTO.setName(templateDTO.getName());
-        editDTO.setDescription(templateDTO.getDescription());
-        model.addAttribute("template", editDTO);
-        model.addAttribute("templateId", id);
-        model.addAttribute("currentVersionId", templateDTO.getCurrentVersionId());
+        model.addAttribute("template", templateService.findContent(id));
+        addEditedTemplate(id, model);
         return VIEW_FORM;
     }
 
@@ -111,20 +119,40 @@ public class ChecklistTemplateController {
                          BindingResult result,
                          Model model,
                          RedirectAttributes redirectAttributes) {
-        if (result.hasErrors()) {
-            model.addAttribute("templateId", id);
-            return VIEW_FORM;
+        if (!result.hasErrors()) {
+            try {
+                if (templateService.update(id, updateDTO)) {
+                    redirectAttributes.addFlashAttribute("success", "Plantilla actualizada correctamente");
+                } else {
+                    redirectAttributes.addFlashAttribute("success", "No hab\u00eda cambios que guardar");
+                }
+                return REDIRECT_TEMPLATES + "/" + id;
+            } catch (DuplicateCodeException e) {
+                result.rejectValue("code", "duplicate", e.getMessage());
+            } catch (TemplateContentException e) {
+                model.addAttribute("contentErrors", e.getErrors());
+            } catch (ConcurrentTemplateChangeException e) {
+                model.addAttribute("formError", e.getMessage());
+            }
         }
+        addEditedTemplate(id, model);
+        return showFormWithErrors(result, model);
+    }
 
-        try {
-            templateService.update(id, updateDTO);
-            redirectAttributes.addFlashAttribute("success", "Plantilla actualizada correctamente");
-            return REDIRECT_TEMPLATES + "/" + id;
-        } catch (DuplicateCodeException e) {
-            model.addAttribute("templateId", id);
-            result.rejectValue("code", "duplicate", e.getMessage());
-            return VIEW_FORM;
+    private void addEditedTemplate(Long id, Model model) {
+        model.addAttribute("templateId", id);
+        model.addAttribute("templateInfo", templateService.findById(id));
+    }
+
+    private String showFormWithErrors(BindingResult result, Model model) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        result.getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        if (model.getAttribute("contentErrors") instanceof Map<?, ?> contentErrors) {
+            contentErrors.forEach((field, message) -> errors.putIfAbsent((String) field, (String) message));
         }
+        model.addAttribute("errors", errors);
+        return VIEW_FORM;
     }
 
     @PostMapping("/{id}/deactivate")
@@ -145,8 +173,8 @@ public class ChecklistTemplateController {
 
     @GetMapping("/{id}/versions/{versionId}")
     public String versionDetail(@PathVariable Long id, @PathVariable Long versionId, Model model) {
-        ChecklistTemplateVersionDTO version = templateService.findVersionById(id, versionId);
-        model.addAttribute("version", version);
+        model.addAttribute("version", templateService.findVersionById(id, versionId));
+        model.addAttribute("content", templateService.findVersionContent(id, versionId));
         return VIEW_VERSION_DETAIL;
     }
 }

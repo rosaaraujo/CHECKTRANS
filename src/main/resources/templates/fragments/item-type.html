@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+    <th:block th:fragment="label(type)"
+              th:text="${type == 'YES_NO_NA' ? 'SI-NO-NA' : (type == 'SELECT' ? 'Lista de opciones' : (type == 'TEXT' ? 'Texto' : (type == 'NUMBER' ? 'Número' : (type == 'DATE' ? 'Fecha' : type))))}">SI-NO-NA</th:block>
+</body>
+</html>

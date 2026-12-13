@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - Versiones de la Lista</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="page-header">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists}">Listas</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists/{id}(id=${checklist.id})}" th:text="${checklist.code}">CT-001</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Versiones</li>
+                    </ol>
+                </nav>
+            <h1>Versiones</h1>
+        </div>
+
+        <div class="card card-checktrans mb-4">
+            <div class="card-body text-muted" th:if="${#lists.isEmpty(versions)}">La lista no tiene versiones</div>
+            <div class="table-responsive" th:unless="${#lists.isEmpty(versions)}">
+                <table class="table table-checktrans">
+                    <thead>
+                        <tr><th>Versi&oacute;n</th><th>Creada</th><th>Cabeceras</th><th>Fases</th><th>Items</th><th class="text-end">Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="version : ${versions}">
+                            <td data-label="Versi&oacute;n">
+                                <span th:text="${version.versionNumber}">1</span>
+                                <span class="badge bg-success ms-1" th:if="${version.versionNumber == checklist.versionNumber}">Actual</span>
+                            </td>
+                            <td data-label="Creada" th:text="${#temporals.format(version.createdAt, 'dd/MM/yyyy HH:mm')}">-</td>
+                            <td data-label="Cabeceras" th:text="${version.headerCount}">0</td>
+                            <td data-label="Fases" th:text="${version.phaseCount}">0</td>
+                            <td data-label="Items" th:text="${version.itemCount}">0</td>
+                            <td data-label="Acciones" class="text-end">
+                                <a th:href="@{/checklists/{id}/versions/{n}(id=${checklist.id},n=${version.versionNumber})}"
+                                   class="btn btn-sm btn-outline-primary" aria-label="Ver versi&oacute;n">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

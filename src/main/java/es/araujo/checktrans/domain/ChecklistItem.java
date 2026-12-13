@@ -20,16 +20,12 @@ public class ChecklistItem {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "checklist_id", nullable = false)
+    @JoinColumn(name = "phase_id", nullable = false)
     @JsonIgnore
-    private Checklist checklist;
+    private ChecklistListPhase phase;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 500)
     private String description;
-
-
-    @Column(columnDefinition = "TEXT")
-    private String observations;
 
     @Column(name = "item_order", nullable = false)
     private Integer itemOrder;
@@ -42,11 +38,8 @@ public class ChecklistItem {
 
     private Boolean required;
 
-    @Column(name = "phase_order")
-    private Integer phaseOrder;
-
-    @Column(name = "phase_name", length = 200)
-    private String phaseName;
+    @Column(columnDefinition = "TEXT")
+    private String options;
 
     public ChecklistItem() {
     }
@@ -59,28 +52,12 @@ public class ChecklistItem {
         this.id = id;
     }
 
-    public Checklist getChecklist() {
-        return checklist;
-    }
-
-    public void setChecklist(Checklist checklist) {
-        this.checklist = checklist;
-    }
-
     public String getDescription() {
         return description;
     }
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
     }
 
     public Integer getItemOrder() {
@@ -115,19 +92,19 @@ public class ChecklistItem {
         this.required = required;
     }
 
-    public Integer getPhaseOrder() {
-        return phaseOrder;
+    public ChecklistListPhase getPhase() {
+        return phase;
     }
 
-    public void setPhaseOrder(Integer phaseOrder) {
-        this.phaseOrder = phaseOrder;
+    public void setPhase(ChecklistListPhase phase) {
+        this.phase = phase;
     }
 
-    public String getPhaseName() {
-        return phaseName;
+    public String getOptions() {
+        return options;
     }
 
-    public void setPhaseName(String phaseName) {
-        this.phaseName = phaseName;
+    public void setOptions(String options) {
+        this.options = options;
     }
 }

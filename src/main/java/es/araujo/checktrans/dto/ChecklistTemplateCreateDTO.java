@@ -1,9 +1,12 @@
 package es.araujo.checktrans.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.ArrayList;
+import java.util.List;
 
-public class ChecklistTemplateCreateDTO {
+public class ChecklistTemplateCreateDTO implements EditableContent {
 
     @NotBlank(message = "{template.code.required}")
     @Size(max = 20, message = "{template.code.max}")
@@ -15,6 +18,14 @@ public class ChecklistTemplateCreateDTO {
 
     @Size(max = 4000, message = "{template.description.max}")
     private String description;
+
+    private Long baseVersionId;
+
+    @Valid
+    private List<ChecklistTemplateHeaderCreateDTO> headers = new ArrayList<>();
+
+    @Valid
+    private List<ChecklistPhaseCreateDTO> phases = new ArrayList<>();
 
     public ChecklistTemplateCreateDTO() {
     }
@@ -41,5 +52,29 @@ public class ChecklistTemplateCreateDTO {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public Long getBaseVersionId() {
+        return baseVersionId;
+    }
+
+    public void setBaseVersionId(Long baseVersionId) {
+        this.baseVersionId = baseVersionId;
+    }
+
+    public List<ChecklistTemplateHeaderCreateDTO> getHeaders() {
+        return headers;
+    }
+
+    public void setHeaders(List<ChecklistTemplateHeaderCreateDTO> headers) {
+        this.headers = headers;
+    }
+
+    public List<ChecklistPhaseCreateDTO> getPhases() {
+        return phases;
+    }
+
+    public void setPhases(List<ChecklistPhaseCreateDTO> phases) {
+        this.phases = phases;
     }
 }

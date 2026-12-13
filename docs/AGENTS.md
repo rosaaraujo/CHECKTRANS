@@ -32,12 +32,13 @@ checktrans/
 │   │   │   │   ├── HomeController.java
 │   │   │   │   ├── ChecklistController.java
 │   │   │   │   ├── ChecklistTemplateController.java
-│   │   │   │   ├── ChecklistPhaseController.java
 │   │   │   │   └── DemoController.java
 │   │   │   ├── domain/
 │   │   │   │   ├── AuditableEntity.java
 │   │   │   │   ├── Checklist.java
 │   │   │   │   ├── ChecklistItem.java
+│   │   │   │   ├── ChecklistVersion.java
+│   │   │   │   ├── ChecklistListPhase.java
 │   │   │   │   ├── enums/
 │   │   │   │   │   ├── ChecklistStatus.java
 │   │   │   │   │   ├── TransportType.java
@@ -53,7 +54,6 @@ checktrans/
 │   │   │   │   ├── ChecklistCreateDTO.java
 │   │   │   │   ├── ChecklistHeaderSaveDTO.java
 │   │   │   │   ├── ChecklistItemDTO.java
-│   │   │   │   ├── ChecklistPhaseDTO.java
 │   │   │   │   ├── ChecklistPhaseCreateDTO.java
 │   │   │   │   ├── ChecklistTemplateDTO.java
 │   │   │   │   ├── ChecklistTemplateCreateDTO.java
@@ -65,19 +65,18 @@ checktrans/
 │   │   │   │   ├── ExecutionClosedException.java
 │   │   │   │   ├── RequiredItemsPendingException.java
 │   │   │   │   ├── InvalidStatusTransitionException.java
-│   │   │   │   ├── InactiveVersionException.java
+│   │   │   │   ├── TemplateContentException.java
+│   │   │   │   ├── ConcurrentTemplateChangeException.java
 │   │   │   │   ├── HeaderValueRejectedException.java
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java
-│   │   │   │   ├── ChecklistItemRepository.java
 │   │   │   │   └── template/
 │   │   │   │       ├── ChecklistTemplateRepository.java
 │   │   │   │       ├── ChecklistTemplateVersionRepository.java
 │   │   │   │       ├── ChecklistPhaseRepository.java
 │   │   │   │       └── ChecklistTemplateItemRepository.java
 │   │   │   ├── service/
-│   │   │   │   ├── ChecklistPhaseService.java
 │   │   │   │   ├── ChecklistService.java
 │   │   │   │   └── ChecklistTemplateService.java
 │   │   │   ├── mapper/
@@ -97,7 +96,8 @@ checktrans/
 │   │       │   ├── css/app.css
 │   │       │   └── js/
 │   │       │       ├── app.js
-│   │       │       └── checklist-form.js
+│   │       │       ├── checklist-form.js
+│   │       │       └── template-editor.js
 │   │       └── templates/
 │   │           ├── error/
 │   │           │   ├── 400.html
@@ -106,7 +106,9 @@ checktrans/
 │   │           │   ├── 409.html
 │   │           │   └── 500.html
 │   │           ├── fragments/
-│   │           │   └── layout.html
+│   │           │   ├── layout.html
+│   │           │   ├── template-editor.html
+│   │           │   └── template-content.html
 │   │           ├── checklist/
 │   │           │   ├── list.html
 │   │           │   ├── form.html
@@ -207,6 +209,7 @@ docker compose up --build
 | `docs/roadmap.md`        | Roadmap completo con todas las fases             |
 | `docs/AGENTS.md`         | Guía para agentes IA                             |
 | `docs/fase B - refactorizacion.md` | Puntos y seguimiento de la Fase B      |
+| `docs/fase C - cambios conceptuales.md` | Puntos y seguimiento de la Fase C |
 
 ## Fases del Proyecto
 
@@ -226,27 +229,24 @@ docker compose up --build
 | 11   | Pendiente   | Notificaciones y alertas                        |
 | 12   | Pendiente   | Despliegue en Railway                           |
 | 13   | Pendiente   | Autenticación y autorización                    |
-| B    | En progreso | Refactorización: fallos y funcionalidad a medias (`docs/fase B - refactorizacion.md`) |
+| B    | Completada  | Refactorización: fallos y funcionalidad a medias (`docs/fase B - refactorizacion.md`) |
+| C    | En progreso | Cambios conceptuales y de diseño (`docs/fase C - cambios conceptuales.md`) |
 
 ## Funcionalidades Principales (Completadas)
 
 ### 1. Gestión de Plantillas (CRUD)
-- Creación, edición y desactivación de plantillas de checklist (`ChecklistTemplate`)
-- Cada plantilla contiene fases ordenadas (`ChecklistPhase`) y cada fase contiene ítems de verificación (`ChecklistItem`)
-- Campos de cabecera (`ChecklistTemplateHeader`) de tipo texto, número, fecha o selección, con opción de obligatorio
-- Fases e ítems se gestionan en sus propias pantallas
+- Alta, edición y consulta de la plantilla completa en una sola página (Fase C, C01): datos, cabeceras y fases con sus items
+- Filas editables: añadir, eliminar y reordenar, con un único Guardar; se puede desactivar
+- Cabeceras de tipo texto, número, fecha o selección; items SI-NO-NA o lista de opciones separadas por guiones
 
 ### 2. Sistema de Versionado de Plantillas
-- Creación automática de versión inicial (v1) al crear una plantilla
-- Nueva versión por cada actualización (versionNumber+1), marcada como activa
-- Historial completo de versiones con estados: CREADA, VERIFICADA, COMPROBADA, ANULADA
-- Badges de estado, columna activa, fechas de publicación y efectividad
+- Versión inicial (v1) al crear la plantilla y una nueva en cada guardado con cambios, marcada como activa
+- Cada versión tiene sus cabeceras, fases e items; las anteriores se consultan en solo lectura
+- Estados: CREADA, VERIFICADA, COMPROBADA, ANULADA
 
-### 3. Gestión de Fases
-- CRUD completo de fases dentro de cada versión de plantilla
-- Código único por fase dentro de cada versión (`@UniqueConstraint`)
-- Reordenación con moveUp/moveDown intercambiando phaseOrder
-- Vistas anidadas bajo `/templates/{templateId}/versions/{versionId}/phases`
+### 3. Edición simultánea y validación
+- Si la plantilla se guardó mientras se editaba, se rechaza el guardado
+- Códigos únicos: cabeceras y fases en la versión; items en su fase
 
 ### 4. Listas de Chequeo
 - Creación (manual o desde plantilla), consulta, cambio de estado y eliminación
@@ -290,10 +290,12 @@ docker compose up --build
 
 ## Fase Actual
 
-**Fase B**: Refactorización (en progreso), antes de continuar con las fases pendientes
+**Fase C**: Cambios conceptuales y de diseño (C01-C07 completados)
 **Después**: resto de la Fase 8 y Fases 10 a 13
 
 ## Archivos Creados en Fase 4
+
+Las tablas de archivos por fase son históricas. La Fase C (C01) eliminó los controladores, servicios, DTOs de lectura y vistas separadas de cabeceras, fases e items.
 
 | Archivo | Propósito |
 |---------|-----------|
@@ -463,25 +465,47 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ```
 
 ### Tests
-- **Totales**: 133, BUILD SUCCESS.
+- **Totales**: 169, BUILD SUCCESS (Fase C, C07).
 - Fase 4: 14 tests de integración cubren CRUD por código, activos, versiones, fases, ítems, cascade delete, variantes de ItemType, transición de ChecklistExecutionStatus.
 - Fase 5: 11 tests unitarios de servicio (Mockito) + 9 tests MVC (MockMvc) cubren CRUD completo, validación, búsqueda, soft delete.
 - Fase 6: 5 nuevos tests unitarios de servicio (findVersionsByTemplateId, findVersionById, version mismatch, error cases) + 2 nuevos tests MVC (version history, version detail). 16 tests de servicio total + 11 tests MVC total.
 - Fase 7: 14 tests unitarios de servicio (CRUD, duplicado, reordenación, límites) + 10 tests MVC (list, create/edit/delete, validación, moveUp/moveDown).
 
-### Gestión de Fases (Fase 7)
-- `ChecklistPhaseService` gestiona fases dentro de una versión de plantilla.
-- Alta: se crea la fase, se añade a la versión via `version.addPhase()`, y se persiste la versión (cascada JPA).
-- Edición: se actualiza la fase directamente via `phaseRepository.save()`.
-- Eliminación: se usa `version.removePhase()` + `versionRepository.save()` para activar orphanRemoval JPA, manteniendo integridad referencial (cascade delete de items hijos).
-- Reordenación: `moveUp()` y `moveDown()` intercambian `phaseOrder` entre la fase actual y su adyacente.
-- `@UniqueConstraint(columnNames = {"version_id", "code"})` garantiza códigos únicos dentro de cada versión a nivel BD.
-- Las fases se gestionan bajo la URL `/templates/{templateId}/versions/{versionId}/phases`.
+### Editor de plantillas (Fase C, C01)
+- `ChecklistTemplateService` recibe la plantilla entera (`ChecklistTemplateCreateDTO`), la valida y crea una versión; el orden es la posición en el formulario.
+- `static/js/template-editor.js` renumera los nombres de los campos (`phases[0].items[1].code`) al añadir, mover o eliminar filas.
+- `TemplateContentException` lleva los errores por campo; el formulario los pinta junto a cada uno.
+
+### Elementos en las fases (Fase C, C07)
+- Las fases de plantilla, lista e inspección tienen `elements` (JSON, `V6`) con sus características.
+- Editor: `element-card` y `characteristic-row`; inspección: `fragments/element-unit.html` y `execution.js`.
+- En las plantillas Thymeleaf, `__texto__` es preprocesado: no usarlo como marcador.
+
+### Tipos de item (Fase C, C06)
+- SI-NO-NA, lista de opciones, texto, número y fecha.
+
+### Edición de listas (Fase C, C05)
+- `/checklists/{id}/edit` usa `fragments/editor-sections.html` y `template-editor.js`, comunes con las plantillas; `ContentRules` valida ambos.
+- `ChecklistService.update` crea una versión por guardado con cambios; `/checklists/{id}/versions` es de solo lectura.
+- No quedan elementos adicionales ni observaciones en los items de lista (`V5`).
+
+### Visualización (Fase C, C04)
+- `/executions` filtra por `inspector` y `status`; la lista y su detalle muestran sus ejecuciones.
+
+### Ejecución por inspecciones (Fase C, C03)
+- `ChecklistExecution` fija la versión de lista; cada `ChecklistExecutionPhase` es una inspección (I-00 cabeceras, I-01... fases) con inspector, fecha y `completedAt`.
+- La actual es la primera sin completar; solo se reabre la última completada y nunca tras aprobar o rechazar.
+- La lista ya no tiene inspector, fecha, observaciones ni estado; `ChecklistStatus` no existe.
+- Las secciones anteriores que describen estados de lista y la pantalla `execute.html` son históricas.
+
+### Estructura de las listas (Fase C, C02)
+- `Checklist` tiene nombre y versiones (`ChecklistVersion`); cada versión, sus cabeceras y fases (`ChecklistListPhase`) con items.
+- `Checklist.getPhases()` y `getHeaderValues()` devuelven los de la última versión.
+- La versión 1 copia la versión activa de la plantilla; las tablas de archivos por fase de más arriba no reflejan estos cambios.
 
 ### Versionado de Plantillas (Fase 6)
 - `ChecklistTemplate.create()` crea automáticamente la versión inicial (v1) con `activeVersion=true` y `publicationDate=LocalDate.now()`.
-- `ChecklistTemplate.update()` calcula el siguiente `versionNumber` (`findTopByTemplateIdOrderByVersionNumberDesc + 1`), crea una nueva versión activa, y marca todas las demás versiones como inactivas.
-- La versión nueva recibe una copia de las fases e ítems (con `options`) de la versión activa anterior (Fase B, B02).
+- `ChecklistTemplateService.update()` solo crea versión si hay cambios: la construye desde el formulario y marca las demás como inactivas.
 - Las versiones se almacenan en la relación `@OneToMany` dentro de `ChecklistTemplate` y se persisten en cascada.
 - La columna `active_version` en `checklist_template_versions` permite identificar rápidamente la versión activa de una plantilla.
 - `ChecklistTemplateDTO` incluye `currentVersionNumber` y `currentVersionDate` para mostrar en listados y detalle.

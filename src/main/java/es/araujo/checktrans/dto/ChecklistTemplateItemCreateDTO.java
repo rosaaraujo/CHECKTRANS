@@ -1,7 +1,6 @@
 package es.araujo.checktrans.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class ChecklistTemplateItemCreateDTO {
@@ -10,20 +9,19 @@ public class ChecklistTemplateItemCreateDTO {
     @Size(max = 20, message = "{item.code.max}")
     private String code;
 
-    private Integer itemOrder;
-
     @NotBlank(message = "{item.description.required}")
     @Size(max = 500, message = "{item.description.max}")
     private String description;
 
-    @NotNull(message = "{item.type.required}")
+    @NotBlank(message = "{item.type.required}")
     private String itemType;
 
-    @NotNull(message = "{item.required.required}")
-    private Boolean required;
+    private Boolean required = false;
+
+    @Size(max = 4000, message = "{item.options.max}")
+    private String options;
 
     public ChecklistTemplateItemCreateDTO() {
-        this.required = true;
     }
 
     public String getCode() {
@@ -32,14 +30,6 @@ public class ChecklistTemplateItemCreateDTO {
 
     public void setCode(String code) {
         this.code = code;
-    }
-
-    public Integer getItemOrder() {
-        return itemOrder;
-    }
-
-    public void setItemOrder(Integer itemOrder) {
-        this.itemOrder = itemOrder;
     }
 
     public String getDescription() {
@@ -63,6 +53,14 @@ public class ChecklistTemplateItemCreateDTO {
     }
 
     public void setRequired(Boolean required) {
-        this.required = required;
+        this.required = required != null && required;
+    }
+
+    public String getOptions() {
+        return options;
+    }
+
+    public void setOptions(String options) {
+        this.options = options;
     }
 }

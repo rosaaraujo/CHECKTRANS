@@ -1,11 +1,8 @@
 package es.araujo.checktrans.domain;
 
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -15,7 +12,9 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Entity
 @Table(name = "checklists")
@@ -28,18 +27,8 @@ public class Checklist {
     @Column(nullable = false, unique = true, length = 20)
     private String code;
 
-    @Column(name = "inspector_name", nullable = false, length = 100)
-    private String inspectorName;
-
-    @Column(name = "check_date", nullable = false)
-    private LocalDateTime checkDate;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private ChecklistStatus status;
-
-    @Column(columnDefinition = "TEXT")
-    private String observations;
+    @Column(nullable = false, length = 200)
+    private String name;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -53,11 +42,11 @@ public class Checklist {
     @Column(name = "template_name", length = 200)
     private String templateName;
 
-    @OneToMany(mappedBy = "checklist", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ChecklistItem> items = new ArrayList<>();
+    @Column(name = "template_version_number")
+    private Integer templateVersionNumber;
 
     @OneToMany(mappedBy = "checklist", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ChecklistHeaderValue> headerValues = new ArrayList<>();
+    private List<ChecklistVersion> versions = new ArrayList<>();
 
     public Checklist() {
     }
@@ -66,24 +55,11 @@ public class Checklist {
     public void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-        if (status == null) {
-            status = ChecklistStatus.DRAFT;
-        }
     }
 
     @PreUpdate
     public void onUpdate() {
         updatedAt = LocalDateTime.now();
-    }
-
-    public void addItem(ChecklistItem item) {
-        items.add(item);
-        item.setChecklist(this);
-    }
-
-    public void removeItem(ChecklistItem item) {
-        items.remove(item);
-        item.setChecklist(null);
     }
 
     public Long getId() {
@@ -102,38 +78,6 @@ public class Checklist {
         this.code = code;
     }
 
-    public String getInspectorName() {
-        return inspectorName;
-    }
-
-    public void setInspectorName(String inspectorName) {
-        this.inspectorName = inspectorName;
-    }
-
-    public LocalDateTime getCheckDate() {
-        return checkDate;
-    }
-
-    public void setCheckDate(LocalDateTime checkDate) {
-        this.checkDate = checkDate;
-    }
-
-    public ChecklistStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(ChecklistStatus status) {
-        this.status = status;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -148,14 +92,6 @@ public class Checklist {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
-    }
-
-    public List<ChecklistItem> getItems() {
-        return items;
-    }
-
-    public void setItems(List<ChecklistItem> items) {
-        this.items = items;
     }
 
     public Long getTemplateId() {
@@ -174,16 +110,40 @@ public class Checklist {
         this.templateName = templateName;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public Integer getTemplateVersionNumber() {
+        return templateVersionNumber;
+    }
+
+    public void setTemplateVersionNumber(Integer templateVersionNumber) {
+        this.templateVersionNumber = templateVersionNumber;
+    }
+
+    public void addVersion(ChecklistVersion version) {
+        versions.add(version);
+        version.setChecklist(this);
+    }
+
+    public List<ChecklistVersion> getVersions() {
+        return versions;
+    }
+
+    public Optional<ChecklistVersion> getCurrentVersion() {
+        return versions.stream().max(Comparator.comparing(ChecklistVersion::getVersionNumber));
+    }
+
+    public List<ChecklistListPhase> getPhases() {
+        return getCurrentVersion().map(ChecklistVersion::getPhases).orElse(List.of());
+    }
+
     public List<ChecklistHeaderValue> getHeaderValues() {
-        return headerValues;
-    }
-
-    public void setHeaderValues(List<ChecklistHeaderValue> headerValues) {
-        this.headerValues = headerValues;
-    }
-
-    public void addHeaderValue(ChecklistHeaderValue headerValue) {
-        headerValues.add(headerValue);
-        headerValue.setChecklist(this);
+        return getCurrentVersion().map(ChecklistVersion::getHeaderValues).orElse(List.of());
     }
 }

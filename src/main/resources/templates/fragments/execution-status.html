@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+    <th:block th:fragment="badge(status)">
+        <span class="badge badge-status"
+              th:classappend="${status.name() == 'IN_PROGRESS' ? 'badge-draft' : 'badge-' + #strings.toLowerCase(status.name())}"
+              th:text="${status.name() == 'IN_PROGRESS' ? 'EN CURSO' : (status.name() == 'COMPLETED' ? 'COMPLETADA' : (status.name() == 'APPROVED' ? 'APROBADA' : 'RECHAZADA'))}">EN CURSO</span>
+    </th:block>
+</body>
+</html>

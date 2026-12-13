@@ -1,30 +1,39 @@
 package es.araujo.checktrans.controller;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
+import es.araujo.checktrans.dto.CharacteristicDTO;
+import es.araujo.checktrans.dto.ElementDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
-import es.araujo.checktrans.exception.HeaderValueRejectedException;
-import org.mockito.ArgumentCaptor;
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
-import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.time.LocalDateTime;
 import java.util.List;
+import es.araujo.checktrans.dto.PhaseGroupDTO;
+import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import java.util.Map;
+import es.araujo.checktrans.dto.ChecklistEditDTO;
+import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
+import es.araujo.checktrans.dto.ChecklistVersionDTO;
+import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
+import es.araujo.checktrans.exception.TemplateContentException;
+import org.mockito.ArgumentCaptor;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -32,7 +41,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -47,6 +55,9 @@ class ChecklistControllerTest {
 
     @MockitoBean
     private ChecklistTemplateService templateService;
+
+    @MockitoBean
+    private ChecklistExecutionService executionService;
 
     @Test
     void shouldShowListPage() throws Exception {
@@ -64,8 +75,6 @@ class ChecklistControllerTest {
         ChecklistDTO dto = new ChecklistDTO();
         dto.setId(1L);
         dto.setCode("CT-001");
-        dto.setCheckDate(LocalDateTime.now());
-        dto.setStatus(ChecklistStatus.DRAFT);
         when(checklistService.findAll(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(dto), PageRequest.of(0, 10), 25));
 
@@ -86,7 +95,7 @@ class ChecklistControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/form"))
                 .andExpect(model().attributeExists("checklist"))
-                .andExpect(content().string(containsString("/js/checklist-form.js")));
+                .andExpect(content().string(containsString("Sin plantilla")));
     }
 
     @Test
@@ -114,34 +123,10 @@ class ChecklistControllerTest {
     }
 
     @Test
-    void shouldSaveHeaderValuesAndRedirectToDetail() throws Exception {
-        mockMvc.perform(post("/checklists/1/headers").param("values[10]", "1234-ABC"))
-                .andExpect(redirectedUrl("/checklists/1"))
-                .andExpect(flash().attributeExists("success"));
-
-        ArgumentCaptor<ChecklistHeaderSaveDTO> captor = ArgumentCaptor.forClass(ChecklistHeaderSaveDTO.class);
-        verify(checklistService).saveHeaderValues(eq(1L), captor.capture());
-        assertEquals("1234-ABC", captor.getValue().getValues().get(10L));
-    }
-
-    @Test
-    void shouldRedirectWithError_whenHeaderValuesAreRejected() throws Exception {
-        doThrow(new HeaderValueRejectedException("No permitido"))
-                .when(checklistService).saveHeaderValues(eq(1L), any(ChecklistHeaderSaveDTO.class));
-
-        mockMvc.perform(post("/checklists/1/headers").param("values[10]", "x"))
-                .andExpect(redirectedUrl("/checklists/1"))
-                .andExpect(flash().attribute("error", "No permitido"));
-    }
-
-    @Test
     void shouldShowDetailPage() throws Exception {
         ChecklistDTO dto = new ChecklistDTO();
         dto.setId(1L);
         dto.setCode("CT-001");
-        dto.setInspectorName("Inspector 1");
-        dto.setCheckDate(LocalDateTime.now());
-        dto.setStatus(ChecklistStatus.DRAFT);
 
         when(checklistService.findById(1L)).thenReturn(dto);
 
@@ -151,49 +136,17 @@ class ChecklistControllerTest {
                 .andExpect(model().attributeExists("checklist"));
     }
 
-    @Test
-    void shouldShowHeaderForm_whenChecklistIsDraft() throws Exception {
-        when(checklistService.findById(1L)).thenReturn(checklistWithHeader(ChecklistStatus.DRAFT));
-
-        mockMvc.perform(get("/checklists/1"))
-                .andExpect(content().string(containsString("action=\"/checklists/1/headers\"")))
-                .andExpect(content().string(containsString("name=\"values[10]\"")))
-                .andExpect(content().string(containsString("value=\"2026-12-31\"")));
-    }
-
-    @Test
-    void shouldShowHeaderAsText_whenChecklistIsNotDraft() throws Exception {
-        when(checklistService.findById(1L)).thenReturn(checklistWithHeader(ChecklistStatus.COMPLETED));
-
-        mockMvc.perform(get("/checklists/1"))
-                .andExpect(content().string(not(containsString("values[10]"))))
-                .andExpect(content().string(containsString("31/12/2026")));
-    }
-
-    @Test
-    void shouldRedirectWithError_whenCompletingWithRequiredHeadersEmpty() throws Exception {
-        when(checklistService.updateStatus(1L, ChecklistStatus.COMPLETED))
-                .thenThrow(new HeaderValueRejectedException("Faltan datos"));
-
-        mockMvc.perform(post("/checklists/1/status").param("status", "COMPLETED"))
-                .andExpect(redirectedUrl("/checklists/1"))
-                .andExpect(flash().attribute("error", "Faltan datos"));
-    }
-
-    private ChecklistDTO checklistWithHeader(ChecklistStatus status) {
+    private ChecklistDTO checklistWithHeader() {
         ChecklistHeaderValueDTO header = new ChecklistHeaderValueDTO();
         header.setId(10L);
         header.setHeaderLabel("Caducidad");
         header.setHeaderType("DATE");
-        header.setValue("2026-12-31");
         header.setRequired(true);
         ChecklistDTO dto = new ChecklistDTO();
         dto.setId(1L);
         dto.setCode("CT-001");
-        dto.setCheckDate(LocalDateTime.now());
         dto.setCreatedAt(LocalDateTime.now());
         dto.setUpdatedAt(LocalDateTime.now());
-        dto.setStatus(status);
         dto.setHeaderValues(List.of(header));
         return dto;
     }
@@ -203,8 +156,8 @@ class ChecklistControllerTest {
         ChecklistItemDTO item = new ChecklistItemDTO();
         item.setDescription("Revisar luces");
         item.setItemOrder(1);
-        ChecklistDTO dto = checklistWithHeader(ChecklistStatus.DRAFT);
-        dto.setItems(List.of(item));
+        ChecklistDTO dto = checklistWithHeader();
+        dto.setPhases(List.of(new PhaseGroupDTO(1, "Fase", List.of(item))));
         when(checklistService.findById(1L)).thenReturn(dto);
         when(templateService.findActive()).thenReturn(List.of());
 
@@ -212,9 +165,184 @@ class ChecklistControllerTest {
                 .andExpect(content().string(containsString("Revisar luces")))
                 .andExpect(content().string(not(containsString(">Resultado<"))))
                 .andExpect(content().string(not(containsString("Pendiente"))));
-        mockMvc.perform(post("/checklists").param("items[0].description", "Revisar luces"))
-                .andExpect(content().string(containsString("items[0].description")))
-                .andExpect(content().string(not(containsString("isPass"))));
+    }
+
+    @Test
+    void shouldRequireAName_whenThereIsNoTemplate() throws Exception {
+        when(templateService.findActive()).thenReturn(List.of());
+
+        mockMvc.perform(post("/checklists")
+                        .param("code", "CT-001")
+                        .param("inspectorName", "Inspector 1")
+                        .param("checkDate", "2024-01-15T10:00"))
+                .andExpect(view().name("checklist/form"))
+                .andExpect(model().attributeHasFieldErrors("checklist", "name"));
+    }
+
+    @Test
+    void shouldShowPhasesAndItemOptions_inDetail() throws Exception {
+        ChecklistItemDTO item = new ChecklistItemDTO();
+        item.setDescription("Estado");
+        item.setItemType("SELECT");
+        item.setOptions("Bueno-Malo");
+        ChecklistDTO dto = checklistWithHeader();
+        dto.setPhases(List.of(new PhaseGroupDTO(1, "Cabina", List.of(item)),
+                new PhaseGroupDTO(2, "Remolque", List.of())));
+        when(checklistService.findById(1L)).thenReturn(dto);
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("Bueno-Malo")))
+                .andExpect(content().string(containsString("Remolque")));
+    }
+
+    @Test
+    void shouldShowHeadersAsDefinition_withoutStateOrInspector() throws Exception {
+        when(checklistService.findById(1L)).thenReturn(checklistWithHeader());
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("Caducidad")))
+                .andExpect(content().string(containsString("action=\"/executions/start/1\"")))
+                .andExpect(content().string(not(containsString("Inspector"))))
+                .andExpect(content().string(not(containsString("Cambiar Estado"))));
+    }
+
+    @Test
+    void shouldShowTheLastExecutionOfEachList() throws Exception {
+        ChecklistDTO executed = checklistWithHeader();
+        ChecklistDTO pending = checklistWithHeader();
+        pending.setId(2L);
+        when(checklistService.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(executed, pending), PageRequest.of(0, 10), 2));
+        when(executionService.findLatestByChecklist(List.of(1L, 2L))).thenReturn(Map.of(1L, execution()));
+
+        mockMvc.perform(get("/checklists"))
+                .andExpect(content().string(containsString("APROBADA")))
+                .andExpect(content().string(containsString("href=\"/executions/7\"")))
+                .andExpect(content().string(containsString("Sin ejecutar")));
+    }
+
+    @Test
+    void shouldShowTheExecutionsInTheDetail() throws Exception {
+        when(checklistService.findById(1L)).thenReturn(checklistWithHeader());
+        when(executionService.findByChecklist(1L)).thenReturn(List.of(execution()));
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("APROBADA")))
+                .andExpect(content().string(containsString("href=\"/executions/7\"")));
+    }
+
+    private ChecklistExecutionDTO execution() {
+        ChecklistExecutionDTO execution = new ChecklistExecutionDTO();
+        execution.setId(7L);
+        execution.setVersionNumber(1);
+        execution.setStatus(ExecutionStatus.APPROVED);
+        execution.setStartDateTime(LocalDateTime.now());
+        return execution;
+    }
+
+    @Test
+    void shouldShowTheEditorWithTheContentOfTheList() throws Exception {
+        when(checklistService.findContent(1L)).thenReturn(editContent());
+
+        mockMvc.perform(get("/checklists/1/edit"))
+                .andExpect(content().string(containsString("data-confirm-required=\"true\"")))
+                .andExpect(content().string(containsString("name=\"phases[0].items[0].code\"")))
+                .andExpect(content().string(containsString("name=\"phases[0].elements[0].characteristics[0].type\"")))
+                .andExpect(content().string(containsString("/js/template-editor.js")));
+    }
+
+    @Test
+    void shouldShowTheErrorNextToTheField_whenSavingFails() throws Exception {
+        when(checklistService.update(eq(1L), any(ChecklistEditDTO.class)))
+                .thenThrow(new TemplateContentException(Map.of("phases[0].items[0].code", "Codigo repetido")));
+
+        mockMvc.perform(post("/checklists/1/edit")
+                        .param("code", "CT-001").param("name", "Lista")
+                        .param("phases[0].code", "F1").param("phases[0].name", "Fase")
+                        .param("phases[0].items[0].code", "I1").param("phases[0].items[0].description", "Luces")
+                        .param("phases[0].items[0].itemType", "YES_NO_NA"))
+                .andExpect(view().name("checklist/edit"))
+                .andExpect(content().string(containsString("Codigo repetido")));
+    }
+
+    @Test
+    void shouldShowTheHistoryAndAnOldVersion() throws Exception {
+        ChecklistDTO checklist = checklistWithHeader();
+        checklist.setVersionNumber(2);
+        ChecklistVersionDTO version = new ChecklistVersionDTO();
+        version.setVersionNumber(1);
+        version.setCreatedAt(LocalDateTime.now());
+        when(checklistService.findById(1L)).thenReturn(checklist);
+        when(checklistService.findVersions(1L)).thenReturn(List.of(version));
+        when(checklistService.findVersionContent(1L, 1)).thenReturn(editContent());
+
+        mockMvc.perform(get("/checklists/1/versions"))
+                .andExpect(content().string(containsString("href=\"/checklists/1/versions/1\"")));
+        mockMvc.perform(get("/checklists/1/versions/1"))
+                .andExpect(content().string(containsString("Solo lectura")))
+                .andExpect(content().string(containsString("Peso")))
+                .andExpect(content().string(containsString("Luces")));
+    }
+
+    @Test
+    void shouldWarnAboutAnExecutionInProgressWithAnOlderVersion() throws Exception {
+        ChecklistDTO checklist = checklistWithHeader();
+        checklist.setVersionNumber(2);
+        ChecklistExecutionDTO execution = execution();
+        execution.setStatus(ExecutionStatus.IN_PROGRESS);
+        when(checklistService.findById(1L)).thenReturn(checklist);
+        when(executionService.findByChecklist(1L)).thenReturn(List.of(execution));
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("alert-warning")))
+                .andExpect(content().string(containsString("href=\"/checklists/1/edit\"")));
+    }
+
+    private ChecklistEditDTO editContent() {
+        ChecklistTemplateItemCreateDTO item = new ChecklistTemplateItemCreateDTO();
+        item.setCode("I1");
+        item.setDescription("Luces");
+        item.setItemType("YES_NO_NA");
+        ChecklistPhaseCreateDTO phase = new ChecklistPhaseCreateDTO();
+        phase.setCode("F1");
+        phase.setName("Fase");
+        phase.getItems().add(item);
+        ChecklistEditDTO content = new ChecklistEditDTO();
+        content.setCode("CT-001");
+        content.setName("Lista");
+        CharacteristicDTO characteristic = new CharacteristicDTO();
+        characteristic.setName("Peso");
+        characteristic.setType("NUMBER");
+        ElementDTO element = new ElementDTO();
+        element.setName("Extintor");
+        element.getCharacteristics().add(characteristic);
+        phase.getElements().add(element);
+        content.getPhases().add(phase);
+        return content;
+    }
+
+    @Test
+    void shouldOpenTheEditor_whenCreatingAListWithoutTemplate() throws Exception {
+        ChecklistDTO created = new ChecklistDTO();
+        created.setId(3L);
+        when(checklistService.create(any(ChecklistCreateDTO.class))).thenReturn(created);
+
+        mockMvc.perform(post("/checklists").param("code", "CT-003").param("name", "En blanco"))
+                .andExpect(redirectedUrl("/checklists/3/edit"));
+    }
+
+    @Test
+    void shouldSaveAnItemAsOptional_whenItsCheckboxIsNotSent() throws Exception {
+        ArgumentCaptor<ChecklistEditDTO> saved = ArgumentCaptor.forClass(ChecklistEditDTO.class);
+
+        mockMvc.perform(post("/checklists/1/edit")
+                .param("code", "CT-001").param("name", "Lista")
+                .param("phases[0].code", "F1").param("phases[0].name", "Fase")
+                .param("phases[0].items[0].code", "I1").param("phases[0].items[0].description", "Luces")
+                .param("phases[0].items[0].itemType", "YES_NO_NA"));
+
+        verify(checklistService).update(eq(1L), saved.capture());
+        assertFalse(saved.getValue().getPhases().get(0).getItems().get(0).getRequired());
     }
 
     @Test
@@ -237,16 +365,6 @@ class ChecklistControllerTest {
     }
 
     @Test
-    void shouldRedirectWithError_whenStatusTransitionIsNotAllowed() throws Exception {
-        when(checklistService.updateStatus(1L, ChecklistStatus.APPROVED)).thenThrow(new InvalidStatusTransitionException());
-
-        mockMvc.perform(post("/checklists/1/status").param("status", "APPROVED"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/checklists/1"))
-                .andExpect(flash().attribute("error", "Cambio de estado no permitido para la lista"));
-    }
-
-    @Test
     void shouldReturnFormOnDuplicateCodeOnCreate() throws Exception {
         when(templateService.findActive()).thenReturn(List.of());
         when(checklistService.create(any(ChecklistCreateDTO.class)))
@@ -254,11 +372,11 @@ class ChecklistControllerTest {
 
         mockMvc.perform(post("/checklists")
                         .param("code", "CT-001")
+                        .param("name", "Lista")
                         .param("inspectorName", "Inspector 1")
                         .param("checkDate", "2024-01-15T10:00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/form"))
-                .andExpect(model().attributeExists("statuses"))
                 .andExpect(model().attributeExists("templates"));
     }
 
@@ -280,23 +398,9 @@ class ChecklistControllerTest {
                         .param("templateId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/form"))
-                .andExpect(model().attributeExists("statuses"))
                 .andExpect(model().attributeExists("templates"))
                 .andExpect(model().attributeExists("selectedTemplate"))
                 .andExpect(model().attribute("selectedTemplate", template));
     }
 
-    @Test
-    void shouldRedirectAfterStatusUpdate() throws Exception {
-        ChecklistDTO dto = new ChecklistDTO();
-        dto.setId(1L);
-        dto.setStatus(ChecklistStatus.COMPLETED);
-
-        when(checklistService.updateStatus(1L, ChecklistStatus.COMPLETED)).thenReturn(dto);
-
-        mockMvc.perform(post("/checklists/1/status")
-                        .param("status", "COMPLETED"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/checklists/1"));
-    }
 }

@@ -69,14 +69,6 @@ public class GlobalExceptionHandler {
         return "error/409";
     }
 
-    @ExceptionHandler(InactiveVersionException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public String handleInactiveVersion(InactiveVersionException ex, Model model) {
-        log.warn("Change on inactive version: {}", ex.getMessage());
-        model.addAttribute("error", ex.getMessage());
-        return "error/409";
-    }
-
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public String handleGeneral(Exception ex, Model model) {

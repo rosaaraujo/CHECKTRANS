@@ -1,19 +1,30 @@
 package es.araujo.checktrans.service;
 
 import es.araujo.checktrans.domain.enums.ChecklistExecutionStatus;
+import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
+import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.domain.template.ChecklistItem;
 import es.araujo.checktrans.domain.template.ChecklistPhase;
 import es.araujo.checktrans.domain.template.ChecklistTemplate;
+import es.araujo.checktrans.domain.template.ChecklistTemplateHeader;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
+import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
+import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
+import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.exception.ConcurrentTemplateChangeException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -65,19 +76,14 @@ public class ChecklistTemplateService {
         if (templateRepository.existsByCode(createDTO.getCode())) {
             throw new DuplicateCodeException("Template", createDTO.getCode());
         }
+        normalize(createDTO);
+        ContentRules.validate(createDTO);
 
         ChecklistTemplate template = new ChecklistTemplate();
-        template.setCode(createDTO.getCode());
-        template.setName(createDTO.getName());
-        template.setDescription(createDTO.getDescription());
+        applyData(template, createDTO);
         template.setActive(true);
 
-        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
-        version.setVersionNumber(1);
-        version.setActiveVersion(true);
-        version.setStatus(ChecklistExecutionStatus.CREADA);
-        version.setPublicationDate(LocalDate.now());
-
+        ChecklistTemplateVersion version = buildVersion(createDTO, 1);
         template.addVersion(version);
         template = templateRepository.save(template);
 
@@ -88,49 +94,53 @@ public class ChecklistTemplateService {
         return dto;
     }
 
-    public ChecklistTemplateDTO update(Long id, ChecklistTemplateCreateDTO updateDTO) {
+    public boolean update(Long id, ChecklistTemplateCreateDTO updateDTO) {
         log.debug("Updating template: {}", id);
 
-        ChecklistTemplate template = templateRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ChecklistTemplate", id));
+        ChecklistTemplate template = findTemplate(id);
+        ChecklistTemplateVersion activeVersion = findActiveVersion(template);
 
+        Long activeVersionId = activeVersion == null ? null : activeVersion.getId();
+        if (!Objects.equals(activeVersionId, updateDTO.getBaseVersionId())) {
+            throw new ConcurrentTemplateChangeException();
+        }
         if (!template.getCode().equals(updateDTO.getCode())
                 && templateRepository.existsByCode(updateDTO.getCode())) {
             throw new DuplicateCodeException("Template", updateDTO.getCode());
         }
+        normalize(updateDTO);
+        ContentRules.validate(updateDTO);
 
-        template.setCode(updateDTO.getCode());
-        template.setName(updateDTO.getName());
-        template.setDescription(updateDTO.getDescription());
+        if (signature(toContent(template, activeVersion)).equals(signature(updateDTO))) {
+            return false;
+        }
+
+        applyData(template, updateDTO);
+        template.setUpdatedAt(LocalDateTime.now());
 
         Integer nextVersionNumber = versionRepository
                 .findTopByTemplateIdOrderByVersionNumberDesc(id)
                 .map(v -> v.getVersionNumber() + 1)
                 .orElse(1);
 
-        ChecklistTemplateVersion newVersion = new ChecklistTemplateVersion();
-        newVersion.setVersionNumber(nextVersionNumber);
-        newVersion.setActiveVersion(true);
-        newVersion.setStatus(ChecklistExecutionStatus.CREADA);
-        newVersion.setPublicationDate(LocalDate.now());
-
-        template.getVersions().stream()
-                .filter(ChecklistTemplateVersion::getActiveVersion)
-                .findFirst()
-                .ifPresent(activeVersion -> copyPhases(activeVersion, newVersion));
-
-        template.addVersion(newVersion);
-
-        List<ChecklistTemplateVersion> allVersions = template.getVersions();
-        for (ChecklistTemplateVersion v : allVersions) {
-            if (!v.equals(newVersion)) {
-                v.setActiveVersion(false);
-            }
-        }
+        template.getVersions().forEach(v -> v.setActiveVersion(false));
+        template.addVersion(buildVersion(updateDTO, nextVersionNumber));
 
         templateRepository.save(template);
         log.info("Template {} updated, version {} created", id, nextVersionNumber);
-        return toDTO(template);
+        return true;
+    }
+
+    @Transactional(readOnly = true)
+    public ChecklistTemplateCreateDTO findContent(Long templateId) {
+        ChecklistTemplate template = findTemplate(templateId);
+        return toContent(template, findActiveVersion(template));
+    }
+
+    @Transactional(readOnly = true)
+    public ChecklistTemplateCreateDTO findVersionContent(Long templateId, Long versionId) {
+        ChecklistTemplate template = findTemplate(templateId);
+        return toContent(template, findVersion(templateId, versionId));
     }
 
     public void deactivate(Long id) {
@@ -166,34 +176,132 @@ public class ChecklistTemplateService {
         if (!templateRepository.existsById(templateId)) {
             throw new ResourceNotFoundException("ChecklistTemplate", templateId);
         }
+        ChecklistTemplateVersion version = findVersion(templateId, versionId);
+        return toVersionDTO(version);
+    }
+
+    private ChecklistTemplate findTemplate(Long id) {
+        return templateRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("ChecklistTemplate", id));
+    }
+
+    private ChecklistTemplateVersion findActiveVersion(ChecklistTemplate template) {
+        return template.getVersions().stream()
+                .filter(ChecklistTemplateVersion::getActiveVersion)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private ChecklistTemplateVersion findVersion(Long templateId, Long versionId) {
         ChecklistTemplateVersion version = versionRepository.findById(versionId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistTemplateVersion", versionId));
         if (!version.getTemplate().getId().equals(templateId)) {
             throw new ResourceNotFoundException("ChecklistTemplateVersion", versionId);
         }
-        return toVersionDTO(version);
+        return version;
     }
 
-    private void copyPhases(ChecklistTemplateVersion source, ChecklistTemplateVersion target) {
-        for (ChecklistPhase phase : source.getPhases()) {
-            ChecklistPhase phaseCopy = new ChecklistPhase();
-            phaseCopy.setCode(phase.getCode());
-            phaseCopy.setPhaseOrder(phase.getPhaseOrder());
-            phaseCopy.setName(phase.getName());
-            phaseCopy.setDescription(phase.getDescription());
+    private void applyData(ChecklistTemplate template, ChecklistTemplateCreateDTO dto) {
+        template.setCode(dto.getCode());
+        template.setName(dto.getName());
+        template.setDescription(dto.getDescription());
+    }
 
-            for (ChecklistItem item : phase.getItems()) {
-                ChecklistItem itemCopy = new ChecklistItem();
-                itemCopy.setCode(item.getCode());
-                itemCopy.setItemOrder(item.getItemOrder());
-                itemCopy.setDescription(item.getDescription());
-                itemCopy.setItemType(item.getItemType());
-                itemCopy.setRequired(item.getRequired());
-                itemCopy.setOptions(item.getOptions());
-                phaseCopy.addItem(itemCopy);
-            }
-            target.addPhase(phaseCopy);
+    private ChecklistTemplateVersion buildVersion(ChecklistTemplateCreateDTO dto, Integer versionNumber) {
+        ChecklistTemplateVersion version = new ChecklistTemplateVersion();
+        version.setVersionNumber(versionNumber);
+        version.setActiveVersion(true);
+        version.setStatus(ChecklistExecutionStatus.CREADA);
+        version.setPublicationDate(LocalDate.now());
+
+        int headerOrder = 1;
+        for (ChecklistTemplateHeaderCreateDTO headerDTO : dto.getHeaders()) {
+            ChecklistTemplateHeader header = new ChecklistTemplateHeader();
+            header.setCode(headerDTO.getCode());
+            header.setLabel(headerDTO.getLabel());
+            header.setHeaderOrder(headerOrder++);
+            header.setHeaderType(ChecklistHeaderType.valueOf(headerDTO.getHeaderType()));
+            header.setOptions(headerDTO.getOptions());
+            header.setRequired(headerDTO.getRequired());
+            version.addHeader(header);
         }
+
+        int phaseOrder = 1;
+        for (ChecklistPhaseCreateDTO phaseDTO : dto.getPhases()) {
+            ChecklistPhase phase = new ChecklistPhase();
+            phase.setCode(phaseDTO.getCode());
+            phase.setPhaseOrder(phaseOrder++);
+            phase.setName(phaseDTO.getName());
+            phase.setDescription(phaseDTO.getDescription());
+            phase.setElements(ContentRules.toDefinitions(phaseDTO.getElements()));
+
+            int itemOrder = 1;
+            for (ChecklistTemplateItemCreateDTO itemDTO : phaseDTO.getItems()) {
+                ChecklistItem item = new ChecklistItem();
+                item.setCode(itemDTO.getCode());
+                item.setItemOrder(itemOrder++);
+                item.setDescription(itemDTO.getDescription());
+                item.setItemType(ItemType.valueOf(itemDTO.getItemType()));
+                item.setRequired(itemDTO.getRequired());
+                item.setOptions(itemDTO.getOptions());
+                phase.addItem(item);
+            }
+            version.addPhase(phase);
+        }
+        return version;
+    }
+
+    private ChecklistTemplateCreateDTO toContent(ChecklistTemplate template, ChecklistTemplateVersion version) {
+        ChecklistTemplateCreateDTO dto = new ChecklistTemplateCreateDTO();
+        dto.setCode(template.getCode());
+        dto.setName(template.getName());
+        dto.setDescription(template.getDescription());
+        if (version == null) {
+            return dto;
+        }
+        dto.setBaseVersionId(version.getId());
+
+        for (ChecklistTemplateHeader header : version.getHeaders()) {
+            ChecklistTemplateHeaderCreateDTO headerDTO = new ChecklistTemplateHeaderCreateDTO();
+            headerDTO.setCode(header.getCode());
+            headerDTO.setLabel(header.getLabel());
+            headerDTO.setHeaderType(header.getHeaderType().name());
+            headerDTO.setOptions(header.getOptions());
+            headerDTO.setRequired(header.getRequired());
+            dto.getHeaders().add(headerDTO);
+        }
+
+        for (ChecklistPhase phase : version.getPhases()) {
+            ChecklistPhaseCreateDTO phaseDTO = new ChecklistPhaseCreateDTO();
+            phaseDTO.setCode(phase.getCode());
+            phaseDTO.setName(phase.getName());
+            phaseDTO.setDescription(phase.getDescription());
+            phaseDTO.setElements(ContentRules.toElementDTOs(phase.getElements()));
+            for (ChecklistItem item : phase.getItems()) {
+                ChecklistTemplateItemCreateDTO itemDTO = new ChecklistTemplateItemCreateDTO();
+                itemDTO.setCode(item.getCode());
+                itemDTO.setDescription(item.getDescription());
+                itemDTO.setItemType(item.getItemType().name());
+                itemDTO.setOptions(item.getOptions());
+                itemDTO.setRequired(item.getRequired());
+                phaseDTO.getItems().add(itemDTO);
+            }
+            dto.getPhases().add(phaseDTO);
+        }
+        normalize(dto);
+        return dto;
+    }
+
+    private void normalize(ChecklistTemplateCreateDTO dto) {
+        dto.setDescription(ContentRules.cleanText(dto.getDescription()));
+        ContentRules.normalize(dto);
+    }
+
+    private List<Object> signature(ChecklistTemplateCreateDTO dto) {
+        List<Object> signature = new ArrayList<>();
+        signature.add(Arrays.asList(dto.getCode(), dto.getName(), dto.getDescription()));
+        signature.addAll(ContentRules.signature(dto));
+        return signature;
     }
 
     private ChecklistTemplateDTO toDTO(ChecklistTemplate template) {

@@ -1,5 +1,7 @@
 package es.araujo.checktrans.dto;
 
+import es.araujo.checktrans.domain.ElementDefinition;
+import java.util.ArrayList;
 import java.util.List;
 
 public class PhaseGroupDTO {
@@ -7,6 +9,8 @@ public class PhaseGroupDTO {
     private Integer phaseOrder;
     private String phaseName;
     private List<ChecklistItemDTO> items;
+
+    private List<ElementDefinition> elements = new ArrayList<>();
 
     public PhaseGroupDTO() {
     }
@@ -39,5 +43,19 @@ public class PhaseGroupDTO {
 
     public void setItems(List<ChecklistItemDTO> items) {
         this.items = items;
+    }
+
+    public PhaseGroupDTO(Integer phaseOrder, String phaseName, List<ChecklistItemDTO> items,
+                         List<ElementDefinition> elements) {
+        this(phaseOrder, phaseName, items);
+        this.elements = elements;
+    }
+
+    public List<ElementDefinition> getElements() {
+        return elements;
+    }
+
+    public void setElements(List<ElementDefinition> elements) {
+        this.elements = elements;
     }
 }

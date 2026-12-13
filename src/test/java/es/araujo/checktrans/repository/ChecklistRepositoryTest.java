@@ -3,10 +3,8 @@ package es.araujo.checktrans.repository;
 import static org.junit.jupiter.api.Assertions.*;
 
 import es.araujo.checktrans.domain.Checklist;
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
-import java.time.LocalDateTime;
-import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -22,9 +20,7 @@ class ChecklistRepositoryTest {
     void shouldSaveAndFindChecklist() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
+        checklist.setName("Lista");
         checklist.onCreate();
 
         Checklist saved = checklistRepository.save(checklist);
@@ -37,9 +33,7 @@ class ChecklistRepositoryTest {
     void shouldCheckCodeExistence() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-UNIQUE");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
+        checklist.setName("Lista");
         checklist.onCreate();
         checklistRepository.save(checklist);
 
@@ -48,36 +42,22 @@ class ChecklistRepositoryTest {
     }
 
     @Test
-    void shouldFindByInspectorName() {
+    void shouldFindByCodeOrName() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-002");
-        checklist.setInspectorName("Juan Perez");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
+        checklist.setName("Camion frigorifico");
         checklist.onCreate();
         checklistRepository.save(checklist);
+        PageRequest page = PageRequest.of(0, 10);
 
-        List<Checklist> result = checklistRepository
-                .findByInspectorNameContainingIgnoreCaseOrderByCheckDateDesc("juan");
-
-        assertEquals(1, result.size());
-        assertEquals("CT-002", result.get(0).getCode());
-    }
-
-    @Test
-    void shouldFindByInspector() {
-        Checklist checklist = new Checklist();
-        checklist.setCode("CT-003");
-        checklist.setInspectorName("Maria Lopez");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.onCreate();
-        checklistRepository.save(checklist);
-
-        List<Checklist> result = checklistRepository
-                .findByInspectorNameContainingIgnoreCaseOrderByCheckDateDesc("maria");
-
-        assertEquals(1, result.size());
-        assertEquals("CT-003", result.get(0).getCode());
+        assertEquals(1, checklistRepository
+                .findByCodeContainingIgnoreCaseOrNameContainingIgnoreCase("ct-002", "ct-002", page)
+                .getTotalElements());
+        assertEquals(1, checklistRepository
+                .findByCodeContainingIgnoreCaseOrNameContainingIgnoreCase("frigo", "frigo", page)
+                .getTotalElements());
+        assertEquals(0, checklistRepository
+                .findByCodeContainingIgnoreCaseOrNameContainingIgnoreCase("grua", "grua", page)
+                .getTotalElements());
     }
 }

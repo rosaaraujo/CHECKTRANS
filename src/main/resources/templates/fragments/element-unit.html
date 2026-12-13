@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+    <div th:fragment="unit(element, e, unit)" class="row g-2 mb-2 pb-2 border-bottom" data-unit
+         th:with="u=${unit != null ? unit : 'UNIT'}">
+        <div class="col-12 small fw-bold" data-unit-title th:attr="data-name=${element.name}"
+             th:text="|${element.name} ${unit != null ? unit + 1 : ''}|">Elemento 1</div>
+        <div class="col-md-4" th:each="characteristic, c : ${element.characteristics}"
+             th:with="name=|elements[${e}].values[${u}][${c.index}]|,
+                      current=${unit != null ? element.value(unit, c.index) : null}">
+            <label class="form-label small mb-1">
+                <span th:text="${characteristic.name}">Caracter&iacute;stica</span>
+                <span th:if="${characteristic.required}" class="text-danger">*</span>
+            </label>
+            <select th:if="${characteristic.type == 'SELECT'}" class="form-select form-select-sm" th:name="${name}"
+                    th:aria-label="${characteristic.name}">
+                <option value="">Sin responder</option>
+                <option th:each="option : ${#strings.arraySplit(characteristic.options, '-')}" th:value="${option}"
+                        th:text="${option}" th:selected="${option == current}">Opci&oacute;n</option>
+            </select>
+            <input th:unless="${characteristic.type == 'SELECT'}" class="form-control form-control-sm"
+                   th:type="${characteristic.type == 'NUMBER' ? 'number' : (characteristic.type == 'DATE' ? 'date' : 'text')}"
+                   th:attr="step=${characteristic.type == 'NUMBER' ? 'any' : null}"
+                   th:name="${name}" th:value="${current}" th:aria-label="${characteristic.name}">
+        </div>
+    </div>
+</body>
+</html>

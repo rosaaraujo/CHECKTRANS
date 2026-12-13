@@ -1,311 +1,382 @@
 package es.araujo.checktrans.service;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import es.araujo.checktrans.domain.CharacteristicDefinition;
+import es.araujo.checktrans.domain.ElementDefinition;
+import es.araujo.checktrans.domain.ElementResult;
 import es.araujo.checktrans.domain.Checklist;
-import es.araujo.checktrans.domain.ChecklistExecution;
-import es.araujo.checktrans.domain.ChecklistExecutionItem;
-import es.araujo.checktrans.domain.ChecklistExecutionPhase;
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
+import es.araujo.checktrans.domain.ChecklistHeaderValue;
+import es.araujo.checktrans.domain.ChecklistItem;
+import es.araujo.checktrans.domain.ChecklistListPhase;
+import es.araujo.checktrans.domain.ChecklistVersion;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
-import es.araujo.checktrans.exception.RequiredItemsPendingException;
+import es.araujo.checktrans.exception.InspectionRejectedException;
+import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
-import es.araujo.checktrans.repository.ChecklistExecutionRepository;
-import es.araujo.checktrans.repository.ChecklistRepository;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.test.context.ActiveProfiles;
 
-@ExtendWith(MockitoExtension.class)
+@DataJpaTest
+@ActiveProfiles("test")
+@Import(ChecklistExecutionService.class)
 class ChecklistExecutionServiceTest {
 
-    @Mock
-    private ChecklistExecutionRepository executionRepository;
+    @Autowired
+    private TestEntityManager entityManager;
 
-    @Mock
-    private ChecklistRepository checklistRepository;
-
+    @Autowired
     private ChecklistExecutionService executionService;
 
-    @BeforeEach
-    void setUp() {
-        executionService = new ChecklistExecutionService(executionRepository, checklistRepository);
+    @Test
+    void shouldCreateOneInspectionForHeadersAndOnePerPhase() {
+        Checklist checklist = checklist(true);
+
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+
+        assertEquals(List.of("I-00", "I-01", "I-02"),
+                execution.getPhases().stream().map(ChecklistExecutionPhaseDTO::getCode).toList());
+        assertEquals("Matricula", execution.getPhases().get(0).getHeaders().get(0).getHeaderLabel());
+        assertEquals("Bueno-Malo", execution.getPhases().get(1).getItems().get(0).getOptions());
+        assertEquals(execution.getPhases().get(0).getId(), execution.getCurrentInspectionId());
     }
 
     @Test
-    void shouldStartExecution() {
+    void shouldSkipTheHeaderInspection_whenThereAreNoHeaders() {
+        Checklist checklist = checklist(false);
+
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+
+        assertEquals("I-01", execution.getPhases().get(0).getCode());
+        assertEquals(2, execution.getPhases().size());
+    }
+
+    @Test
+    void shouldReopenTheExecutionInProgress_insteadOfCreatingAnother() {
+        Checklist checklist = checklist(true);
+        Long first = executionService.startExecution(checklist.getId()).getId();
+
+        Long second = executionService.startExecution(checklist.getId()).getId();
+
+        assertEquals(first, second);
+    }
+
+    @Test
+    void shouldKeepItsVersion_whenTheListGetsANewOne() {
+        Checklist checklist = checklist(false);
+        Long id = executionService.startExecution(checklist.getId()).getId();
+        ChecklistVersion second = new ChecklistVersion();
+        second.setVersionNumber(2);
+        checklist.addVersion(second);
+        entityManager.flush();
+        entityManager.clear();
+
+        ChecklistExecutionDTO execution = executionService.findById(id);
+
+        assertEquals(1, execution.getVersionNumber());
+        assertEquals(2, execution.getPhases().size());
+    }
+
+    @Test
+    void shouldNotStart_whenTheListHasNoContent() {
         Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.onCreate();
+        checklist.setCode("VACIA");
+        checklist.setName("Vacia");
+        entityManager.persistAndFlush(checklist);
 
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-        when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> {
-            ChecklistExecution saved = invocation.getArgument(0);
-            saved.setId(1L);
-            saved.onCreate();
-            return saved;
-        });
-
-        ChecklistExecutionDTO result = executionService.startExecution(1L);
-
-        assertNotNull(result);
-        assertEquals(ExecutionStatus.IN_PROGRESS, result.getStatus());
-        assertEquals(1L, result.getChecklistId());
-        assertEquals("CT-001", result.getChecklistCode());
-        assertNotNull(result.getStartDateTime());
-        verify(executionRepository).save(any(ChecklistExecution.class));
-    }
-
-    @Test
-    void shouldReopenExecution_whenOneIsInProgress() {
-        Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setCode("CT-001");
-        ChecklistExecution inProgress = new ChecklistExecution();
-        inProgress.setId(7L);
-        inProgress.setChecklist(checklist);
-        inProgress.setStatus(ExecutionStatus.IN_PROGRESS);
-
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-        when(executionRepository.findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(1L, ExecutionStatus.IN_PROGRESS))
-                .thenReturn(Optional.of(inProgress));
-
-        ChecklistExecutionDTO result = executionService.startExecution(1L);
-
-        assertEquals(7L, result.getId());
-        verify(executionRepository, never()).save(any());
-    }
-
-    @Test
-    void shouldThrowExceptionWhenChecklistNotFound() {
-        when(checklistRepository.findById(999L)).thenReturn(Optional.empty());
-
+        assertThrows(InspectionRejectedException.class, () -> executionService.startExecution(checklist.getId()));
         assertThrows(ResourceNotFoundException.class, () -> executionService.startExecution(999L));
-        verify(executionRepository, never()).save(any());
     }
 
     @Test
-    void shouldFindExecutionById() {
+    void shouldNotAllowSkippingInspections() {
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist(true).getId());
+        Long later = execution.getPhases().get(1).getId();
+
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(execution.getId(), later, form()));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.completeInspection(execution.getId(), later));
+    }
+
+    @Test
+    void shouldRequireInspectorDateAndMandatoryFields() {
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist(true).getId());
+
+        InspectionRejectedException exception = assertThrows(InspectionRejectedException.class,
+                () -> executionService.completeInspection(execution.getId(), execution.getCurrentInspectionId()));
+
+        assertEquals("No se puede completar la inspecci\u00f3n. Falta: Inspector, Fecha, Matricula",
+                exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectAnswersOutsideTheOptions() {
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist(false).getId());
+        ChecklistExecutionPhaseDTO first = execution.getPhases().get(0);
+        ExecutionSaveDTO form = form();
+        form.setItems(answers(first, "SI"));
+
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(execution.getId(), first.getId(), form));
+    }
+
+    @Test
+    void shouldCompleteTheExecution_whenTheLastInspectionIsCompleted() {
+        ChecklistExecutionDTO execution = completeAll();
+
+        assertEquals(ExecutionStatus.COMPLETED, execution.getStatus());
+        assertNotNull(execution.getEndDateTime());
+        assertNull(execution.getCurrentInspectionId());
+        assertEquals("Ana", execution.getPhases().get(2).getInspectorName());
+        assertEquals("NA", execution.getPhases().get(2).getItems().get(0).getValue());
+        assertThrows(ExecutionClosedException.class, () -> executionService.saveInspection(
+                execution.getId(), execution.getPhases().get(2).getId(), form()));
+    }
+
+    @Test
+    void shouldReopenOnlyTheLastCompletedInspection() {
+        ChecklistExecutionDTO execution = completeAll();
+
+        ChecklistExecutionDTO reopened = executionService.reopen(execution.getId());
+
+        assertEquals(ExecutionStatus.IN_PROGRESS, reopened.getStatus());
+        assertEquals(execution.getPhases().get(2).getId(), reopened.getCurrentInspectionId());
+        assertEquals(execution.getPhases().get(1).getId(), reopened.getReopenableInspectionId());
+    }
+
+    @Test
+    void shouldNotReopen_onceApprovedOrRejected() {
+        Long id = completeAll().getId();
+
+        ChecklistExecutionDTO approved = executionService.updateStatus(id, ExecutionStatus.APPROVED);
+
+        assertNull(approved.getReopenableInspectionId());
+        assertThrows(InspectionRejectedException.class, () -> executionService.reopen(id));
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> executionService.updateStatus(id, ExecutionStatus.REJECTED));
+    }
+
+    @Test
+    void shouldNotApprove_whileInProgress() {
+        Long id = executionService.startExecution(checklist(true).getId()).getId();
+
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> executionService.updateStatus(id, ExecutionStatus.APPROVED));
+    }
+
+    @Test
+    void shouldSearchByInspectorAndStatus() {
+        ChecklistExecutionDTO approved = completeAll();
+        executionService.updateStatus(approved.getId(), ExecutionStatus.APPROVED);
+        ChecklistExecutionDTO open = executionService.startExecution(approved.getChecklistId());
+        PageRequest page = PageRequest.of(0, 10);
+
+        assertEquals(2, executionService.search(null, null, page).getTotalElements());
+        assertEquals(1, executionService.search(" an ", null, page).getTotalElements());
+        assertEquals(0, executionService.search("Luis", null, page).getTotalElements());
+        assertEquals(open.getId(), executionService.search("", ExecutionStatus.IN_PROGRESS, page)
+                .getContent().get(0).getId());
+        assertEquals(0, executionService.search("Ana", ExecutionStatus.IN_PROGRESS, page).getTotalElements());
+        assertEquals(2, executionService.search(null, null, PageRequest.of(0, 1)).getTotalPages());
+    }
+
+    @Test
+    void shouldReturnTheExecutionsOfAListWithItsProgress() {
+        Checklist checklist = checklist(true);
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+        ExecutionSaveDTO headers = form();
+        headers.setHeaders(Map.of(execution.getPhases().get(0).getHeaders().get(0).getId(), "1234-ABC"));
+        complete(execution.getId(), execution.getPhases().get(0), headers);
+        entityManager.flush();
+
+        ChecklistExecutionDTO latest = executionService.findLatestByChecklist(List.of(checklist.getId(), 999L))
+                .get(checklist.getId());
+
+        assertEquals(1, latest.getCompletedCount());
+        assertEquals(3, latest.getInspectionCount());
+        assertEquals(List.of("Ana"), latest.getInspectors());
+        assertEquals(1, executionService.findByChecklist(checklist.getId()).size());
+    }
+
+    @Test
+    void shouldValidateTextNumberAndDateAnswers() {
         Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.onCreate();
+        checklist.setCode("CT-002");
+        checklist.setName("Tipos");
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(1);
+        checklist.addVersion(version);
+        version.addPhase(phase(1, "Texto", ItemType.TEXT, null));
+        version.addPhase(phase(2, "Numero", ItemType.NUMBER, null));
+        version.addPhase(phase(3, "Fecha", ItemType.DATE, null));
+        entityManager.persistAndFlush(checklist);
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+        Long id = execution.getId();
+        ChecklistExecutionPhaseDTO text = execution.getPhases().get(0);
+        ChecklistExecutionPhaseDTO number = execution.getPhases().get(1);
+        ChecklistExecutionPhaseDTO date = execution.getPhases().get(2);
+        ExecutionSaveDTO answer = form();
+        answer.setItems(answers(text, "SI, con reparos"));
+        complete(id, text, answer);
 
-        ChecklistExecution execution = new ChecklistExecution();
-        execution.setId(1L);
-        execution.setChecklist(checklist);
-        execution.setStartDateTime(LocalDateTime.now());
-        execution.setStatus(ExecutionStatus.IN_PROGRESS);
-        execution.onCreate();
+        answer.setItems(answers(number, "doce"));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, number.getId(), answer));
+        answer.setItems(answers(number, "12.5"));
+        complete(id, number, answer);
+        answer.setItems(answers(date, "31/12/2026"));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, date.getId(), answer));
+        answer.setItems(answers(date, "2026-12-31"));
+        complete(id, date, answer);
 
-        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
-
-        ChecklistExecutionDTO result = executionService.findById(1L);
-
-        assertNotNull(result);
-        assertEquals(1L, result.getId());
-        assertEquals("CT-001", result.getChecklistCode());
+        assertEquals("31/12/2026", executionService.findById(id).getPhases().get(2)
+                .getItems().get(0).getDisplayValue());
     }
 
     @Test
-    void shouldThrowExceptionWhenExecutionNotFound() {
-        when(executionRepository.findById(999L)).thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class, () -> executionService.findById(999L));
-    }
-
-    @Test
-    void shouldReturnPaginatedResults() {
-        Pageable pageable = PageRequest.of(0, 10);
-        Page<ChecklistExecution> emptyPage = new PageImpl<>(List.of(), pageable, 0);
-
-        when(executionRepository.findAllByOrderByCreatedAtDesc(pageable)).thenReturn(emptyPage);
-
-        Page<ChecklistExecutionDTO> result = executionService.findAll(pageable);
-
-        assertNotNull(result);
-        assertTrue(result.isEmpty());
-    }
-
-    @Test
-    void shouldCompleteExecution() {
+    void shouldFillTheCharacteristicsOfEachElement() {
         Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.onCreate();
-
-        ChecklistExecution execution = new ChecklistExecution();
-        execution.setId(1L);
-        execution.setChecklist(checklist);
-        execution.setStartDateTime(LocalDateTime.now());
-        execution.setStatus(ExecutionStatus.IN_PROGRESS);
-        execution.onCreate();
-
-        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
-        when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        ChecklistExecutionDTO result = executionService.complete(1L);
-
-        assertNotNull(result);
-        assertEquals(ExecutionStatus.COMPLETED, result.getStatus());
-        assertNotNull(result.getEndDateTime());
-    }
-
-    @Test
-    void shouldNotSaveItems_whenExecutionIsCompleted() {
-        ChecklistExecution execution = completedExecution();
-        ExecutionSaveDTO saveDTO = new ExecutionSaveDTO();
-        saveDTO.setObservations("Cambio tardio");
-        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
-
-        assertThrows(ExecutionClosedException.class, () -> executionService.saveItems(1L, saveDTO));
-        assertNull(execution.getObservations());
-        verify(executionRepository, never()).save(any());
-    }
-
-    @Test
-    void shouldNotComplete_whenExecutionIsAlreadyCompleted() {
-        ChecklistExecution execution = completedExecution();
-        LocalDateTime endDateTime = execution.getEndDateTime();
-        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
-
-        assertThrows(ExecutionClosedException.class, () -> executionService.complete(1L));
-        assertEquals(endDateTime, execution.getEndDateTime());
-        verify(executionRepository, never()).save(any());
-    }
-
-    private ChecklistExecution completedExecution() {
-        ChecklistExecution execution = new ChecklistExecution();
-        execution.setId(1L);
-        execution.setStatus(ExecutionStatus.COMPLETED);
-        execution.setEndDateTime(LocalDateTime.of(2026, 1, 1, 10, 0));
-        return execution;
-    }
-
-    @Test
-    void shouldCopyRequiredToExecutionItems_whenStarting() {
-        es.araujo.checktrans.domain.ChecklistItem checklistItem = new es.araujo.checktrans.domain.ChecklistItem();
-        checklistItem.setDescription("Permiso");
-        checklistItem.setItemOrder(1);
-        checklistItem.setRequired(true);
-        Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.addItem(checklistItem);
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-        when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        ArgumentCaptor<ChecklistExecution> captor = ArgumentCaptor.forClass(ChecklistExecution.class);
-
-        executionService.startExecution(1L);
-
-        verify(executionRepository).save(captor.capture());
-        assertTrue(captor.getValue().getPhases().get(0).getItems().get(0).getRequired());
-    }
-
-    @Test
-    void shouldNotComplete_whenRequiredItemsArePending() {
-        ChecklistExecutionPhase phase = new ChecklistExecutionPhase();
-        phase.addItem(executionItem("Permiso", true, null));
-        phase.addItem(executionItem("Estiba", false, null));
-        phase.addItem(executionItem("Seguro", true, "NA"));
-        ChecklistExecution execution = new ChecklistExecution();
-        execution.setStatus(ExecutionStatus.IN_PROGRESS);
-        execution.addPhase(phase);
-        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
-
-        RequiredItemsPendingException exception =
-                assertThrows(RequiredItemsPendingException.class, () -> executionService.complete(1L));
-
-        assertEquals("Faltan elementos obligatorios por responder: Permiso", exception.getMessage());
-        assertEquals(ExecutionStatus.IN_PROGRESS, execution.getStatus());
-        verify(executionRepository, never()).save(any());
-    }
-
-    private ChecklistExecutionItem executionItem(String description, boolean required, String value) {
-        ChecklistExecutionItem item = new ChecklistExecutionItem();
-        item.setDescription(description);
-        item.setRequired(required);
-        item.setValue(value);
-        return item;
-    }
-
-    @Test
-    void shouldSaveItems() {
-        Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.onCreate();
-
-        ChecklistExecutionPhase phase = new ChecklistExecutionPhase();
-        phase.setId(1L);
-        phase.setCode("PHASE_1");
-        phase.setName("Fase 1");
+        checklist.setCode("CT-003");
+        checklist.setName("Elementos");
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(1);
+        checklist.addVersion(version);
+        ChecklistListPhase phase = new ChecklistListPhase();
+        phase.setCode("F1");
+        phase.setName("Cabina");
         phase.setPhaseOrder(1);
+        phase.setElements(List.of(new ElementDefinition("Extintor", List.of(
+                new CharacteristicDefinition("Peso", "NUMBER", null, true),
+                new CharacteristicDefinition("Estado", "SELECT", "Bueno-Malo", false)))));
+        version.addPhase(phase);
+        entityManager.persistAndFlush(checklist);
+        entityManager.clear();
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist.getId());
+        Long id = execution.getId();
+        Long inspection = execution.getPhases().get(0).getId();
+        ExecutionSaveDTO answer = form();
+        executionService.saveInspection(id, inspection, answer);
+        InspectionRejectedException noQuantity = assertThrows(InspectionRejectedException.class,
+                () -> executionService.completeInspection(id, inspection));
 
-        ChecklistExecutionItem item = new ChecklistExecutionItem();
-        item.setId(1L);
-        item.setCode("ITEM_1");
-        item.setDescription("Item 1");
+        ExecutionSaveDTO.ElementForm element = new ExecutionSaveDTO.ElementForm();
+        element.setQuantity("101");
+        answer.setElements(Map.of(0, element));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, inspection, answer));
+        element.setQuantity("2");
+        element.setValues(Map.of(0, Map.of(0, "6", 1, "Regular")));
+        assertThrows(InspectionRejectedException.class,
+                () -> executionService.saveInspection(id, inspection, answer));
+        element.setValues(Map.of(0, Map.of(0, "6", 1, "Bueno")));
+        executionService.saveInspection(id, inspection, answer);
+        InspectionRejectedException noWeight = assertThrows(InspectionRejectedException.class,
+                () -> executionService.completeInspection(id, inspection));
+        element.setValues(Map.of(1, Map.of(0, "9")));
+        executionService.saveInspection(id, inspection, answer);
+        executionService.completeInspection(id, inspection);
+        entityManager.flush();
+        entityManager.clear();
+
+        ElementResult result = executionService.findById(id).getPhases().get(0).getElements().get(0);
+        assertTrue(noQuantity.getMessage().contains("Cantidad de Extintor"));
+        assertTrue(noWeight.getMessage().contains("Extintor 2: Peso"));
+        assertEquals(2, result.quantity());
+        assertEquals("6", result.value(0, 0));
+        assertEquals("Bueno", result.value(0, 1));
+        assertEquals("9", result.value(1, 0));
+    }
+
+    private ChecklistExecutionDTO completeAll() {
+        ChecklistExecutionDTO execution = executionService.startExecution(checklist(true).getId());
+        List<ChecklistExecutionPhaseDTO> inspections = execution.getPhases();
+        ExecutionSaveDTO headers = form();
+        headers.setHeaders(Map.of(inspections.get(0).getHeaders().get(0).getId(), "1234-ABC"));
+        complete(execution.getId(), inspections.get(0), headers);
+        ExecutionSaveDTO cabin = form();
+        cabin.setItems(answers(inspections.get(1), "Malo"));
+        complete(execution.getId(), inspections.get(1), cabin);
+        ExecutionSaveDTO trailer = form();
+        trailer.setItems(answers(inspections.get(2), "NA"));
+        complete(execution.getId(), inspections.get(2), trailer);
+        return executionService.findById(execution.getId());
+    }
+
+    private void complete(Long executionId, ChecklistExecutionPhaseDTO inspection, ExecutionSaveDTO form) {
+        executionService.saveInspection(executionId, inspection.getId(), form);
+        executionService.completeInspection(executionId, inspection.getId());
+    }
+
+    private ExecutionSaveDTO form() {
+        ExecutionSaveDTO form = new ExecutionSaveDTO();
+        form.setInspectorName("Ana");
+        form.setInspectionDate(LocalDateTime.of(2026, 12, 13, 10, 0));
+        return form;
+    }
+
+    private Map<Long, ExecutionSaveDTO.ItemForm> answers(ChecklistExecutionPhaseDTO inspection, String value) {
+        Map<Long, ExecutionSaveDTO.ItemForm> answers = new LinkedHashMap<>();
+        inspection.getItems().forEach(item -> {
+            ExecutionSaveDTO.ItemForm answer = new ExecutionSaveDTO.ItemForm();
+            answer.setValue(value);
+            answers.put(item.getId(), answer);
+        });
+        return answers;
+    }
+
+    private Checklist checklist(boolean withHeader) {
+        Checklist checklist = new Checklist();
+        checklist.setCode("CT-001");
+        checklist.setName("Lista");
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(1);
+        checklist.addVersion(version);
+        if (withHeader) {
+            ChecklistHeaderValue header = new ChecklistHeaderValue();
+            header.setHeaderCode("MAT");
+            header.setHeaderLabel("Matricula");
+            header.setHeaderType("TEXT");
+            header.setHeaderOrder(1);
+            header.setRequired(true);
+            version.addHeaderValue(header);
+        }
+        version.addPhase(phase(1, "Cabina", ItemType.SELECT, "Bueno-Malo"));
+        version.addPhase(phase(2, "Remolque", ItemType.YES_NO_NA, null));
+        return entityManager.persistAndFlush(checklist);
+    }
+
+    private ChecklistListPhase phase(int order, String name, ItemType type, String options) {
+        ChecklistListPhase phase = new ChecklistListPhase();
+        phase.setCode("F" + order);
+        phase.setName(name);
+        phase.setPhaseOrder(order);
+        ChecklistItem item = new ChecklistItem();
+        item.setDescription("Estado");
         item.setItemOrder(1);
+        item.setItemType(type.name());
+        item.setOptions(options);
+        item.setRequired(true);
         phase.addItem(item);
-
-        ChecklistExecution execution = new ChecklistExecution();
-        execution.setId(1L);
-        execution.setChecklist(checklist);
-        execution.setStartDateTime(LocalDateTime.now());
-        execution.setStatus(ExecutionStatus.IN_PROGRESS);
-        execution.onCreate();
-        execution.addPhase(phase);
-
-        ExecutionSaveDTO saveDTO = new ExecutionSaveDTO();
-        saveDTO.setObservations("Obs ejecucion");
-
-        ExecutionSaveDTO.ItemForm itemForm = new ExecutionSaveDTO.ItemForm();
-        itemForm.setValue("SI");
-        itemForm.setObservations("Obs item");
-        saveDTO.setItems(Map.of(1L, itemForm));
-        saveDTO.setPhaseObservations(Map.of(1L, "Obs fase"));
-
-        when(executionRepository.findById(1L)).thenReturn(Optional.of(execution));
-        when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        ChecklistExecutionDTO result = executionService.saveItems(1L, saveDTO);
-
-        assertNotNull(result);
-        assertEquals("Obs ejecucion", result.getObservations());
-        assertEquals(1, result.getPhases().size());
-        assertEquals(1, result.getPhases().get(0).getItems().size());
-        assertEquals("SI", result.getPhases().get(0).getItems().get(0).getValue());
-        assertEquals("Obs item", result.getPhases().get(0).getItems().get(0).getObservations());
-        assertEquals("Obs fase", result.getPhases().get(0).getObservations());
+        return phase;
     }
 }
