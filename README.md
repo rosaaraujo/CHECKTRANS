@@ -42,6 +42,10 @@ docker compose up --build
 ./mvnw test
 ```
 
+## API
+
+`POST /api/templates` y `POST /api/checklists` crean plantillas y listas desde JSON (sin autenticaci&oacute;n): `docs/fase D - importacion JSON.md`.
+
 ## Perfiles
 
 | Perfil  | BD          | DDL         | Uso              |

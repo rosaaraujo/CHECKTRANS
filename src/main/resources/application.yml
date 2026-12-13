@@ -33,4 +33,6 @@ spring:
     locale-resolver: fixed
 
   jackson:
+    deserialization:
+      fail-on-unknown-properties: true
     locale: es_ES

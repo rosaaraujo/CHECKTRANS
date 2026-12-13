@@ -1,5 +1,6 @@
 package es.araujo.checktrans.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,11 +20,11 @@ public class ChecklistPhaseCreateDTO {
     @Size(max = 4000, message = "{phase.description.max}")
     private String description;
 
-    @Valid
-    private List<ChecklistTemplateItemCreateDTO> items = new ArrayList<>();
+    @NotNull
+    private List<@NotNull @Valid ChecklistTemplateItemCreateDTO> items = new ArrayList<>();
 
-    @Valid
-    private List<ElementDTO> elements = new ArrayList<>();
+    @NotNull
+    private List<@NotNull @Valid ElementDTO> elements = new ArrayList<>();
 
     public ChecklistPhaseCreateDTO() {
     }

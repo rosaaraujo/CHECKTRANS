@@ -193,6 +193,8 @@ Commit → Tests → Package → Build Docker → Deploy Railway
 
 ## Gestión de Errores
 
+Los endpoints `/api` (Fase D) responden en JSON mediante `ApiExceptionHandler`; las páginas, mediante `GlobalExceptionHandler`.
+
 | Condición                     | HTTP Status | Vista     |
 |-------------------------------|-------------|-----------|
 | Recurso no encontrado         | 404         | error/404 |

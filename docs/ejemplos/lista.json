@@ -1,0 +1,90 @@
+{
+  "code": "LST-CAMION",
+  "name": "Lista de camión con contenido propio",
+  "headers": [
+    {
+      "code": "MAT",
+      "label": "Matrícula",
+      "headerType": "TEXT",
+      "required": true
+    },
+    {
+      "code": "KM",
+      "label": "Kilómetros",
+      "headerType": "NUMBER"
+    },
+    {
+      "code": "FEC",
+      "label": "Fecha de salida",
+      "headerType": "DATE"
+    },
+    {
+      "code": "TUR",
+      "label": "Turno",
+      "headerType": "SELECT",
+      "options": "Mañana\nTarde\nNoche"
+    }
+  ],
+  "phases": [
+    {
+      "code": "CAB",
+      "name": "Cabina",
+      "description": "Interior",
+      "items": [
+        {
+          "code": "I1",
+          "description": "Cinturones",
+          "itemType": "YES_NO_NA",
+          "required": true
+        },
+        {
+          "code": "I2",
+          "description": "Limpieza",
+          "itemType": "SELECT",
+          "options": "Bueno-Regular-Malo"
+        },
+        {
+          "code": "I3",
+          "description": "Anotaciones",
+          "itemType": "TEXT"
+        },
+        {
+          "code": "I4",
+          "description": "Presión",
+          "itemType": "NUMBER"
+        },
+        {
+          "code": "I5",
+          "description": "Próxima ITV",
+          "itemType": "DATE"
+        }
+      ],
+      "elements": [
+        {
+          "name": "Extintor",
+          "characteristics": [
+            {
+              "name": "Número de serie",
+              "type": "TEXT",
+              "required": true
+            },
+            {
+              "name": "Peso",
+              "type": "NUMBER"
+            },
+            {
+              "name": "Caducidad",
+              "type": "DATE",
+              "required": true
+            },
+            {
+              "name": "Estado",
+              "type": "SELECT",
+              "options": "Bueno-Malo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
