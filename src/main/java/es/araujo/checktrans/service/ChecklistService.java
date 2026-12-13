@@ -1,5 +1,8 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.exception.TemplateContentException;
+import es.araujo.checktrans.dto.EditableContent;
+import es.araujo.checktrans.dto.ChecklistImportDTO;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.ChecklistItem;
@@ -126,6 +129,45 @@ public class ChecklistService {
         return toDTO(saved);
     }
 
+    public ChecklistDTO createFromImport(ChecklistImportDTO importDTO) {
+        String templateCode = ContentRules.cleanText(importDTO.getTemplateCode());
+        if (templateCode != null) {
+            return createFromTemplateCode(importDTO, templateCode);
+        }
+        if (checklistRepository.existsByCode(importDTO.getCode())) {
+            throw new DuplicateCodeException("Checklist", importDTO.getCode());
+        }
+        if (ContentRules.cleanText(importDTO.getName()) == null) {
+            throw new TemplateContentException(Map.of("name", "El nombre es obligatorio"));
+        }
+        ContentRules.normalize(importDTO);
+        ContentRules.validate(importDTO);
+
+        Checklist checklist = new Checklist();
+        checklist.setCode(importDTO.getCode());
+        checklist.setName(importDTO.getName());
+        checklist.addVersion(buildVersion(importDTO, 1, null));
+        Checklist saved = checklistRepository.save(checklist);
+        log.info("Checklist created with id: {} from imported content", saved.getId());
+        return toDTO(saved);
+    }
+
+    private ChecklistDTO createFromTemplateCode(ChecklistImportDTO importDTO, String templateCode) {
+        if (!importDTO.getHeaders().isEmpty() || !importDTO.getPhases().isEmpty()) {
+            throw new TemplateContentException(Map.of("templateCode",
+                    "Indique templateCode o el contenido de la lista, no las dos cosas"));
+        }
+        ChecklistTemplate template = templateRepository.findByCode(templateCode)
+                .filter(found -> Boolean.TRUE.equals(found.getActive()))
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No hay ninguna plantilla activa con el c\u00f3digo '" + templateCode + "'"));
+        ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
+        createDTO.setCode(importDTO.getCode());
+        createDTO.setName(importDTO.getName());
+        createDTO.setTemplateId(template.getId());
+        return create(createDTO);
+    }
+
     private ChecklistListPhase copyPhase(es.araujo.checktrans.domain.template.ChecklistPhase templatePhase) {
         ChecklistListPhase phase = new ChecklistListPhase();
         phase.setCode(templatePhase.getCode());
@@ -205,7 +247,7 @@ public class ChecklistService {
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", id));
     }
 
-    private ChecklistVersion buildVersion(ChecklistEditDTO dto, int number, ChecklistVersion previous) {
+    private ChecklistVersion buildVersion(EditableContent dto, int number, ChecklistVersion previous) {
         Map<String, Long> templateHeaderIds = new HashMap<>();
         if (previous != null) {
             previous.getHeaderValues().stream()

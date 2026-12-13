@@ -244,6 +244,10 @@
 
 ---
 
+## Fase D — API (D1 y D2 hechos)
+
+`POST /api/templates` y `POST /api/checklists` (D1), y `POST /api/crearEjecucion` y `GET /api/verEjecucion` (D2), detallados en `docs/fase D - importacion JSON.md`.
+
 ## Resumen de Versiones
 
 | Versión | Fases      | Funcionalidad Principal               | Tests |
@@ -263,4 +267,4 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 **Fase activa:** ninguna (Fase C completada)
 **Próxima fase:** se retoman las fases pendientes
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 169 tests, BUILD SUCCESS
+**Tests:** 186 tests, BUILD SUCCESS

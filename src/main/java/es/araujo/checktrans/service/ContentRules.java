@@ -26,6 +26,16 @@ final class ContentRules {
     private static final List<String> TYPES_WITHOUT_OPTIONS = List.of(
             ItemType.YES_NO_NA.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(), ItemType.DATE.name());
 
+    private static final List<String> ITEM_TYPES = List.of(
+            ItemType.YES_NO_NA.name(), ItemType.SELECT.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(),
+            ItemType.DATE.name());
+
+    private static final List<String> HEADER_TYPES = Arrays.stream(ChecklistHeaderType.values())
+            .map(Enum::name)
+            .toList();
+
+    private static final String INVALID_TYPE = "Tipo no v\u00e1lido";
+
     private static final String INVALID_OPTIONS =
             "Escriba al menos dos opciones distintas separadas por guiones, sin dejar ninguna vac\u00eda";
 
@@ -36,6 +46,7 @@ final class ContentRules {
         for (ChecklistTemplateHeaderCreateDTO header : dto.getHeaders()) {
             boolean select = ChecklistHeaderType.SELECT.name().equals(header.getHeaderType());
             header.setOptions(select ? cleanText(header.getOptions()) : null);
+            header.setRequired(Boolean.TRUE.equals(header.getRequired()));
         }
         for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
             phase.setDescription(cleanText(phase.getDescription()));
@@ -49,6 +60,7 @@ final class ContentRules {
                 }
             }
             for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
+                item.setRequired(Boolean.TRUE.equals(item.getRequired()));
                 if (TYPES_WITHOUT_OPTIONS.contains(item.getItemType())) {
                     item.setOptions(null);
                 } else if (ItemType.SELECT.name().equals(item.getItemType()) && item.getOptions() != null) {
@@ -82,6 +94,12 @@ final class ContentRules {
                 errors.put("headers[" + h + "].code",
                         new DuplicateCodeException("Header", header.getCode()).getMessage());
             }
+            if (!HEADER_TYPES.contains(header.getHeaderType())) {
+                errors.put("headers[" + h + "].headerType", INVALID_TYPE);
+            } else if (ChecklistHeaderType.SELECT.name().equals(header.getHeaderType())
+                    && header.getOptions() == null) {
+                errors.put("headers[" + h + "].options", "Escriba al menos una opci\u00f3n");
+            }
         }
 
         Set<String> phaseCodes = new HashSet<>();
@@ -97,6 +115,9 @@ final class ContentRules {
                 String prefix = "phases[" + p + "].items[" + i + "].";
                 if (!itemCodes.add(item.getCode())) {
                     errors.put(prefix + "code", new DuplicateCodeException("Item", item.getCode()).getMessage());
+                }
+                if (!ITEM_TYPES.contains(item.getItemType())) {
+                    errors.put(prefix + "itemType", INVALID_TYPE);
                 }
                 if (ItemType.SELECT.name().equals(item.getItemType()) && !hasValidOptions(item.getOptions())) {
                     errors.put(prefix + "options", INVALID_OPTIONS);

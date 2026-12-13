@@ -19,6 +19,7 @@ import es.araujo.checktrans.dto.ChecklistExecutionHeaderDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
+import es.araujo.checktrans.dto.ExecutionCreateDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
@@ -91,7 +92,7 @@ public class ChecklistExecutionService {
     @Transactional(readOnly = true)
     public ChecklistExecutionDTO findById(Long id) {
         ChecklistExecution execution = executionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", id));
+                .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna ejecuci\u00f3n con el id " + id));
         return toDTO(execution);
     }
 
@@ -104,6 +105,38 @@ public class ChecklistExecutionService {
             return toDTO(inProgress.get());
         }
 
+        ChecklistExecution execution = newExecution(checklist);
+
+        ChecklistExecution saved = executionRepository.save(execution);
+        log.info("ChecklistExecution started with id: {}", saved.getId());
+        return toDTO(saved);
+    }
+
+    public ChecklistExecutionDTO createWithHeaders(ExecutionCreateDTO createDTO) {
+        Checklist checklist = checklistRepository.findById(createDTO.checklistId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe ninguna lista con el id " + createDTO.checklistId()));
+        ChecklistExecution execution = newExecution(checklist);
+        ChecklistExecutionPhase first = currentInspection(execution).orElseThrow();
+        first.setInspectorName(createDTO.inspector().trim());
+        fillHeaders(first, createDTO.headers() != null ? createDTO.headers() : Map.of());
+
+        if (!first.getHeaders().isEmpty()) {
+            first.setInspectionDate(LocalDateTime.now());
+            requireFilled(first);
+            first.setCompletedAt(LocalDateTime.now());
+            if (currentInspection(execution).isEmpty()) {
+                execution.setStatus(ExecutionStatus.COMPLETED);
+                execution.setEndDateTime(LocalDateTime.now());
+            }
+        }
+
+        ChecklistExecution saved = executionRepository.save(execution);
+        log.info("ChecklistExecution created with id: {} for checklist {}", saved.getId(), checklist.getId());
+        return toDTO(saved);
+    }
+
+    private ChecklistExecution newExecution(Checklist checklist) {
         ChecklistExecution execution = new ChecklistExecution();
         execution.setChecklist(checklist);
         execution.setStartDateTime(LocalDateTime.now());
@@ -112,10 +145,21 @@ public class ChecklistExecutionService {
         if (execution.getPhases().isEmpty()) {
             throw new InspectionRejectedException("La lista no tiene contenido que inspeccionar");
         }
+        return execution;
+    }
 
-        ChecklistExecution saved = executionRepository.save(execution);
-        log.info("ChecklistExecution started with id: {}", saved.getId());
-        return toDTO(saved);
+    private void fillHeaders(ChecklistExecutionPhase inspection, Map<String, String> values) {
+        List<String> codes = inspection.getHeaders().stream()
+                .map(ChecklistExecutionHeader::getHeaderCode)
+                .toList();
+        List<String> unknown = values.keySet().stream()
+                .filter(code -> !codes.contains(code))
+                .toList();
+        if (!unknown.isEmpty()) {
+            throw new InspectionRejectedException("Cabecera desconocida: " + String.join(", ", unknown));
+        }
+        inspection.getHeaders().forEach(header ->
+                header.setValue(normalizeHeaderValue(header, values.get(header.getHeaderCode()))));
     }
 
     public ChecklistExecutionDTO saveInspection(Long executionId, Long inspectionId, ExecutionSaveDTO saveDTO) {
@@ -169,13 +213,6 @@ public class ChecklistExecutionService {
         }
         ChecklistExecutionPhase last = lastCompletedInspection(execution)
                 .orElseThrow(() -> new InspectionRejectedException("No hay ninguna inspecci\u00f3n completada"));
-        boolean anotherInProgress = findInProgress(execution.getChecklist().getId())
-                .filter(other -> !other.getId().equals(execution.getId()))
-                .isPresent();
-        if (anotherInProgress) {
-            throw new InspectionRejectedException("Ya hay otra ejecuci\u00f3n en curso de esta lista");
-        }
-
         last.setCompletedAt(null);
         execution.setStatus(ExecutionStatus.IN_PROGRESS);
         execution.setEndDateTime(null);
@@ -304,6 +341,11 @@ public class ChecklistExecutionService {
             return null;
         }
         requireParsable(header.getHeaderType(), trimmed, header.getHeaderLabel());
+        if (ChecklistHeaderType.SELECT.name().equals(header.getHeaderType())
+                && !toHeaderDTO(header).getOptionList().contains(trimmed)) {
+            throw new InspectionRejectedException(
+                    "Valor no v\u00e1lido en '" + header.getHeaderLabel() + "': " + trimmed);
+        }
         return trimmed;
     }
 

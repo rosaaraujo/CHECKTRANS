@@ -1,5 +1,6 @@
 package es.araujo.checktrans.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -21,11 +22,11 @@ public class ChecklistTemplateCreateDTO implements EditableContent {
 
     private Long baseVersionId;
 
-    @Valid
-    private List<ChecklistTemplateHeaderCreateDTO> headers = new ArrayList<>();
+    @NotNull
+    private List<@NotNull @Valid ChecklistTemplateHeaderCreateDTO> headers = new ArrayList<>();
 
-    @Valid
-    private List<ChecklistPhaseCreateDTO> phases = new ArrayList<>();
+    @NotNull
+    private List<@NotNull @Valid ChecklistPhaseCreateDTO> phases = new ArrayList<>();
 
     public ChecklistTemplateCreateDTO() {
     }

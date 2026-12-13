@@ -465,7 +465,7 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ```
 
 ### Tests
-- **Totales**: 169, BUILD SUCCESS (Fase C, C07).
+- **Totales**: 186, BUILD SUCCESS (Fase D, D2).
 - Fase 4: 14 tests de integración cubren CRUD por código, activos, versiones, fases, ítems, cascade delete, variantes de ItemType, transición de ChecklistExecutionStatus.
 - Fase 5: 11 tests unitarios de servicio (Mockito) + 9 tests MVC (MockMvc) cubren CRUD completo, validación, búsqueda, soft delete.
 - Fase 6: 5 nuevos tests unitarios de servicio (findVersionsByTemplateId, findVersionById, version mismatch, error cases) + 2 nuevos tests MVC (version history, version detail). 16 tests de servicio total + 11 tests MVC total.
@@ -475,6 +475,14 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 - `ChecklistTemplateService` recibe la plantilla entera (`ChecklistTemplateCreateDTO`), la valida y crea una versión; el orden es la posición en el formulario.
 - `static/js/template-editor.js` renumera los nombres de los campos (`phases[0].items[1].code`) al añadir, mover o eliminar filas.
 - `TemplateContentException` lleva los errores por campo; el formulario los pinta junto a cada uno.
+
+### Ejecuciones por API (Fase D, D2)
+- `POST /api/crearEjecucion` y `GET /api/verEjecucion?id=`.
+- Una lista puede tener varias ejecuciones en curso; `reopen` ya no lo impide.
+
+### Crear desde JSON (Fase D, D1)
+- `POST /api/templates` y `POST /api/checklists`; solo crean y no piden autenticación.
+- Detalle en `fase D - importacion JSON.md`; ejemplos en `ejemplos/`.
 
 ### Elementos en las fases (Fase C, C07)
 - Las fases de plantilla, lista e inspección tienen `elements` (JSON, `V6`) con sus características.

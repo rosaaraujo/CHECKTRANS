@@ -2,7 +2,11 @@
 
 @AGENTS.md
 
-## Fase actual: Fase C (cambios conceptuales y de diseño)
+## Fase actual: Fase D (D1 y D2 hechos)
+
+Detalle y seguimiento en `docs/fase D - importacion JSON.md`. El ciclo de trabajo de abajo sigue vigente.
+
+## Fase C (cambios conceptuales y de diseño), completada
 
 El detalle y el seguimiento de cada punto (C01-C07) están en `docs/fase C - cambios conceptuales.md`. Los siete puntos están hechos. La Fase B (`docs/fase B - refactorizacion.md`) está completada.
 

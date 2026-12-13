@@ -1,5 +1,6 @@
 package es.araujo.checktrans.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -12,8 +13,8 @@ public class ElementDTO {
     @Size(max = 200, message = "El nombre no puede tener m\u00e1s de 200 caracteres")
     private String name;
 
-    @Valid
-    private List<CharacteristicDTO> characteristics = new ArrayList<>();
+    @NotNull
+    private List<@NotNull @Valid CharacteristicDTO> characteristics = new ArrayList<>();
 
     public String getName() {
         return name;
