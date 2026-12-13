@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Fase actual: Fase D (D1 hecho, D2 por planificar)
+## Fase actual: Fase D (D1 y D2 hechos)
 
 Detalle y seguimiento en `docs/fase D - importacion JSON.md`. El ciclo de trabajo de abajo sigue vigente.
 

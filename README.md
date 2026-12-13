@@ -44,7 +44,7 @@ docker compose up --build
 
 ## API
 
-`POST /api/templates` y `POST /api/checklists` crean plantillas y listas desde JSON (sin autenticaci&oacute;n): `docs/fase D - importacion JSON.md`.
+`POST /api/templates` y `POST /api/checklists` crean plantillas y listas desde JSON; `POST /api/crearEjecucion` y `GET /api/verEjecucion` crean y consultan ejecuciones (sin autenticaci&oacute;n): `docs/fase D - importacion JSON.md`.
 
 ## Perfiles
 

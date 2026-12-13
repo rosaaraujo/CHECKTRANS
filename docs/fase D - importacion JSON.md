@@ -9,7 +9,7 @@ Crear plantillas y listas completas, con todas sus características, enviando un
 | Punto | Descripción | Estado | Fecha | Tests | Notas |
 |---|---|---|---|---|---|
 | D1 | Crear plantillas y listas desde JSON (`POST /api/templates` y `POST /api/checklists`) | Hecho | 13/12/2026 | 179 en verde | Sin cambios de base de datos ni pantalla de subida |
-| D2 | Por planificar | Pendiente | | | |
+| D2 | Crear y consultar ejecuciones (`POST /api/crearEjecucion` y `GET /api/verEjecucion`) | Hecho | 13/12/2026 | 186 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 
 ## Endpoints
 
@@ -129,3 +129,83 @@ El JSON se envía en UTF-8.
 | Repetir la plantilla; `templateCode` inexistente; campo mal escrito | `409`, `404` y `400` con el campo |
 | Abrir la plantilla importada en el editor y guardar | "No había cambios que guardar" |
 | Ejecutar la lista importada | La ejecución se abre |
+
+## D2 - Crear y consultar ejecuciones
+
+Implementado el 13/12/2026. Otras aplicaciones podrán iniciar una ejecución de una lista y consultar su contenido.
+
+### `POST /api/crearEjecucion`
+
+```json
+{
+  "checklistId": 2,
+  "inspector": "Ana López",
+  "headers": { "MAT": "1234ABC", "KM": "1500", "FEC": "2026-12-14", "TUR": "Mañana" }
+}
+```
+
+- Usa la versión actual de la lista.
+- `checklistId` e `inspector` (hasta 100) son obligatorios. `headers` va por **código** de cabecera; "s/a" se entiende como "según aplique".
+- Se guardan cabeceras e inspector y la inspección I-00 queda **completada** con la fecha y hora actuales.
+- Si la lista no tiene cabeceras, no se admite `headers` y el inspector se asigna a I-01, que queda pendiente.
+- **Siempre crea una ejecución nueva**, aunque haya otra en curso de la misma lista.
+- `400` sin crear nada: falta una cabecera obligatoria, código desconocido, número o fecha (`aaaa-mm-dd`) no válidos, opción que no existe, lista sin contenido. `404`: la lista no existe.
+- `201` con `Location` y el mismo JSON que `verEjecucion`.
+
+### `GET /api/verEjecucion?id=7`
+
+```json
+{
+  "id": 7,
+  "status": "IN_PROGRESS",
+  "startDateTime": "2026-12-14T08:00:00",
+  "endDateTime": null,
+  "checklist": { "id": 2, "code": "LST-001", "name": "Camión 12", "version": 1 },
+  "url": "/executions/7",
+  "inspections": [
+    {
+      "code": "I-00", "name": "Datos de cabecera", "status": "COMPLETED",
+      "inspector": "Ana López", "date": "2026-12-14T08:00:00", "observations": null,
+      "headers": [ { "code": "MAT", "label": "Matrícula", "type": "TEXT", "required": true, "value": "1234ABC" } ],
+      "items": [], "elements": []
+    },
+    {
+      "code": "I-01", "name": "Cabina", "status": "CURRENT",
+      "inspector": null, "date": null, "observations": null,
+      "headers": [],
+      "items": [ { "code": "I1", "description": "Cinturones", "type": "YES_NO_NA", "required": true, "value": null, "observations": null } ],
+      "elements": [
+        { "name": "Extintor", "quantity": 1, "units": [ { "Peso": "6", "Estado": "Bueno" } ] }
+      ]
+    }
+  ]
+}
+```
+
+`status` de inspección: `COMPLETED`, `CURRENT` o `PENDING`. `404` si la ejecución no existe.
+
+### Efecto en la aplicación actual
+Al poder haber varias ejecuciones en curso de una lista:
+- `reopen` deja de rechazar la reapertura cuando hay otra en curso (`ChecklistExecutionService`).
+- El botón "Ejecutar" sigue abriendo la más reciente en curso; las demás se abren desde la lista de ejecuciones. No hay restricción en la base de datos, así que no hace falta script Flyway.
+
+### Implementación
+- `controller/ExecutionApiController` (`/api`), con los dos endpoints.
+- `dto/ExecutionCreateDTO` y `dto/ExecutionViewDTO` (registros), para que el JSON no dependa de los DTO de las pantallas.
+- `ChecklistExecutionService.createWithHeaders`: en una transacción, reutiliza `addInspections`, `normalizeHeaderValue` y `requireFilled`; `startExecution` no cambia.
+- `normalizeHeaderValue` comprueba además que el valor de una cabecera `SELECT` sea una de sus opciones.
+- `exception/ApiExceptionHandler`: añadir el nuevo controlador, `InspectionRejectedException` (400) y parámetro ausente o no numérico (400).
+
+### Verificación (al implementar)
+Tests AAA (201, 400, 404, dos ejecuciones de la misma lista, reapertura), `.\mvnw.cmd test` y prueba en la aplicación: crear desde la API, ver la ejecución en pantalla, seguirla y comprobar `verEjecucion`.
+
+Sin autenticación, como D1: solo en local.
+
+### Comprobaciones en la aplicación (D2)
+
+| Comprobación | Resultado |
+|---|---|
+| `crearEjecucion` con la lista de ejemplo | `201`, I-00 completada |
+| Sin una cabecera obligatoria; `verEjecucion` de un id inexistente | `400` y `404` |
+| Segunda ejecución de la misma lista | Se crea; las dos aparecen en Ejecuciones |
+| Reabrir la primera con otra en curso | "Inspección reabierta" |

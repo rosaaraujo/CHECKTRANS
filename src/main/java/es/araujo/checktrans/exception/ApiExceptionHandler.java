@@ -1,6 +1,7 @@
 package es.araujo.checktrans.exception;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
+import es.araujo.checktrans.controller.ExecutionApiController;
 import es.araujo.checktrans.controller.ImportController;
 import es.araujo.checktrans.dto.ApiErrorDTO;
 import java.util.LinkedHashMap;
@@ -14,10 +15,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = ImportController.class)
+@RestControllerAdvice(assignableTypes = {ImportController.class, ExecutionApiController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class ApiExceptionHandler {
 
@@ -50,6 +53,21 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiErrorDTO> handleMediaType(HttpMediaTypeNotSupportedException ex) {
         return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Env\u00ede el contenido como application/json", Map.of());
+    }
+
+    @ExceptionHandler(InspectionRejectedException.class)
+    public ResponseEntity<ApiErrorDTO> handleRejected(InspectionRejectedException ex) {
+        return response(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiErrorDTO> handleMissingParameter(MissingServletRequestParameterException ex) {
+        return response(HttpStatus.BAD_REQUEST, "Falta el par\u00e1metro '" + ex.getParameterName() + "'", Map.of());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorDTO> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return response(HttpStatus.BAD_REQUEST, "El valor de '" + ex.getName() + "' no es v\u00e1lido", Map.of());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
