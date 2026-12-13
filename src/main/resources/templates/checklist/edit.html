@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - Editar Lista</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <form th:action="@{/checklists/{id}/edit(id=${checklistId})}" th:object="${checklist}" method="post"
+              class="form-checktrans" id="checklist-editor" data-editor data-confirm-required="true" novalidate
+              th:attr="data-unsaved=${errors != null}">
+            <div class="page-header">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists}">Listas</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists/{id}(id=${checklistId})}" th:text="${checklist.code}">CT-001</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Editar</li>
+                    </ol>
+                </nav>
+                <h1>Editar Lista</h1>
+            </div>
+
+            <div class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}"></div>
+            <div class="alert alert-danger" role="alert" th:if="${errors != null and not errors.isEmpty()}">
+                No se ha guardado nada. Revise los campos marcados.
+            </div>
+
+            <input type="hidden" th:field="*{baseVersionId}">
+
+            <div class="card card-checktrans mb-4">
+                <div class="card-header">
+                    <h5>
+                        <button type="button" class="section-toggle" data-bs-toggle="collapse"
+                                data-bs-target="#section-data" aria-expanded="true" aria-controls="section-data">
+                            <span><i class="fas fa-clipboard-list me-2"></i>Datos de la Lista</span>
+                            <i class="fas fa-chevron-down section-chevron"></i>
+                        </button>
+                    </h5>
+                </div>
+                <div class="collapse show" id="section-data">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label for="code" class="form-label required">C&oacute;digo</label>
+                                <input type="text" id="code" th:field="*{code}" maxlength="20" class="form-control"
+                                       th:classappend="${#fields.hasErrors('code')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Error</div>
+                            </div>
+                            <div class="col-md-9">
+                                <label for="name" class="form-label required">Nombre</label>
+                                <input type="text" id="name" th:field="*{name}" maxlength="200" class="form-control"
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Error</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/editor-sections :: sections}"></div>
+
+            <div class="d-flex justify-content-end gap-2 mb-4">
+                <a th:href="@{/checklists/{id}(id=${checklistId})}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-1"></i>Guardar
+                </button>
+            </div>
+        </form>
+
+        <th:block th:replace="~{fragments/editor-sections :: row-templates}"></th:block>
+
+        <script th:src="@{/js/template-editor.js}"></script>
+    </div>
+</body>
+</html>

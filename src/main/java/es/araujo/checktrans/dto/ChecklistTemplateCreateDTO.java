@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ChecklistTemplateCreateDTO {
+public class ChecklistTemplateCreateDTO implements EditableContent {
 
     @NotBlank(message = "{template.code.required}")
     @Size(max = 20, message = "{template.code.max}")

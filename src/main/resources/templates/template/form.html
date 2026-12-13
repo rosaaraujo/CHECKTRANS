@@ -9,7 +9,7 @@
 <body>
     <div layout:fragment="content">
         <form th:action="${templateId != null} ? @{/templates/{id}/edit(id=${templateId})} : @{/templates}"
-              th:object="${template}" method="post" class="form-checktrans" id="template-form" novalidate
+              th:object="${template}" method="post" class="form-checktrans" id="template-form" data-editor novalidate
               th:attr="data-unsaved=${errors != null}">
             <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
@@ -81,53 +81,7 @@
                 </div>
             </div>
 
-            <div class="card card-checktrans mb-4">
-                <div class="card-header">
-                    <h5>
-                        <button type="button" class="section-toggle" data-bs-toggle="collapse"
-                                data-bs-target="#section-headers" aria-expanded="true" aria-controls="section-headers">
-                            <span><i class="fas fa-heading me-2"></i>Cabeceras</span>
-                            <i class="fas fa-chevron-down section-chevron"></i>
-                        </button>
-                    </h5>
-                </div>
-                <div class="collapse show" id="section-headers">
-                    <div class="card-body">
-                        <div data-list="headers">
-                            <th:block th:each="header, headerStat : *{headers}">
-                                <div th:replace="~{fragments/template-editor :: header-row(${'headers[' + headerStat.index + '].'}, ${header})}"></div>
-                            </th:block>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="add-header">
-                            <i class="fas fa-plus me-1"></i>A&ntilde;adir cabecera
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card card-checktrans mb-4">
-                <div class="card-header">
-                    <h5>
-                        <button type="button" class="section-toggle" data-bs-toggle="collapse"
-                                data-bs-target="#section-phases" aria-expanded="true" aria-controls="section-phases">
-                            <span><i class="fas fa-layer-group me-2"></i>Fases</span>
-                            <i class="fas fa-chevron-down section-chevron"></i>
-                        </button>
-                    </h5>
-                </div>
-                <div class="collapse show" id="section-phases">
-                    <div class="card-body">
-                        <div data-list="phases">
-                            <th:block th:each="phase, phaseStat : *{phases}">
-                                <div th:replace="~{fragments/template-editor :: phase-card(${'phases[' + phaseStat.index + '].'}, ${phase})}"></div>
-                            </th:block>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-action="add-phase">
-                            <i class="fas fa-plus me-1"></i>A&ntilde;adir fase
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <div th:replace="~{fragments/editor-sections :: sections}"></div>
 
             <div class="d-flex justify-content-end gap-2 mb-4">
                 <a th:href="${templateId != null} ? @{/templates/{id}(id=${templateId})} : @{/templates}"
@@ -142,15 +96,7 @@
               id="deactivate-form"
               onsubmit="return confirm('¿Desactivar esta plantilla? No se puede volver a activar desde la aplicación.')"></form>
 
-        <template id="header-template">
-            <div th:replace="~{fragments/template-editor :: header-row('', ${null})}"></div>
-        </template>
-        <template id="phase-template">
-            <div th:replace="~{fragments/template-editor :: phase-card('', ${null})}"></div>
-        </template>
-        <template id="item-template">
-            <div th:replace="~{fragments/template-editor :: item-row('', ${null})}"></div>
-        </template>
+        <th:block th:replace="~{fragments/editor-sections :: row-templates}"></th:block>
 
         <script th:src="@{/js/template-editor.js}"></script>
     </div>

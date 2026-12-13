@@ -21,7 +21,6 @@ PLANTILLA (definicion)
                               LISTA DE CHEQUEO (instancia)
                                     |
                                     +-- Item de ejecucion (1..*)
-                                    |       +-- observaciones
                                     |
                                     +-- se ejecuta en ----------------+
                                                                      v
@@ -60,7 +59,7 @@ IN_PROGRESS --> COMPLETED --> APPROVED
                           \-> REJECTED
 ```
 
-Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder).
+Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder). Desde C05 la lista se edita y cada guardado crea una versión.
 
 ### ChecklistItem (Item de Lista)
 
@@ -69,7 +68,6 @@ Elemento individual dentro de una lista de chequeo.
 | Atributo     | Tipo      | Descripcion                    |
 |--------------|-----------|--------------------------------|
 | description  | String    | Descripcion del elemento       |
-| observations | String    | Observaciones del item         |
 | itemOrder    | Integer   | Orden del item en la lista     |
 | checklist    | Checklist | Lista a la que pertenece       |
 
@@ -278,7 +276,7 @@ User                        1 ----- * Execution (executedBy)
 | Termino              | Definicion                                         |
 |----------------------|----------------------------------------------------|
 | Lista de Chequeo     | Conjunto de items a verificar sobre un transporte  |
-| Item (ejecucion)     | Elemento de una lista, con observaciones; el resultado esta en la ejecucion |
+| Item (ejecucion)     | Elemento de una lista; el resultado esta en la ejecucion |
 | Item (definicion)    | Elemento de plantilla con tipo (YES_NO_NA, TEXT...)|
 | Plantilla            | Definicion reutilizable con versionado y fases     |
 | Version              | Version concreta de una plantilla con su ciclo     |

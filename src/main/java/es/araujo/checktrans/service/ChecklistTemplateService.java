@@ -17,20 +17,14 @@ import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
 import es.araujo.checktrans.exception.ConcurrentTemplateChangeException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
-import es.araujo.checktrans.exception.TemplateContentException;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -83,7 +77,7 @@ public class ChecklistTemplateService {
             throw new DuplicateCodeException("Template", createDTO.getCode());
         }
         normalize(createDTO);
-        validateContent(createDTO);
+        ContentRules.validate(createDTO);
 
         ChecklistTemplate template = new ChecklistTemplate();
         applyData(template, createDTO);
@@ -115,7 +109,7 @@ public class ChecklistTemplateService {
             throw new DuplicateCodeException("Template", updateDTO.getCode());
         }
         normalize(updateDTO);
-        validateContent(updateDTO);
+        ContentRules.validate(updateDTO);
 
         if (signature(toContent(template, activeVersion)).equals(signature(updateDTO))) {
             return false;
@@ -297,98 +291,14 @@ public class ChecklistTemplateService {
     }
 
     private void normalize(ChecklistTemplateCreateDTO dto) {
-        dto.setDescription(cleanText(dto.getDescription()));
-        for (ChecklistTemplateHeaderCreateDTO header : dto.getHeaders()) {
-            boolean select = ChecklistHeaderType.SELECT.name().equals(header.getHeaderType());
-            header.setOptions(select ? cleanText(header.getOptions()) : null);
-        }
-        for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
-            phase.setDescription(cleanText(phase.getDescription()));
-            for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
-                if (ItemType.YES_NO_NA.name().equals(item.getItemType())) {
-                    item.setOptions(null);
-                } else if (ItemType.SELECT.name().equals(item.getItemType()) && item.getOptions() != null) {
-                    item.setOptions(splitOptions(item.getOptions()).stream().collect(Collectors.joining("-")));
-                } else {
-                    item.setOptions(cleanText(item.getOptions()));
-                }
-            }
-        }
-    }
-
-    private String cleanText(String text) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        return text.replace("\r\n", "\n");
-    }
-
-    private List<String> splitOptions(String options) {
-        return Arrays.stream(options.split("-", -1))
-                .map(String::trim)
-                .toList();
-    }
-
-    private void validateContent(ChecklistTemplateCreateDTO dto) {
-        Map<String, String> errors = new LinkedHashMap<>();
-        Set<String> headerCodes = new HashSet<>();
-        for (int h = 0; h < dto.getHeaders().size(); h++) {
-            ChecklistTemplateHeaderCreateDTO header = dto.getHeaders().get(h);
-            if (!headerCodes.add(header.getCode())) {
-                errors.put("headers[" + h + "].code",
-                        new DuplicateCodeException("Header", header.getCode()).getMessage());
-            }
-        }
-
-        Set<String> phaseCodes = new HashSet<>();
-        for (int p = 0; p < dto.getPhases().size(); p++) {
-            ChecklistPhaseCreateDTO phase = dto.getPhases().get(p);
-            if (!phaseCodes.add(phase.getCode())) {
-                errors.put("phases[" + p + "].code",
-                        new DuplicateCodeException("Phase", phase.getCode()).getMessage());
-            }
-            Set<String> itemCodes = new HashSet<>();
-            for (int i = 0; i < phase.getItems().size(); i++) {
-                ChecklistTemplateItemCreateDTO item = phase.getItems().get(i);
-                String prefix = "phases[" + p + "].items[" + i + "].";
-                if (!itemCodes.add(item.getCode())) {
-                    errors.put(prefix + "code", new DuplicateCodeException("Item", item.getCode()).getMessage());
-                }
-                if (ItemType.SELECT.name().equals(item.getItemType()) && !hasValidOptions(item.getOptions())) {
-                    errors.put(prefix + "options",
-                            "Escriba al menos dos opciones distintas separadas por guiones, sin dejar ninguna vac\u00eda");
-                }
-            }
-        }
-        if (!errors.isEmpty()) {
-            throw new TemplateContentException(errors);
-        }
-    }
-
-    private boolean hasValidOptions(String options) {
-        if (options == null) {
-            return false;
-        }
-        List<String> values = splitOptions(options);
-        return values.size() >= 2
-                && values.stream().noneMatch(String::isEmpty)
-                && new HashSet<>(values).size() == values.size();
+        dto.setDescription(ContentRules.cleanText(dto.getDescription()));
+        ContentRules.normalize(dto);
     }
 
     private List<Object> signature(ChecklistTemplateCreateDTO dto) {
         List<Object> signature = new ArrayList<>();
         signature.add(Arrays.asList(dto.getCode(), dto.getName(), dto.getDescription()));
-        for (ChecklistTemplateHeaderCreateDTO header : dto.getHeaders()) {
-            signature.add(Arrays.asList("header", header.getCode(), header.getLabel(), header.getHeaderType(),
-                    header.getOptions(), header.getRequired()));
-        }
-        for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
-            signature.add(Arrays.asList("phase", phase.getCode(), phase.getName(), phase.getDescription()));
-            for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
-                signature.add(Arrays.asList("item", item.getCode(), item.getDescription(), item.getItemType(),
-                        item.getOptions(), item.getRequired()));
-            }
-        }
+        signature.addAll(ContentRules.signature(dto));
         return signature;
     }
 

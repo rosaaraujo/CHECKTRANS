@@ -1,5 +1,12 @@
 package es.araujo.checktrans.controller;
 
+import es.araujo.checktrans.dto.ChecklistEditDTO;
+import es.araujo.checktrans.exception.ConcurrentChecklistChangeException;
+import es.araujo.checktrans.exception.TemplateContentException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
@@ -33,6 +40,9 @@ public class ChecklistController {
     private static final String VIEW_LIST = "checklist/list";
     private static final String VIEW_FORM = "checklist/form";
     private static final String VIEW_DETAIL = "checklist/detail";
+    private static final String VIEW_EDIT = "checklist/edit";
+
+    private static final int MAX_ELEMENTS = 2000;
 
     private final ChecklistService checklistService;
     private final ChecklistTemplateService templateService;
@@ -45,6 +55,11 @@ public class ChecklistController {
         this.checklistService = checklistService;
         this.templateService = templateService;
         this.executionService = executionService;
+    }
+
+    @InitBinder("checklist")
+    public void allowLongLists(WebDataBinder binder) {
+        binder.setAutoGrowCollectionLimit(MAX_ELEMENTS);
     }
 
     @GetMapping
@@ -114,7 +129,8 @@ public class ChecklistController {
         try {
             ChecklistDTO created = checklistService.create(createDTO);
             redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
-            return REDIRECT_CHECKLISTS + "/" + created.getId();
+            String target = REDIRECT_CHECKLISTS + "/" + created.getId();
+            return createDTO.getTemplateId() == null ? target + "/edit" : target;
         } catch (DuplicateCodeException e) {
             model.addAttribute("templates", templateService.findActive());
             addSelectedTemplate(model, createDTO.getTemplateId());
@@ -130,6 +146,59 @@ public class ChecklistController {
         model.addAttribute("executions", executionService.findByChecklist(id));
 
         return VIEW_DETAIL;
+    }
+
+    @GetMapping("/{id}/edit")
+    public String showEditForm(@PathVariable Long id, Model model) {
+        model.addAttribute("checklist", checklistService.findContent(id));
+        model.addAttribute("checklistId", id);
+        return VIEW_EDIT;
+    }
+
+    @PostMapping("/{id}/edit")
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute("checklist") ChecklistEditDTO editDTO,
+                         BindingResult result,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
+        Map<String, String> contentErrors = Map.of();
+        if (!result.hasErrors()) {
+            try {
+                String message = checklistService.update(id, editDTO)
+                        ? "Lista actualizada correctamente"
+                        : "No hab\u00eda cambios que guardar";
+                redirectAttributes.addFlashAttribute("success", message);
+                return REDIRECT_CHECKLISTS + "/" + id;
+            } catch (DuplicateCodeException e) {
+                result.rejectValue("code", "duplicate", e.getMessage());
+            } catch (TemplateContentException e) {
+                contentErrors = e.getErrors();
+            } catch (ConcurrentChecklistChangeException e) {
+                model.addAttribute("formError", e.getMessage());
+            }
+        }
+        Map<String, String> errors = new LinkedHashMap<>();
+        result.getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        contentErrors.forEach(errors::putIfAbsent);
+        model.addAttribute("errors", errors);
+        model.addAttribute("checklistId", id);
+        return VIEW_EDIT;
+    }
+
+    @GetMapping("/{id}/versions")
+    public String versions(@PathVariable Long id, Model model) {
+        model.addAttribute("checklist", checklistService.findById(id));
+        model.addAttribute("versions", checklistService.findVersions(id));
+        return "checklist/versions";
+    }
+
+    @GetMapping("/{id}/versions/{versionNumber}")
+    public String versionDetail(@PathVariable Long id, @PathVariable Integer versionNumber, Model model) {
+        model.addAttribute("checklist", checklistService.findById(id));
+        model.addAttribute("versionNumber", versionNumber);
+        model.addAttribute("content", checklistService.findVersionContent(id, versionNumber));
+        return "checklist/version-detail";
     }
 
     @PostMapping("/{id}/delete")

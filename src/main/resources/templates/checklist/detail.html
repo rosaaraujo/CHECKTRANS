@@ -32,6 +32,11 @@
             </div>
         </div>
 
+        <div class="alert alert-warning" role="alert"
+             th:if="${!executions.?[status.name() == 'IN_PROGRESS' and versionNumber != #root.checklist.versionNumber].isEmpty()}">
+            Hay una ejecuci&oacute;n en curso con una versi&oacute;n anterior. &laquo;Ejecutar Lista&raquo; abre esa ejecuci&oacute;n.
+        </div>
+
         <div class="row">
             <div class="col-md-8">
                 <div class="card card-checktrans mb-4">
@@ -108,7 +113,6 @@
                                     <th>Descripci&oacute;n</th>
                                     <th>Tipo</th>
                                     <th>Obligatorio</th>
-                                    <th>Observaciones</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -118,10 +122,9 @@
                                     <td data-label="Tipo"
                                         th:text="${item.itemType == 'SELECT' ? item.options : 'SI-NO-NA'}">SI-NO-NA</td>
                                     <td data-label="Obligatorio" th:text="${item.required == true ? 'SÍ' : 'NO'}">NO</td>
-                                    <td data-label="Observaciones" th:text="${item.observations}">-</td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(group.items)}">
-                                    <td colspan="5" class="text-center py-4 text-muted">
+                                    <td colspan="4" class="text-center py-4 text-muted">
                                         <i class="fas fa-inbox me-2"></i>Sin elementos registrados
                                     </td>
                                 </tr>
@@ -184,6 +187,12 @@
                         <h5><i class="fas fa-cog me-2"></i>Acciones</h5>
                     </div>
                     <div class="card-body">
+                        <a th:href="@{/checklists/{id}/edit(id=${checklist.id})}" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-edit me-1"></i>Editar
+                        </a>
+                        <a th:href="@{/checklists/{id}/versions(id=${checklist.id})}" class="btn btn-outline-secondary w-100 mb-2">
+                            <i class="fas fa-history me-1"></i>Versiones
+                        </a>
                         <form th:action="@{/executions/start/{checklistId}(checklistId=${checklist.id})}" method="post">
                             <button type="submit" class="btn btn-success w-100 mb-2">
                                 <i class="fas fa-play me-1"></i>Ejecutar Lista

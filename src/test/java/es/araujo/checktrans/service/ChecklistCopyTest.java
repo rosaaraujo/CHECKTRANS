@@ -1,5 +1,9 @@
 package es.araujo.checktrans.service;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import es.araujo.checktrans.domain.enums.ItemType;
@@ -9,8 +13,16 @@ import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
-import es.araujo.checktrans.dto.ChecklistItemDTO;
 import java.util.List;
+import es.araujo.checktrans.domain.Checklist;
+import es.araujo.checktrans.domain.ChecklistExecution;
+import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import es.araujo.checktrans.dto.ChecklistEditDTO;
+import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
+import es.araujo.checktrans.dto.ChecklistVersionDTO;
+import es.araujo.checktrans.exception.ConcurrentChecklistChangeException;
+import es.araujo.checktrans.exception.TemplateContentException;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -82,18 +94,95 @@ class ChecklistCopyTest {
     }
 
     @Test
-    void shouldPutAdditionalItemsInTheirOwnPhase() {
-        ChecklistItemDTO additional = new ChecklistItemDTO();
-        additional.setDescription("Extra");
-        ChecklistCreateDTO createDTO = createDTO(template("Elemento"));
-        createDTO.setName("Mi lista");
-        createDTO.setItems(List.of(additional));
+    void shouldCreateANewVersion_withoutChangingTheTemplateOrStartedExecutions() {
+        ChecklistTemplate template = template("Original");
+        Long id = checklistService.create(createDTO(template)).getId();
+        flushAndClear();
+        ChecklistExecution execution = new ChecklistExecution();
+        execution.setChecklist(entityManager.find(Checklist.class, id));
+        execution.setVersion(execution.getChecklist().getCurrentVersion().orElseThrow());
+        execution.setStartDateTime(LocalDateTime.now());
+        execution.setStatus(ExecutionStatus.IN_PROGRESS);
+        entityManager.persist(execution);
+        ChecklistEditDTO edit = checklistService.findContent(id);
+        edit.getPhases().get(0).getItems().get(0).setDescription("Cambiado");
 
-        ChecklistDTO created = checklistService.create(createDTO);
+        boolean saved = checklistService.update(id, edit);
+        flushAndClear();
 
-        assertEquals("Mi lista", created.getName());
-        assertEquals("Elementos adicionales", created.getPhases().get(1).getPhaseName());
-        assertEquals(2, created.getPhases().get(1).getPhaseOrder());
+        assertTrue(saved);
+        assertEquals(2, checklistService.findById(id).getVersionNumber());
+        assertEquals("Cambiado", checklistService.findContent(id).getPhases().get(0).getItems().get(0).getDescription());
+        assertEquals("Original", checklistService.findVersionContent(id, 1)
+                .getPhases().get(0).getItems().get(0).getDescription());
+        assertEquals(List.of(2, 1), checklistService.findVersions(id).stream()
+                .map(ChecklistVersionDTO::getVersionNumber).toList());
+        assertEquals("Original", entityManager.find(ChecklistTemplate.class, template.getId())
+                .getVersions().get(0).getPhases().get(0).getItems().get(0).getDescription());
+    }
+
+    @Test
+    void shouldNotCreateAVersion_whenNothingChanges() {
+        Long id = checklistService.create(createDTO(template("Original"))).getId();
+        flushAndClear();
+
+        boolean saved = checklistService.update(id, checklistService.findContent(id));
+
+        assertFalse(saved);
+        assertEquals(1, checklistService.findById(id).getVersionNumber());
+    }
+
+    @Test
+    void shouldRejectTheSecondOfTwoSimultaneousEdits() {
+        Long id = checklistService.create(createDTO(template("Original"))).getId();
+        flushAndClear();
+        ChecklistEditDTO first = checklistService.findContent(id);
+        ChecklistEditDTO second = checklistService.findContent(id);
+        first.setName("Primera");
+        second.setName("Segunda");
+        checklistService.update(id, first);
+        flushAndClear();
+
+        assertThrows(ConcurrentChecklistChangeException.class, () -> checklistService.update(id, second));
+    }
+
+    @Test
+    void shouldRejectRepeatedItemCodes() {
+        Long id = checklistService.create(createDTO(template("Original"))).getId();
+        flushAndClear();
+        ChecklistEditDTO edit = checklistService.findContent(id);
+        edit.getPhases().get(0).getItems().add(edit.getPhases().get(0).getItems().get(0));
+
+        TemplateContentException error = assertThrows(TemplateContentException.class,
+                () -> checklistService.update(id, edit));
+
+        assertTrue(error.getErrors().containsKey("phases[0].items[1].code"));
+    }
+
+    @Test
+    void shouldCreateTheFirstVersionOfABlankList_whenItIsSaved() {
+        ChecklistCreateDTO blank = new ChecklistCreateDTO();
+        blank.setCode("CT-002");
+        blank.setName("En blanco");
+        Long id = checklistService.create(blank).getId();
+        flushAndClear();
+        ChecklistEditDTO edit = checklistService.findContent(id);
+        ChecklistPhaseCreateDTO phase = new ChecklistPhaseCreateDTO();
+        phase.setCode("F1");
+        phase.setName("Fase");
+        edit.getPhases().add(phase);
+        assertNull(edit.getBaseVersionId());
+
+        checklistService.update(id, edit);
+        flushAndClear();
+
+        assertEquals(1, checklistService.findById(id).getVersionNumber());
+        assertEquals(1, checklistService.findById(id).getPhaseCount());
+    }
+
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
     }
 
     private ChecklistCreateDTO createDTO(ChecklistTemplate template) {

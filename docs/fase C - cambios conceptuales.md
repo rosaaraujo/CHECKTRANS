@@ -27,7 +27,7 @@ Estados: Pendiente, En curso, Hecho, Descartado.
 | C02 | Estructura de la lista: versiones y fases | Hecho | 13/12/2026 | 164 en verde; probado en la app con PostgreSQL 16 | Script `V3`, que borra listas y ejecuciones. Los elementos adicionales siguen hasta C05 |
 | C03 | Ejecución por inspecciones | Hecho | 13/12/2026 | 150 en verde (se retiran los de estados y cabeceras de la lista); probado en la app con PostgreSQL 16 | Script `V4`, que borra las ejecuciones |
 | C04 | Visualización de listas y ejecuciones | Hecho | 13/12/2026 | 156 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
-| C05 | Edición de la lista | Pendiente | | | |
+| C05 | Edición de la lista | Hecho | 13/12/2026 | 165 en verde; probado en la app con PostgreSQL 16 | Script `V5`, que quita las observaciones de los items de lista |
 
 ## Modelo acordado
 
@@ -284,9 +284,49 @@ La tarjeta muestra el estado de la última ejecución; el listado de ejecuciones
 
 ### C05 - Edición de la lista
 
-- El editor de C01 reutilizado (fragmento Thymeleaf y JS comunes): cabeceras, fases e items, heredados o nuevos; al guardar, versión nueva.
-- Historial y versiones anteriores en solo lectura.
-- Una lista con ejecuciones no se borra (`ChecklistInUseException`).
+#### Qué pasa hoy
+
+- Una lista no se puede modificar: solo crear, ejecutar y borrar.
+- Una lista sin plantilla solo admite "elementos adicionales" sueltos, sin cabeceras ni fases.
+
+#### Qué se verá
+
+- "Editar" en el detalle de la lista abre el editor de las plantillas, con las mismas secciones plegables: código y nombre, cabeceras y fases con sus items, heredados o nuevos.
+- Cada Guardar con cambios crea una versión nueva; sin cambios, ninguna. Ni la plantilla ni las ejecuciones ya empezadas cambian.
+- Quitar un elemento obligatorio pide confirmación.
+- "Versiones" muestra el historial, con las anteriores en solo lectura.
+- Una lista nueva sin plantilla abre directamente el editor y desaparecen los "elementos adicionales" del alta.
+
+#### Guardado
+
+Las mismas reglas que en la plantilla: códigos únicos (cabeceras y fases en la versión, items en su fase), opciones válidas, errores junto a cada campo y rechazo si otra persona ha guardado mientras tanto.
+
+#### Base de datos (`V5`)
+
+- Los items sin código (los antiguos elementos adicionales) reciben uno automático, porque el editor lo exige.
+- Se quita el campo "observaciones" de los items de lista, que solo se podía escribir en los elementos adicionales. **Se pierde lo escrito en él.**
+
+No se borran listas, ejecuciones ni plantillas.
+
+#### Código
+
+Fragmento `template-editor.html` y `template-editor.js` comunes a plantillas y listas; `ChecklistService` (guardar versión y consultar el historial), `ChecklistController` y vistas `checklist/`.
+
+#### Tests
+
+Guardado que crea una versión, sin cambios, edición simultánea, validaciones, independencia de la plantilla y de las ejecuciones empezadas, lista en blanco, historial y migración `V5`.
+
+#### Decidido (13/12/2026)
+
+"Ejecutar" sigue abriendo la ejecución en curso, aunque sea de una versión anterior, y el detalle de la lista lo avisa. Cambiar solo el código o el nombre crea versión.
+
+#### Notas de la implementación
+
+- Una lista en blanco se crea sin versiones; el primer guardado crea la versión 1.
+- El código y el nombre son de la lista, no de cada versión: al cambiarlos se ven también en las versiones anteriores y en sus ejecuciones. El contenido no cambia.
+- La confirmación al quitar un obligatorio se pide al eliminar un item o una cabecera; al eliminar una fase con items se sigue pidiendo la de la fase.
+- Las reglas de validación, comunes a plantillas y listas, están en `ContentRules`.
+- Corregido un fallo de C01: un item desmarcado como obligatorio se guardaba como obligatorio, en plantillas y listas. Los items de plantilla que se intentaron marcar como opcionales siguen como obligatorios y hay que desmarcarlos de nuevo.
 
 ## Supuestos
 
@@ -326,3 +366,8 @@ Recorrido final: crear una plantilla en una página, crear una lista, ejecutar l
 | C04 | Listas con una ejecución a medias y sin ejecutar | La tarjeta muestra estado, fecha y avance, o "Sin ejecutar" |
 | C04 | Filtrar ejecuciones por parte del nombre y por estado | Aparece la que coincide; si no hay ninguna, se indica |
 | C04 | Abrir el detalle de la lista y de la ejecución | Tabla de ejecuciones y resumen de inspecciones |
+| C05 | Arrancar con `V5` sobre una base en la versión anterior con un elemento adicional | Recibe el código `AD-1`; la lista se conserva |
+| C05 | Editar la lista, ejecutarla y volver a editarla quitando un obligatorio | Pide confirmación; versiones 2 y 3 y aviso de ejecución en curso antigua |
+| C05 | Desmarcar "Obligatorio" en un item y guardar | Se guarda como opcional |
+| C05 | Consultar las versiones y la primera | Historial y solo lectura |
+| C05 | Crear una lista sin plantilla y guardar dos items con el mismo código | Se abre el editor; el error sale junto al código; corregido, versión 1 |

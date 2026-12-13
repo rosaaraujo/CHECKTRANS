@@ -64,42 +64,9 @@
                                                 th:text="${tpl.code + ' - ' + tpl.name}"
                                                 th:selected="${selectedTemplate != null && selectedTemplate.id == tpl.id}"></option>
                                     </select>
-                                    <div class="form-text">Si selecciona una plantilla, los elementos y cabeceras se copiar&aacute;n autom&aacute;ticamente</div>
+                                    <div class="form-text">Con plantilla se copian sus cabeceras, fases e items. Sin plantilla, al guardar se abre el editor</div>
                                 </div>
                             </div>
-
-                            <hr class="my-4">
-                            <h5 class="mb-3"><i class="fas fa-tasks me-2"></i>Elementos de la Lista</h5>
-
-                            <div th:if="${selectedTemplate != null}" class="alert alert-info">
-                                <i class="fas fa-info-circle me-1"></i>
-                                Los elementos de la plantilla <strong th:text="${selectedTemplate.name}"></strong> se cargar&aacute;n autom&aacute;ticamente. Puede a&ntilde;adir elementos adicionales debajo.
-                            </div>
-
-                            <div id="items-container">
-                                <div class="row g-2 mb-2 item-row" th:each="item, iterStat : *{items}">
-                                    <div class="col-md-8">
-                                        <input type="text" th:field="*{items[__${iterStat.index}__].description}"
-                                               class="form-control form-control-sm" placeholder="Descripci&oacute;n del elemento">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <input type="text" th:field="*{items[__${iterStat.index}__].observations}"
-                                               class="form-control form-control-sm" placeholder="Observaciones">
-                                    </div>
-                                    <div class="col-md-1">
-                                        <button type="button" class="btn btn-outline-danger btn-sm remove-item"
-                                                th:if="${iterStat.index > 0}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                    <input type="hidden" th:field="*{items[__${iterStat.index}__].itemOrder}"
-                                           th:value="${iterStat.index}">
-                                </div>
-                            </div>
-
-                            <button type="button" id="add-item" class="btn btn-outline-primary btn-sm mt-2">
-                                <i class="fas fa-plus me-1"></i>A&ntilde;adir Elemento
-                            </button>
 
                             <hr class="my-4">
                             <div class="d-flex justify-content-end gap-2">
@@ -113,8 +80,6 @@
                 </div>
             </div>
         </div>
-
-    <script th:src="@{/js/checklist-form.js}"></script>
     </div>
 </body>
 </html>

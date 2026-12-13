@@ -1,5 +1,5 @@
 (function () {
-    var form = document.getElementById('template-form');
+    var form = document.querySelector('form[data-editor]');
     if (!form) {
         return;
     }
@@ -53,9 +53,22 @@
         dirty = true;
     }
 
+    function isFilledRequired(row) {
+        if (row.dataset.row === 'phase') {
+            return false;
+        }
+        var required = row.querySelector('[data-field="required"]');
+        var code = row.querySelector('[data-field="code"]');
+        return required.checked && code.value.trim() !== '';
+    }
+
     function remove(row) {
         if (row.dataset.row === 'phase' && row.querySelector('[data-row="item"]')
                 && !window.confirm('¿Eliminar la fase con todos sus items?')) {
+            return;
+        }
+        if (form.dataset.confirmRequired && isFilledRequired(row)
+                && !window.confirm('Es un elemento obligatorio. \u00bfQuitarlo de la lista?')) {
             return;
         }
         row.remove();

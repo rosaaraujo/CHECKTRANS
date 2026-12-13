@@ -27,9 +27,6 @@ public class ChecklistItem {
     @Column(nullable = false, length = 500)
     private String description;
 
-    @Column(columnDefinition = "TEXT")
-    private String observations;
-
     @Column(name = "item_order", nullable = false)
     private Integer itemOrder;
 
@@ -61,14 +58,6 @@ public class ChecklistItem {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
     }
 
     public Integer getItemOrder() {

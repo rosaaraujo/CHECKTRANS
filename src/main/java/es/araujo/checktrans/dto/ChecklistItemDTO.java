@@ -12,9 +12,6 @@ public class ChecklistItemDTO {
     @Size(max = 255, message = "{checklist.item.description.max}")
     private String description;
 
-    @Size(max = 2000, message = "{checklist.item.observations.max}")
-    private String observations;
-
     @NotNull(message = "{checklist.item.order.required}")
     private Integer itemOrder;
 
@@ -40,14 +37,6 @@ public class ChecklistItemDTO {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
     }
 
     public Integer getItemOrder() {

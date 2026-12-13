@@ -1,5 +1,6 @@
 package es.araujo.checktrans.controller;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +25,13 @@ import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import java.util.Map;
+import es.araujo.checktrans.dto.ChecklistEditDTO;
+import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
+import es.araujo.checktrans.dto.ChecklistVersionDTO;
+import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
+import es.araujo.checktrans.exception.TemplateContentException;
+import org.mockito.ArgumentCaptor;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -85,7 +93,7 @@ class ChecklistControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("checklist/form"))
                 .andExpect(model().attributeExists("checklist"))
-                .andExpect(content().string(containsString("/js/checklist-form.js")));
+                .andExpect(content().string(containsString("Sin plantilla")));
     }
 
     @Test
@@ -155,9 +163,6 @@ class ChecklistControllerTest {
                 .andExpect(content().string(containsString("Revisar luces")))
                 .andExpect(content().string(not(containsString(">Resultado<"))))
                 .andExpect(content().string(not(containsString("Pendiente"))));
-        mockMvc.perform(post("/checklists").param("items[0].description", "Revisar luces"))
-                .andExpect(content().string(containsString("items[0].description")))
-                .andExpect(content().string(not(containsString("isPass"))));
     }
 
     @Test
@@ -231,6 +236,102 @@ class ChecklistControllerTest {
         execution.setStatus(ExecutionStatus.APPROVED);
         execution.setStartDateTime(LocalDateTime.now());
         return execution;
+    }
+
+    @Test
+    void shouldShowTheEditorWithTheContentOfTheList() throws Exception {
+        when(checklistService.findContent(1L)).thenReturn(editContent());
+
+        mockMvc.perform(get("/checklists/1/edit"))
+                .andExpect(content().string(containsString("data-confirm-required=\"true\"")))
+                .andExpect(content().string(containsString("name=\"phases[0].items[0].code\"")))
+                .andExpect(content().string(containsString("/js/template-editor.js")));
+    }
+
+    @Test
+    void shouldShowTheErrorNextToTheField_whenSavingFails() throws Exception {
+        when(checklistService.update(eq(1L), any(ChecklistEditDTO.class)))
+                .thenThrow(new TemplateContentException(Map.of("phases[0].items[0].code", "Codigo repetido")));
+
+        mockMvc.perform(post("/checklists/1/edit")
+                        .param("code", "CT-001").param("name", "Lista")
+                        .param("phases[0].code", "F1").param("phases[0].name", "Fase")
+                        .param("phases[0].items[0].code", "I1").param("phases[0].items[0].description", "Luces")
+                        .param("phases[0].items[0].itemType", "YES_NO_NA"))
+                .andExpect(view().name("checklist/edit"))
+                .andExpect(content().string(containsString("Codigo repetido")));
+    }
+
+    @Test
+    void shouldShowTheHistoryAndAnOldVersion() throws Exception {
+        ChecklistDTO checklist = checklistWithHeader();
+        checklist.setVersionNumber(2);
+        ChecklistVersionDTO version = new ChecklistVersionDTO();
+        version.setVersionNumber(1);
+        version.setCreatedAt(LocalDateTime.now());
+        when(checklistService.findById(1L)).thenReturn(checklist);
+        when(checklistService.findVersions(1L)).thenReturn(List.of(version));
+        when(checklistService.findVersionContent(1L, 1)).thenReturn(editContent());
+
+        mockMvc.perform(get("/checklists/1/versions"))
+                .andExpect(content().string(containsString("href=\"/checklists/1/versions/1\"")));
+        mockMvc.perform(get("/checklists/1/versions/1"))
+                .andExpect(content().string(containsString("Solo lectura")))
+                .andExpect(content().string(containsString("Luces")));
+    }
+
+    @Test
+    void shouldWarnAboutAnExecutionInProgressWithAnOlderVersion() throws Exception {
+        ChecklistDTO checklist = checklistWithHeader();
+        checklist.setVersionNumber(2);
+        ChecklistExecutionDTO execution = execution();
+        execution.setStatus(ExecutionStatus.IN_PROGRESS);
+        when(checklistService.findById(1L)).thenReturn(checklist);
+        when(executionService.findByChecklist(1L)).thenReturn(List.of(execution));
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("alert-warning")))
+                .andExpect(content().string(containsString("href=\"/checklists/1/edit\"")));
+    }
+
+    private ChecklistEditDTO editContent() {
+        ChecklistTemplateItemCreateDTO item = new ChecklistTemplateItemCreateDTO();
+        item.setCode("I1");
+        item.setDescription("Luces");
+        item.setItemType("YES_NO_NA");
+        ChecklistPhaseCreateDTO phase = new ChecklistPhaseCreateDTO();
+        phase.setCode("F1");
+        phase.setName("Fase");
+        phase.getItems().add(item);
+        ChecklistEditDTO content = new ChecklistEditDTO();
+        content.setCode("CT-001");
+        content.setName("Lista");
+        content.getPhases().add(phase);
+        return content;
+    }
+
+    @Test
+    void shouldOpenTheEditor_whenCreatingAListWithoutTemplate() throws Exception {
+        ChecklistDTO created = new ChecklistDTO();
+        created.setId(3L);
+        when(checklistService.create(any(ChecklistCreateDTO.class))).thenReturn(created);
+
+        mockMvc.perform(post("/checklists").param("code", "CT-003").param("name", "En blanco"))
+                .andExpect(redirectedUrl("/checklists/3/edit"));
+    }
+
+    @Test
+    void shouldSaveAnItemAsOptional_whenItsCheckboxIsNotSent() throws Exception {
+        ArgumentCaptor<ChecklistEditDTO> saved = ArgumentCaptor.forClass(ChecklistEditDTO.class);
+
+        mockMvc.perform(post("/checklists/1/edit")
+                .param("code", "CT-001").param("name", "Lista")
+                .param("phases[0].code", "F1").param("phases[0].name", "Fase")
+                .param("phases[0].items[0].code", "I1").param("phases[0].items[0].description", "Luces")
+                .param("phases[0].items[0].itemType", "YES_NO_NA"));
+
+        verify(checklistService).update(eq(1L), saved.capture());
+        assertFalse(saved.getValue().getPhases().get(0).getItems().get(0).getRequired());
     }
 
     @Test

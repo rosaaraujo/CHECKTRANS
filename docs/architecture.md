@@ -101,7 +101,7 @@ El esquema de PostgreSQL lo crea y actualiza Flyway con los scripts de `src/main
 - **MINOR**: Nueva funcionalidad sin rotura (ej: nueva fase completa)
 - **PATCH**: Correcciones, refactors, documentación
 
-**Versión actual:** `2.0.0-SNAPSHOT` (Fase C — Cambios conceptuales y de diseño, en progreso)
+**Versión actual:** `2.0.0-SNAPSHOT` (Fase C — Cambios conceptuales y de diseño, completada)
 
 ## Estrategia de Despliegue
 

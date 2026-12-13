@@ -11,12 +11,10 @@ class ChecklistItemDTOTest {
         ChecklistItemDTO dto = new ChecklistItemDTO();
         dto.setId(1L);
         dto.setDescription("Check brakes");
-        dto.setObservations("All good");
         dto.setItemOrder(1);
 
         assertEquals(1L, dto.getId());
         assertEquals("Check brakes", dto.getDescription());
-        assertEquals("All good", dto.getObservations());
         assertEquals(1, dto.getItemOrder());
     }
 

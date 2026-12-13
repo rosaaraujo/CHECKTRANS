@@ -236,7 +236,7 @@
 
 ---
 
-## Fase C — Cambios conceptuales y de diseño (En progreso)
+## Fase C — Cambios conceptuales y de diseño (Completada)
 
 **Objetivo:** Revisar elementos, dependencias y visualización antes de retomar las fases pendientes: plantillas y listas editadas en una sola página, listas versionadas y ejecución por inspecciones.
 
@@ -260,7 +260,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** Fase C — Cambios conceptuales y de diseño
-**Próxima fase:** Se retoman las fases pendientes al cerrar la Fase C
+**Fase activa:** ninguna (Fase C completada)
+**Próxima fase:** se retoman las fases pendientes
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 156 tests, BUILD SUCCESS
+**Tests:** 165 tests, BUILD SUCCESS

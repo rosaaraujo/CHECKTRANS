@@ -1,10 +1,7 @@
 package es.araujo.checktrans.dto;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.util.ArrayList;
-import java.util.List;
 
 public class ChecklistCreateDTO {
 
@@ -17,8 +14,6 @@ public class ChecklistCreateDTO {
 
     private Long templateId;
 
-    @Valid
-    private List<ChecklistItemDTO> items = new ArrayList<>();
 
     public ChecklistCreateDTO() {
     }
@@ -29,14 +24,6 @@ public class ChecklistCreateDTO {
 
     public void setCode(String code) {
         this.code = code;
-    }
-
-    public List<ChecklistItemDTO> getItems() {
-        return items;
-    }
-
-    public void setItems(List<ChecklistItemDTO> items) {
-        this.items = items;
     }
 
     public Long getTemplateId() {

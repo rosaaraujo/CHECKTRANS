@@ -22,7 +22,6 @@ public class ChecklistTemplateItemCreateDTO {
     private String options;
 
     public ChecklistTemplateItemCreateDTO() {
-        this.required = true;
     }
 
     public String getCode() {

@@ -24,48 +24,22 @@ class ChecklistCreateDTOTest {
     }
 
     @Test
-    void shouldDefaultItemsToEmptyList() {
-        ChecklistCreateDTO dto = new ChecklistCreateDTO();
-        assertNotNull(dto.getItems());
-        assertTrue(dto.getItems().isEmpty());
-    }
-
-    @Test
-    void shouldSetItems() {
-        ChecklistCreateDTO dto = new ChecklistCreateDTO();
-
-        ChecklistItemDTO item = new ChecklistItemDTO();
-        item.setDescription("Test item");
-        item.setItemOrder(1);
-        dto.setItems(List.of(item));
-
-        assertEquals(1, dto.getItems().size());
-        assertEquals("Test item", dto.getItems().get(0).getDescription());
-    }
-
-    @Test
     void shouldResolveAllValidationMessages_whenFieldsAreInvalid() {
         ChecklistCreateDTO missing = new ChecklistCreateDTO();
         ChecklistCreateDTO tooLong = new ChecklistCreateDTO();
         tooLong.setCode("x".repeat(21));
         tooLong.setName("x".repeat(201));
-        ChecklistItemDTO missingItem = new ChecklistItemDTO();
-        ChecklistItemDTO tooLongItem = new ChecklistItemDTO();
-        tooLongItem.setDescription("x".repeat(256));
-        tooLongItem.setObservations("x".repeat(2001));
-        tooLongItem.setItemOrder(1);
-
         List<String> messages = new ArrayList<>();
         try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
             Validator validator = factory.getValidator();
-            for (Object dto : List.of(missing, tooLong, missingItem, tooLongItem)) {
+            for (Object dto : List.of(missing, tooLong)) {
                 validator.validate(dto).stream()
                         .map(ConstraintViolation::getMessage)
                         .forEach(messages::add);
             }
         }
 
-        assertEquals(7, messages.size());
+        assertEquals(3, messages.size());
         assertEquals(List.of(), messages.stream().filter(m -> m.startsWith("{")).toList());
     }
 }
