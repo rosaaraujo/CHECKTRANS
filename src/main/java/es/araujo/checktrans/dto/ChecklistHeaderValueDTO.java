@@ -1,7 +1,5 @@
 package es.araujo.checktrans.dto;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ChecklistHeaderValueDTO {
@@ -11,7 +9,6 @@ public class ChecklistHeaderValueDTO {
     private String headerCode;
     private String headerLabel;
     private String headerType;
-    private String value;
     private Integer headerOrder;
 
     private Boolean required;
@@ -60,14 +57,6 @@ public class ChecklistHeaderValueDTO {
         this.headerType = headerType;
     }
 
-    public String getValue() {
-        return value;
-    }
-
-    public void setValue(String value) {
-        this.value = value;
-    }
-
     public Integer getHeaderOrder() {
         return headerOrder;
     }
@@ -100,12 +89,5 @@ public class ChecklistHeaderValueDTO {
                 .map(String::trim)
                 .filter(option -> !option.isEmpty())
                 .toList();
-    }
-
-    public String getDisplayValue() {
-        if (value == null || !"DATE".equals(headerType)) {
-            return value;
-        }
-        return LocalDate.parse(value).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 }

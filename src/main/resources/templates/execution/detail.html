@@ -4,7 +4,7 @@
       layout:decorate="~{fragments/layout}"
       lang="es">
 <head>
-    <title>CHECKTRANS - Detalle Ejecuci&oacute;n</title>
+    <title>CHECKTRANS - Ejecuci&oacute;n</title>
 </head>
 <body>
     <div layout:fragment="content">
@@ -18,7 +18,11 @@
                             th:text="'Ejec. ' + ${execution.checklistCode}">Ejec. CT-001</li>
                     </ol>
                 </nav>
-                <h1>Detalle de Ejecuci&oacute;n</h1>
+                <h1>Ejecuci&oacute;n de <span th:text="${execution.checklistCode}">CT-001</span></h1>
+                <p class="text-muted mb-0">
+                    <span th:text="${execution.checklistName}">Nombre</span>
+                    <span th:if="${execution.versionNumber}" th:text="|· versión ${execution.versionNumber}|"></span>
+                </p>
             </div>
             <div class="page-actions">
                 <a th:href="@{/executions}" class="btn btn-outline-secondary">
@@ -28,159 +32,220 @@
         </div>
 
         <div class="row">
-            <div class="col-md-8">
-                <div class="card card-checktrans mb-4">
-                    <div class="card-header">
-                        <h5><i class="fas fa-info-circle me-2"></i>Informaci&oacute;n de la Ejecuci&oacute;n</h5>
+            <div class="col-md-9">
+                <div th:each="inspection : ${execution.phases}" class="card card-checktrans mb-4"
+                     th:with="current=${inspection.id == execution.currentInspectionId}">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 th:text="|${inspection.code} - ${inspection.name}|">I-01</h5>
+                        <span class="badge bg-success" th:if="${inspection.completed}">COMPLETADA</span>
+                        <span class="badge bg-warning text-dark" th:if="${current}">ACTUAL</span>
+                        <span class="badge bg-secondary" th:if="${not inspection.completed and not current}">PENDIENTE</span>
                     </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="text-muted small">Checklist</label>
-                                <p class="fw-bold mb-0">
-                                    <a th:href="@{/checklists/{id}(id=${execution.checklistId})}" th:text="${execution.checklistCode}">CT-001</a>
-                                </p>
+
+                    <form th:if="${current}" method="post" class="card-body"
+                          th:action="@{/executions/{id}/inspections/{inspectionId}/save(id=${execution.id}, inspectionId=${inspection.id})}">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="inspectorName" class="form-label required">Inspector</label>
+                                <input type="text" id="inspectorName" name="inspectorName" class="form-control"
+                                       maxlength="100" th:value="${inspection.inspectorName}">
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="text-muted small">Inspector</label>
-                                <p class="fw-bold mb-0" th:text="${execution.checklistInspectorName}">Inspector</p>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="text-muted small">Estado</label>
-                                <p class="mb-0">
-                                    <th:block th:switch="${execution.status.name()}">
-                                        <span th:case="'IN_PROGRESS'" class="badge badge-status badge-draft">EN CURSO</span>
-                                        <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETADA</span>
-                                    </th:block>
-                                </p>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="text-muted small">Inicio</label>
-                                <p class="fw-bold mb-0"
-                                   th:text="${#temporals.format(execution.startDateTime, 'dd/MM/yyyy HH:mm')}">01/01/2026</p>
-                            </div>
-                            <div class="col-md-6 mb-3" th:if="${execution.endDateTime != null}">
-                                <label class="text-muted small">Fin</label>
-                                <p class="fw-bold mb-0"
-                                   th:text="${#temporals.format(execution.endDateTime, 'dd/MM/yyyy HH:mm')}">01/01/2026</p>
+                            <div class="col-md-6">
+                                <label for="inspectionDate" class="form-label required">Fecha</label>
+                                <input type="datetime-local" id="inspectionDate" name="inspectionDate" class="form-control"
+                                       th:value="${#temporals.format(inspection.inspectionDate != null ? inspection.inspectionDate : #temporals.createNow(), 'yyyy-MM-dd''T''HH:mm')}">
                             </div>
                         </div>
 
-                        <div th:if="${execution.observations}" class="mt-2">
-                            <label class="text-muted small">Observaciones generales</label>
-                            <p class="mb-0" th:text="${execution.observations}">Observaciones</p>
+                        <div class="row g-3 mb-3" th:if="${not #lists.isEmpty(inspection.headers)}">
+                            <div class="col-md-6" th:each="header : ${inspection.headers}">
+                                <label class="form-label" th:for="|header-${header.id}|">
+                                    <span th:text="${header.headerLabel}">Campo</span>
+                                    <span th:if="${header.required}" class="text-danger">*</span>
+                                </label>
+                                <select th:if="${header.headerType == 'SELECT' and not #lists.isEmpty(header.optionList)}"
+                                        th:id="|header-${header.id}|" th:name="|headers[${header.id}]|" class="form-select">
+                                    <option value="">Sin seleccionar</option>
+                                    <option th:each="option : ${header.optionList}" th:value="${option}"
+                                            th:text="${option}" th:selected="${option == header.value}">Opci&oacute;n</option>
+                                </select>
+                                <input th:unless="${header.headerType == 'SELECT' and not #lists.isEmpty(header.optionList)}"
+                                       th:type="${header.headerType == 'NUMBER' ? 'number' : (header.headerType == 'DATE' ? 'date' : 'text')}"
+                                       th:attr="step=${header.headerType == 'NUMBER' ? 'any' : null}"
+                                       th:id="|header-${header.id}|" th:name="|headers[${header.id}]|"
+                                       th:value="${header.value}" class="form-control">
+                            </div>
                         </div>
 
-                        <hr>
-                        <div class="row text-muted small">
-                            <div class="col">
-                                <span>Creado: <span th:text="${#temporals.format(execution.createdAt, 'dd/MM/yyyy HH:mm')}"></span></span>
-                            </div>
-                            <div class="col text-end">
-                                <span>Actualizado: <span th:text="${#temporals.format(execution.updatedAt, 'dd/MM/yyyy HH:mm')}"></span></span>
+                        <div class="table-responsive" th:if="${not #lists.isEmpty(inspection.items)}">
+                            <table class="table table-checktrans">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Descripci&oacute;n</th>
+                                        <th>Valoraci&oacute;n</th>
+                                        <th>Observaciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item : ${inspection.items}">
+                                        <td data-label="#" th:text="${item.itemOrder}">1</td>
+                                        <td data-label="Descripci&oacute;n">
+                                            <span th:text="${item.description}">Descripci&oacute;n</span>
+                                            <span th:if="${item.required}" class="text-danger">*</span>
+                                        </td>
+                                        <td data-label="Valoraci&oacute;n" class="answer-cell">
+                                            <select th:if="${item.itemType == 'SELECT'}" class="form-select form-select-sm answer"
+                                                    th:name="|items[${item.id}].value|" th:aria-label="${item.description}">
+                                                <option value="">Sin responder</option>
+                                                <option th:each="option : ${item.optionList}" th:value="${option}"
+                                                        th:text="${option}" th:selected="${option == item.value}">Opci&oacute;n</option>
+                                            </select>
+                                            <div th:unless="${item.itemType == 'SELECT'}" class="btn-group btn-group-sm" role="group">
+                                                <th:block th:each="answer : ${ {'SI', 'NO', 'NA'} }">
+                                                    <input type="radio" class="btn-check answer" th:id="|${answer}_${item.id}|"
+                                                           th:name="|items[${item.id}].value|" th:value="${answer}"
+                                                           th:checked="${item.value == answer}">
+                                                    <label th:for="|${answer}_${item.id}|" th:text="${answer}" class="btn"
+                                                           th:classappend="${answer == 'SI' ? 'btn-outline-success btn-si' : (answer == 'NO' ? 'btn-outline-danger btn-no' : 'btn-outline-secondary btn-na')}">SI</label>
+                                                </th:block>
+                                            </div>
+                                        </td>
+                                        <td data-label="Observaciones">
+                                            <textarea class="form-control form-control-sm" rows="1"
+                                                      th:name="|items[${item.id}].observations|"
+                                                      th:text="${item.observations}"></textarea>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="observations" class="form-label">Observaciones de la inspecci&oacute;n</label>
+                            <textarea id="observations" name="observations" class="form-control" rows="2"
+                                      th:text="${inspection.observations}"></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Guardar
+                            </button>
+                            <button type="submit" class="btn btn-success"
+                                    th:formaction="@{/executions/{id}/inspections/{inspectionId}/complete(id=${execution.id}, inspectionId=${inspection.id})}">
+                                <i class="fas fa-check-circle me-1"></i>Completar inspecci&oacute;n
+                            </button>
+                        </div>
+                    </form>
+
+                    <div th:if="${inspection.completed}" class="card-body">
+                        <p class="mb-3">
+                            <i class="fas fa-user me-1 text-muted"></i><span th:text="${inspection.inspectorName}">Inspector</span>
+                            <i class="fas fa-calendar ms-3 me-1 text-muted"></i>
+                            <span th:text="${#temporals.format(inspection.inspectionDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                        </p>
+                        <div class="row" th:if="${not #lists.isEmpty(inspection.headers)}">
+                            <div class="col-md-6 mb-3" th:each="header : ${inspection.headers}">
+                                <label class="text-muted small" th:text="${header.headerLabel}">Campo</label>
+                                <p class="fw-bold mb-0" th:text="${header.value != null ? header.displayValue : '-'}">-</p>
                             </div>
                         </div>
+                        <div class="table-responsive" th:if="${not #lists.isEmpty(inspection.items)}">
+                            <table class="table table-checktrans">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Descripci&oacute;n</th>
+                                        <th>Resultado</th>
+                                        <th>Observaciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item : ${inspection.items}">
+                                        <td data-label="#" th:text="${item.itemOrder}">1</td>
+                                        <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
+                                        <td data-label="Resultado" class="answer-cell">
+                                            <span class="answer-value" th:attr="data-answer=${item.value}"
+                                                  th:classappend="${item.value == 'SI' ? 'result-si' : (item.value == 'NO' ? 'result-no' : 'result-na')}"
+                                                  th:text="${item.value != null ? item.value : 'Sin respuesta'}">SI</span>
+                                        </td>
+                                        <td data-label="Observaciones" th:text="${item.observations}">-</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="mb-0" th:if="${inspection.observations}">
+                            <span class="text-muted small">Observaciones: </span>
+                            <span th:text="${inspection.observations}">Observaciones</span>
+                        </p>
+                        <form th:if="${inspection.id == execution.reopenableInspectionId}" method="post" class="text-end"
+                              th:action="@{/executions/{id}/reopen(id=${execution.id})}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-undo me-1"></i>Reabrir
+                            </button>
+                        </form>
                     </div>
-                </div>
 
-                <div th:each="phase : ${execution.phases}" class="card card-checktrans mb-4">
-                    <div class="card-header">
-                        <h5>
-                            <i class="fas fa-tasks me-2"></i>
-                            <th:block th:if="${phase.phaseOrder == 0}">Elementos Adicionales</th:block>
-                            <th:block th:unless="${phase.phaseOrder == 0}">
-                                Fase <span th:text="${phase.phaseOrder}"></span>:
-                                <span th:text="${phase.name}"></span>
-                            </th:block>
-                        </h5>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-checktrans">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Descripci&oacute;n</th>
-                                    <th>Resultado</th>
-                                    <th>Observaciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="item : ${phase.items}">
-                                    <td data-label="#" th:text="${item.itemOrder}">1</td>
-                                    <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
-                                    <td data-label="Resultado">
-                                        <span th:if="${item.value == 'SI'}" class="result-si">
-                                            <i class="fas fa-check-circle"></i> Correcto
-                                        </span>
-                                        <span th:if="${item.value == 'NO'}" class="result-no">
-                                            <i class="fas fa-times-circle"></i> Incorrecto
-                                        </span>
-                                        <span th:if="${item.value == 'NA'}" class="result-na">
-                                            <i class="fas fa-minus-circle"></i> N/A
-                                        </span>
-                                        <span th:if="${item.value == null}" class="result-na">
-                                            <i class="fas fa-minus-circle"></i> Pendiente
-                                        </span>
-                                    </td>
-                                    <td data-label="Observaciones" th:text="${item.observations}">-</td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(phase.items)}">
-                                    <td colspan="4" class="text-center py-4 text-muted">
-                                        <i class="fas fa-inbox me-2"></i>Sin elementos registrados
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div th:if="${phase.observations}" class="card-footer">
-                        <label class="text-muted small">Observaciones de la fase</label>
-                        <p class="mb-0" th:text="${phase.observations}"></p>
+                    <div th:if="${not inspection.completed and not current}" class="card-body text-muted">
+                        <span th:if="${not #lists.isEmpty(inspection.items)}" class="pending-items"
+                              th:attr="data-pending=${inspection.items.size()}"
+                              th:text="|${inspection.items.size()} elementos. |"></span>
+                        Se rellena al completar las inspecciones anteriores.
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card card-checktrans mb-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-info-circle me-2"></i>Estado</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2">
+                            <th:block th:switch="${execution.status.name()}">
+                                        <span th:case="'IN_PROGRESS'" class="badge badge-status badge-draft">EN CURSO</span>
+                                        <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETADA</span>
+                                        <span th:case="'APPROVED'" class="badge badge-status badge-approved">APROBADA</span>
+                                        <span th:case="'REJECTED'" class="badge badge-status badge-rejected">RECHAZADA</span>
+                                    </th:block>
+                        </p>
+                        <p class="mb-1 small text-muted"
+                           th:text="|Inicio: ${#temporals.format(execution.startDateTime, 'dd/MM/yyyy HH:mm')}|">Inicio</p>
+                        <p class="mb-1 small text-muted" th:if="${execution.endDateTime != null}"
+                           th:text="|Fin: ${#temporals.format(execution.endDateTime, 'dd/MM/yyyy HH:mm')}|">Fin</p>
+
+                        <div class="d-flex gap-2 mt-3" th:unless="${execution.status.nextStatuses().isEmpty()}">
+                            <form th:action="@{/executions/{id}/status(id=${execution.id})}" method="post" class="flex-fill">
+                                <input type="hidden" name="status" value="APPROVED">
+                                <button type="submit" class="btn btn-success w-100">Aprobar</button>
+                            </form>
+                            <form th:action="@{/executions/{id}/status(id=${execution.id})}" method="post" class="flex-fill">
+                                <input type="hidden" name="status" value="REJECTED">
+                                <button type="submit" class="btn btn-danger w-100">Rechazar</button>
+                            </form>
+                        </div>
+                        <a th:href="@{/checklists/{id}(id=${execution.checklistId})}" class="btn btn-outline-primary w-100 mt-2">
+                            <i class="fas fa-list me-1"></i>Ver lista
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card card-checktrans">
                     <div class="card-header">
                         <h5><i class="fas fa-chart-pie me-2"></i>Resumen</h5>
                     </div>
-                    <div class="card-body" id="detailSummary">
-                        <p class="mb-1">SI: <strong class="text-success" id="detailSi">0</strong></p>
-                        <p class="mb-1">NO: <strong class="text-danger" id="detailNo">0</strong></p>
-                        <p class="mb-1">NA: <strong class="text-muted" id="detailNa">0</strong></p>
-                        <p class="mb-0">Pendientes: <strong class="text-warning" id="detailPending">0</strong></p>
-                    </div>
-                </div>
-                <script>
-                    document.addEventListener('DOMContentLoaded', function() {
-                        var si = 0, no = 0, na = 0, pending = 0;
-                        var items = document.querySelectorAll('td[data-label="Resultado"]');
-                        items.forEach(function(td) {
-                            if (td.querySelector('.result-si')) si++;
-                            else if (td.querySelector('.result-no')) no++;
-                            else if (td.querySelector('.result-na')) {
-                                if (td.textContent.trim().includes('N/A')) na++;
-                                else pending++;
-                            }
-                        });
-                        document.getElementById('detailSi').textContent = si;
-                        document.getElementById('detailNo').textContent = no;
-                        document.getElementById('detailNa').textContent = na;
-                        document.getElementById('detailPending').textContent = pending;
-                    });
-                </script>
-                <div class="card card-checktrans">
-                    <div class="card-header">
-                        <h5><i class="fas fa-cog me-2"></i>Acciones</h5>
-                    </div>
                     <div class="card-body">
-                        <a th:href="@{/checklists/{id}(id=${execution.checklistId})}" class="btn btn-outline-primary w-100 mb-2">
-                            <i class="fas fa-list me-1"></i>Ver Checklist
-                        </a>
+                        <p class="mb-1">SI: <strong class="text-success" id="countSi">0</strong></p>
+                        <p class="mb-1">NO: <strong class="text-danger" id="countNo">0</strong></p>
+                        <p class="mb-1">NA: <strong class="text-muted" id="countNa">0</strong></p>
+                        <p class="mb-1">De lista: <strong id="countList">0</strong></p>
+                        <p class="mb-0">Pendientes: <strong class="text-warning" id="countPending">0</strong></p>
                     </div>
                 </div>
             </div>
         </div>
+
+        <script th:src="@{/js/execution.js}"></script>
     </div>
 </body>
 </html>

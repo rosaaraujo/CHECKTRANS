@@ -2,7 +2,6 @@ package es.araujo.checktrans.dto;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.time.LocalDateTime;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -15,17 +14,13 @@ class ChecklistCreateDTOTest {
 
     @Test
     void shouldSetAndGetFields() {
-        LocalDateTime now = LocalDateTime.now();
         ChecklistCreateDTO dto = new ChecklistCreateDTO();
+
         dto.setCode("CT-001");
-        dto.setInspectorName("Inspector");
-        dto.setCheckDate(now);
-        dto.setObservations("Some notes");
+        dto.setName("Lista");
 
         assertEquals("CT-001", dto.getCode());
-        assertEquals("Inspector", dto.getInspectorName());
-        assertEquals(now, dto.getCheckDate());
-        assertEquals("Some notes", dto.getObservations());
+        assertEquals("Lista", dto.getName());
     }
 
     @Test
@@ -53,9 +48,7 @@ class ChecklistCreateDTOTest {
         ChecklistCreateDTO missing = new ChecklistCreateDTO();
         ChecklistCreateDTO tooLong = new ChecklistCreateDTO();
         tooLong.setCode("x".repeat(21));
-        tooLong.setInspectorName("x".repeat(101));
-        tooLong.setCheckDate(LocalDateTime.now());
-        tooLong.setObservations("x".repeat(2001));
+        tooLong.setName("x".repeat(201));
         ChecklistItemDTO missingItem = new ChecklistItemDTO();
         ChecklistItemDTO tooLongItem = new ChecklistItemDTO();
         tooLongItem.setDescription("x".repeat(256));
@@ -72,7 +65,7 @@ class ChecklistCreateDTOTest {
             }
         }
 
-        assertEquals(10, messages.size());
+        assertEquals(7, messages.size());
         assertEquals(List.of(), messages.stream().filter(m -> m.startsWith("{")).toList());
     }
 }

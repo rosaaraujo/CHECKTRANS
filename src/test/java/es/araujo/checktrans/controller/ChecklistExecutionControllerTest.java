@@ -1,19 +1,29 @@
 package es.araujo.checktrans.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
-import es.araujo.checktrans.exception.RequiredItemsPendingException;
+import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +41,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(ChecklistExecutionController.class)
 class ChecklistExecutionControllerTest {
 
+    private static final String INSPECTION_URL = "/executions/1/inspections/20";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -39,130 +51,149 @@ class ChecklistExecutionControllerTest {
 
     @Test
     void shouldShowListPage() throws Exception {
-        Page<ChecklistExecutionDTO> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
-        when(executionService.findAll(any(Pageable.class))).thenReturn(emptyPage);
+        Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 1);
+        when(executionService.findAll(any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/executions"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("execution/list"))
-                .andExpect(model().attributeExists("executions"));
+                .andExpect(content().string(containsString("I-02 - Remolque")));
     }
 
     @Test
-    void shouldShowExecutePageForInProgress() throws Exception {
-        ChecklistExecutionDTO dto = new ChecklistExecutionDTO();
-        dto.setId(1L);
-        dto.setChecklistId(1L);
-        dto.setChecklistCode("CT-001");
-        dto.setChecklistInspectorName("Inspector 1");
-        dto.setStartDateTime(LocalDateTime.now());
-        dto.setStatus(ExecutionStatus.IN_PROGRESS);
-
-        when(executionService.findById(1L)).thenReturn(dto);
+    void shouldOnlyLetTheCurrentInspectionBeEdited() throws Exception {
+        when(executionService.findById(1L)).thenReturn(execution());
 
         mockMvc.perform(get("/executions/1"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("execution/execute"))
-                .andExpect(model().attributeExists("execution"))
-                .andExpect(content().string(containsString("updateSummary")));
-    }
-
-    @Test
-    void shouldShowDetailPageForCompleted() throws Exception {
-        ChecklistExecutionDTO dto = new ChecklistExecutionDTO();
-        dto.setId(1L);
-        dto.setChecklistId(1L);
-        dto.setChecklistCode("CT-001");
-        dto.setChecklistInspectorName("Inspector 1");
-        dto.setStartDateTime(LocalDateTime.now());
-        dto.setEndDateTime(LocalDateTime.now());
-        dto.setStatus(ExecutionStatus.COMPLETED);
-
-        when(executionService.findById(1L)).thenReturn(dto);
-
-        mockMvc.perform(get("/executions/1"))
-                .andExpect(status().isOk())
                 .andExpect(view().name("execution/detail"))
-                .andExpect(model().attributeExists("execution"))
-                .andExpect(content().string(containsString("detailPending")))
-                .andExpect(content().string(not(containsString(":has("))));
+                .andExpect(content().string(containsString("action=\"/executions/1/inspections/20/save\"")))
+                .andExpect(content().string(containsString("name=\"items[200].value\"")))
+                .andExpect(content().string(containsString("<option value=\"Regular\"")))
+                .andExpect(content().string(not(containsString("items[100].value"))))
+                .andExpect(content().string(containsString("action=\"/executions/1/reopen\"")))
+                .andExpect(content().string(not(containsString("Aprobar"))));
+    }
+
+    @Test
+    void shouldOfferApproval_whenExecutionIsCompleted() throws Exception {
+        ChecklistExecutionDTO execution = execution();
+        execution.setStatus(ExecutionStatus.COMPLETED);
+        execution.setCurrentInspectionId(null);
+        execution.setPhases(List.of(execution.getPhases().get(0)));
+        when(executionService.findById(1L)).thenReturn(execution);
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("Aprobar")))
+                .andExpect(content().string(containsString("Rechazar")))
+                .andExpect(content().string(not(containsString("name=\"inspectorName\""))));
     }
 
     @Test
     void shouldRedirectAfterStart() throws Exception {
-        ChecklistExecutionDTO dto = new ChecklistExecutionDTO();
-        dto.setId(1L);
-
-        when(executionService.startExecution(1L)).thenReturn(dto);
+        when(executionService.startExecution(1L)).thenReturn(execution());
 
         mockMvc.perform(post("/executions/start/1"))
-                .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/executions/1"));
     }
 
     @Test
-    void shouldRedirectAfterSave() throws Exception {
-        ChecklistExecutionDTO dto = new ChecklistExecutionDTO();
-        dto.setId(1L);
+    void shouldReturnToTheList_whenItCannotBeStarted() throws Exception {
+        when(executionService.startExecution(1L)).thenThrow(new InspectionRejectedException("Sin contenido"));
 
-        when(executionService.saveItems(any(Long.class), any())).thenReturn(dto);
-
-        mockMvc.perform(post("/executions/1/save"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/executions/1"));
+        mockMvc.perform(post("/executions/start/1"))
+                .andExpect(redirectedUrl("/checklists/1"))
+                .andExpect(flash().attribute("error", "Sin contenido"));
     }
 
     @Test
-    void shouldBindValuesById_whenIdsExceedListLimit() throws Exception {
+    void shouldBindTheInspectionForm() throws Exception {
         ArgumentCaptor<ExecutionSaveDTO> captor = ArgumentCaptor.forClass(ExecutionSaveDTO.class);
 
-        mockMvc.perform(post("/executions/1/save")
-                        .param("items[5].value", "SI")
+        mockMvc.perform(post(INSPECTION_URL + "/save")
+                        .param("inspectorName", "Ana")
+                        .param("inspectionDate", "2026-12-13T10:30")
+                        .param("headers[7]", "1234-ABC")
                         .param("items[1000].value", "NO")
-                        .param("items[1000].observations", "Rota")
-                        .param("phaseObservations[700]", "Fase revisada"))
-                .andExpect(status().is3xxRedirection());
+                        .param("items[1000].observations", "Rota"))
+                .andExpect(redirectedUrl("/executions/1"));
 
-        verify(executionService).saveItems(eq(1L), captor.capture());
+        verify(executionService).saveInspection(eq(1L), eq(20L), captor.capture());
         ExecutionSaveDTO saved = captor.getValue();
-        assertEquals("SI", saved.getItems().get(5L).getValue());
+        assertEquals("Ana", saved.getInspectorName());
+        assertEquals(LocalDateTime.of(2026, 12, 13, 10, 30), saved.getInspectionDate());
+        assertEquals("1234-ABC", saved.getHeaders().get(7L));
         assertEquals("NO", saved.getItems().get(1000L).getValue());
         assertEquals("Rota", saved.getItems().get(1000L).getObservations());
-        assertEquals("Fase revisada", saved.getPhaseObservations().get(700L));
     }
 
     @Test
-    void shouldRedirectWithError_whenExecutionIsClosed() throws Exception {
-        when(executionService.saveItems(eq(1L), any(ExecutionSaveDTO.class))).thenThrow(new ExecutionClosedException());
-
-        for (String action : new String[] {"save", "complete"}) {
-            mockMvc.perform(post("/executions/1/" + action))
-                    .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/executions/1"))
-                    .andExpect(flash().attribute("error", "La ejecuci\u00f3n ya est\u00e1 completada y no se puede modificar"));
-        }
-    }
-
-    @Test
-    void shouldRedirectWithError_whenRequiredItemsArePending() throws Exception {
-        when(executionService.complete(1L)).thenThrow(new RequiredItemsPendingException(List.of("Permiso")));
-
-        mockMvc.perform(post("/executions/1/complete"))
-                .andExpect(status().is3xxRedirection())
+    void shouldSaveBeforeCompleting() throws Exception {
+        mockMvc.perform(post(INSPECTION_URL + "/complete"))
                 .andExpect(redirectedUrl("/executions/1"))
-                .andExpect(flash().attribute("error", "Faltan elementos obligatorios por responder: Permiso"));
+                .andExpect(flash().attributeExists("success"));
+
+        verify(executionService).saveInspection(eq(1L), eq(20L), any(ExecutionSaveDTO.class));
+        verify(executionService).completeInspection(1L, 20L);
     }
 
     @Test
-    void shouldRedirectAfterComplete() throws Exception {
+    void shouldNotComplete_whenSavingIsRejected() throws Exception {
+        when(executionService.saveInspection(eq(1L), eq(20L), any(ExecutionSaveDTO.class)))
+                .thenThrow(new ExecutionClosedException());
+
+        mockMvc.perform(post(INSPECTION_URL + "/complete"))
+                .andExpect(flash().attributeExists("error"));
+
+        verify(executionService, never()).completeInspection(1L, 20L);
+    }
+
+    @Test
+    void shouldShowTheError_whenReopeningIsRejected() throws Exception {
+        doThrow(new InspectionRejectedException("No se puede")).when(executionService).reopen(1L);
+
+        mockMvc.perform(post("/executions/1/reopen"))
+                .andExpect(redirectedUrl("/executions/1"))
+                .andExpect(flash().attribute("error", "No se puede"));
+    }
+
+    @Test
+    void shouldApproveExecution() throws Exception {
+        mockMvc.perform(post("/executions/1/status").param("status", "APPROVED"))
+                .andExpect(redirectedUrl("/executions/1"));
+
+        verify(executionService).updateStatus(1L, ExecutionStatus.APPROVED);
+    }
+
+    private ChecklistExecutionDTO execution() {
+        ChecklistExecutionPhaseDTO completed = inspection(10L, "I-01", "Cabina", 100L);
+        completed.setInspectorName("Luis");
+        completed.setInspectionDate(LocalDateTime.now());
+        completed.setCompletedAt(LocalDateTime.now());
+        ChecklistExecutionPhaseDTO current = inspection(20L, "I-02", "Remolque", 200L);
         ChecklistExecutionDTO dto = new ChecklistExecutionDTO();
         dto.setId(1L);
+        dto.setChecklistId(1L);
+        dto.setChecklistCode("CT-001");
+        dto.setStartDateTime(LocalDateTime.now());
+        dto.setStatus(ExecutionStatus.IN_PROGRESS);
+        dto.setPhases(List.of(completed, current));
+        dto.setCurrentInspectionId(20L);
+        dto.setReopenableInspectionId(10L);
+        return dto;
+    }
 
-        when(executionService.saveItems(any(Long.class), any())).thenReturn(dto);
-        when(executionService.complete(1L)).thenReturn(dto);
-
-        mockMvc.perform(post("/executions/1/complete"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/executions/1"));
+    private ChecklistExecutionPhaseDTO inspection(Long id, String code, String name, Long itemId) {
+        ChecklistExecutionItemDTO item = new ChecklistExecutionItemDTO();
+        item.setId(itemId);
+        item.setDescription("Estado");
+        item.setItemType("SELECT");
+        item.setOptions("Bueno-Regular-Malo");
+        ChecklistExecutionPhaseDTO inspection = new ChecklistExecutionPhaseDTO();
+        inspection.setId(id);
+        inspection.setCode(code);
+        inspection.setName(name);
+        inspection.setHeaders(List.of());
+        inspection.setItems(List.of(item));
+        return inspection;
     }
 }

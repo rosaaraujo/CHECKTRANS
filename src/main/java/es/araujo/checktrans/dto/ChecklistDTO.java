@@ -1,6 +1,5 @@
 package es.araujo.checktrans.dto;
 
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -11,10 +10,6 @@ public class ChecklistDTO {
     private Integer versionNumber;
     private Integer templateVersionNumber;
     private String code;
-    private String inspectorName;
-    private LocalDateTime checkDate;
-    private ChecklistStatus status;
-    private String observations;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Long templateId;
@@ -42,38 +37,6 @@ public class ChecklistDTO {
 
     public void setCode(String code) {
         this.code = code;
-    }
-
-    public String getInspectorName() {
-        return inspectorName;
-    }
-
-    public void setInspectorName(String inspectorName) {
-        this.inspectorName = inspectorName;
-    }
-
-    public LocalDateTime getCheckDate() {
-        return checkDate;
-    }
-
-    public void setCheckDate(LocalDateTime checkDate) {
-        this.checkDate = checkDate;
-    }
-
-    public ChecklistStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(ChecklistStatus status) {
-        this.status = status;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
     }
 
     public LocalDateTime getCreatedAt() {

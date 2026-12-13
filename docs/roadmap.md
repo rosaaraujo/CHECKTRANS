@@ -263,4 +263,4 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 **Fase activa:** Fase C — Cambios conceptuales y de diseño
 **Próxima fase:** Se retoman las fases pendientes al cerrar la Fase C
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 164 tests, BUILD SUCCESS
+**Tests:** 150 tests, BUILD SUCCESS

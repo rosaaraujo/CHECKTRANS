@@ -25,7 +25,7 @@ Estados: Pendiente, En curso, Hecho, Descartado.
 |-------|--------|--------|-------|-------|-------|
 | C01 | Plantilla completa en una sola página | Hecho | 13/12/2026 | 157 en verde (antes 223: se retiran los de las pantallas eliminadas); probado en la app con PostgreSQL 16 | Script `V2`. Los items de lista de opciones se comportan como SI-NO-NA en listas y ejecuciones hasta C02 y C03 |
 | C02 | Estructura de la lista: versiones y fases | Hecho | 13/12/2026 | 164 en verde; probado en la app con PostgreSQL 16 | Script `V3`, que borra listas y ejecuciones. Los elementos adicionales siguen hasta C05 |
-| C03 | Ejecución por inspecciones | Pendiente | | | |
+| C03 | Ejecución por inspecciones | Hecho | 13/12/2026 | 150 en verde (se retiran los de estados y cabeceras de la lista); probado en la app con PostgreSQL 16 | Script `V4`, que borra las ejecuciones |
 | C04 | Visualización de listas y ejecuciones | Pendiente | | | |
 | C05 | Edición de la lista | Pendiente | | | |
 
@@ -193,11 +193,56 @@ Los "elementos adicionales" del alta se mantienen hasta C05, guardados en una fa
 
 ### C03 - Ejecución por inspecciones
 
-- `startExecution` fija la versión de lista y genera I-00 (solo si hay cabeceras) y una inspección por fase, partiendo de `ChecklistExecutionPhase`.
-- Inspector, fecha, observaciones, valores de cabecera y estados salen de `Checklist`. Script `V4`.
-- Completar una inspección exige sus campos obligatorios y que la anterior esté completada; completar la última completa la ejecución.
-- Reapertura de la última completada; aprobar y rechazar la ejecución.
-- `execution/execute.html`: avance por inspecciones; solo la actual es editable, las demás se consultan.
+#### Qué pasa hoy
+
+- La lista lleva inspector, fecha, observaciones, estado y valores de cabecera: solo se puede "rellenar" una vez.
+- La ejecución es un único formulario con todas las fases, que cualquiera edita entero hasta completarlo.
+- Todos los items se responden SI-NO-NA, también los de lista de opciones.
+
+#### Qué se verá
+
+- El alta de una lista pide solo código, nombre y plantilla (y los elementos adicionales). La lista deja de tener estado.
+- "Ejecutar" crea la ejecución sobre la última versión de la lista, con sus inspecciones: I-00 para las cabeceras (solo si hay) e I-01, I-02... una por fase. Si ya hay una en curso, se abre esa.
+- La pantalla muestra todas las inspecciones con su estado. Solo se edita la actual; las completadas se consultan y las siguientes esperan.
+- En cada inspección: nombre del inspector, fecha, observaciones y sus campos, con "Guardar" y "Completar inspección".
+- Los items de lista de opciones se responden con un desplegable.
+- "Reabrir" en la última completada.
+- Al completar la última, la ejecución queda completada y se puede aprobar o rechazar.
+
+#### Reglas al completar
+
+- Exige inspector, fecha y los campos obligatorios de esa inspección.
+- No se puede completar una inspección si la anterior no lo está.
+- Una fase sin items tiene igualmente su inspección.
+- Una ejecución aprobada o rechazada no se puede reabrir.
+
+#### Base de datos (`V4`)
+
+- La ejecución guarda la versión de lista y los estados en curso, completada, aprobada y rechazada.
+- Las inspecciones amplían `checklist_execution_phases` (código, inspector, fecha, estado); los valores de cabecera cuelgan de I-00.
+- Los items de ejecución guardan tipo y opciones; la respuesta deja de estar limitada a 10 caracteres.
+- `checklists` pierde inspector, fecha, observaciones y estado; los valores de cabecera de la lista quedan solo como definición.
+- **Borra las ejecuciones existentes.** Las listas y plantillas se conservan.
+
+#### Código
+
+`ChecklistExecution`, `ChecklistExecutionPhase`, sus servicios, controladores y DTO; `execution/execute.html` y `detail.html`; y se quita lo que sobra de las pantallas y el servicio de listas.
+
+#### Tests
+
+Generación de inspecciones con y sin cabeceras, orden obligatorio, obligatorios, respuesta fuera de las opciones, reapertura, aprobación, ejecución fijada a su versión y migración `V4`.
+
+#### Decidido (13/12/2026)
+
+La fecha de la inspección se rellena con la actual y se puede cambiar; desaparecen las observaciones generales de la ejecución; el listado de listas busca por código o nombre.
+
+#### Notas de la implementación
+
+- Las entidades conservan su nombre: una inspección es un `ChecklistExecutionPhase`; sus cabeceras, `ChecklistExecutionHeader`.
+- Pantalla única `execution/detail.html` para todos los estados (se elimina `execute.html`); el resumen se calcula en `static/js/execution.js` y cuenta aparte las respuestas de lista.
+- No se puede iniciar la ejecución de una lista sin cabeceras ni fases, ni reabrir una si ya hay otra en curso de la misma lista.
+- Se elimina `ChecklistStatus`: los estados son los de la ejecución (`ExecutionStatus`).
+- La búsqueda por inspector queda pendiente de C04.
 
 ### C04 - Visualización de listas y ejecuciones
 
@@ -240,3 +285,8 @@ Recorrido final: crear una plantilla en una página, crear una lista, ejecutar l
 | C02 | Arrancar con `V3` sobre una base en la versión anterior con una lista | Migración aplicada; la lista anterior se borra y las plantillas se conservan |
 | C02 | Crear una lista desde una plantilla con descripción de 400 caracteres, lista de opciones, fase vacía y un elemento adicional | Versión 1 con las tres fases, las opciones y el nombre de la plantilla |
 | C02 | Ejecutar la lista | La ejecución tiene las tres fases |
+| C03 | Arrancar con `V4` sobre una base en la versión anterior con una lista y una ejecución | La lista se conserva y la ejecución se borra |
+| C03 | Ejecutar una lista con cabecera y dos fases | I-00, I-01 e I-02; solo la actual es editable |
+| C03 | Completar sin inspector ni el campo obligatorio | No se completa y se indica lo que falta |
+| C03 | Completar las tres con distinto inspector, con un item de lista de opciones | Ejecución completada; respuesta elegida en el desplegable |
+| C03 | Reabrir, volver a completar y aprobar | Se conserva la respuesta; aprobada ya no se puede reabrir |

@@ -8,8 +8,6 @@ import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.domain.template.ChecklistTemplateHeader;
 import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
-import es.araujo.checktrans.domain.ChecklistHeaderValue;
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.domain.template.ChecklistItem;
 import es.araujo.checktrans.domain.template.ChecklistPhase;
@@ -17,19 +15,14 @@ import es.araujo.checktrans.domain.template.ChecklistTemplate;
 import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
-import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
-import es.araujo.checktrans.exception.HeaderValueRejectedException;
-import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
-import java.time.LocalDateTime;
 import java.util.Optional;
-import es.araujo.checktrans.domain.ChecklistVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,7 +33,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import java.util.List;
-import java.util.Map;
 
 @ExtendWith(MockitoExtension.class)
 class ChecklistServiceTest {
@@ -68,8 +60,6 @@ class ChecklistServiceTest {
     void shouldCreateChecklist() {
         ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
         createDTO.setCode("CT-001");
-        createDTO.setInspectorName("Inspector 1");
-        createDTO.setCheckDate(LocalDateTime.now());
 
         when(checklistRepository.existsByCode("CT-001")).thenReturn(false);
         when(checklistRepository.save(any(Checklist.class))).thenAnswer(invocation -> {
@@ -83,7 +73,6 @@ class ChecklistServiceTest {
 
         assertNotNull(result);
         assertEquals("CT-001", result.getCode());
-        assertEquals(ChecklistStatus.DRAFT, result.getStatus());
         verify(checklistRepository).save(any(Checklist.class));
     }
 
@@ -140,9 +129,6 @@ class ChecklistServiceTest {
         Checklist checklist = new Checklist();
         checklist.setId(1L);
         checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
         checklist.onCreate();
 
         when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
@@ -158,44 +144,6 @@ class ChecklistServiceTest {
         when(checklistRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> checklistService.findById(999L));
-    }
-
-    @Test
-    void shouldUpdateStatus() {
-        Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.onCreate();
-
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-        when(checklistRepository.save(any(Checklist.class))).thenReturn(checklist);
-
-        ChecklistDTO result = checklistService.updateStatus(1L, ChecklistStatus.COMPLETED);
-
-        assertNotNull(result);
-        assertEquals(ChecklistStatus.COMPLETED, result.getStatus());
-    }
-
-    @Test
-    void shouldRejectStatusChange_whenTransitionIsNotAllowed() {
-        Map<ChecklistStatus, List<ChecklistStatus>> forbidden = Map.of(
-                ChecklistStatus.DRAFT, List.of(ChecklistStatus.DRAFT, ChecklistStatus.APPROVED, ChecklistStatus.REJECTED),
-                ChecklistStatus.COMPLETED, List.of(ChecklistStatus.DRAFT, ChecklistStatus.COMPLETED),
-                ChecklistStatus.APPROVED, List.of(ChecklistStatus.values()),
-                ChecklistStatus.REJECTED, List.of(ChecklistStatus.values()));
-
-        forbidden.forEach((current, targets) -> targets.forEach(target -> {
-            Checklist checklist = new Checklist();
-            checklist.setStatus(current);
-            when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-
-            assertThrows(InvalidStatusTransitionException.class, () -> checklistService.updateStatus(1L, target));
-            assertEquals(current, checklist.getStatus());
-        }));
-        verify(checklistRepository, never()).save(any());
     }
 
     @Test
@@ -237,60 +185,6 @@ class ChecklistServiceTest {
     }
 
     @Test
-    void shouldSaveHeaderValues_whenChecklistIsDraft() {
-        Checklist checklist = draftWithHeaders();
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-
-        checklistService.saveHeaderValues(1L, headerValues(Map.of(
-                10L, " 1234-ABC ", 11L, "125.5", 12L, "2026-12-12", 99L, "ajeno")));
-
-        assertEquals("1234-ABC", checklist.getHeaderValues().get(0).getValue());
-        assertEquals("125.5", checklist.getHeaderValues().get(1).getValue());
-        assertEquals("2026-12-12", checklist.getHeaderValues().get(2).getValue());
-        verify(checklistRepository).save(checklist);
-    }
-
-    @Test
-    void shouldClearHeaderValue_whenItArrivesBlank() {
-        Checklist checklist = draftWithHeaders();
-        checklist.getHeaderValues().get(0).setValue("1234-ABC");
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-
-        checklistService.saveHeaderValues(1L, headerValues(Map.of(10L, "  ")));
-
-        assertNull(checklist.getHeaderValues().get(0).getValue());
-    }
-
-    @Test
-    void shouldRejectAllValues_whenANumberOrDateIsInvalid() {
-        Checklist checklist = draftWithHeaders();
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-
-        for (Map<Long, String> values : List.of(
-                Map.of(10L, "1234-ABC", 11L, "mil"),
-                Map.of(10L, "1234-ABC", 12L, "12/12/2026"))) {
-            assertThrows(HeaderValueRejectedException.class,
-                    () -> checklistService.saveHeaderValues(1L, headerValues(values)));
-        }
-
-        assertNull(checklist.getHeaderValues().get(0).getValue());
-        verify(checklistRepository, never()).save(any());
-    }
-
-    @Test
-    void shouldRejectHeaderValues_whenChecklistIsNotDraft() {
-        Checklist checklist = draftWithHeaders();
-        checklist.setStatus(ChecklistStatus.COMPLETED);
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-
-        assertThrows(HeaderValueRejectedException.class,
-                () -> checklistService.saveHeaderValues(1L, headerValues(Map.of(10L, "1234-ABC"))));
-
-        assertNull(checklist.getHeaderValues().get(0).getValue());
-        verify(checklistRepository, never()).save(any());
-    }
-
-    @Test
     void shouldCopyRequiredAndOptions_whenCreatingFromTemplate() {
         ChecklistTemplate template = new ChecklistTemplate();
         template.setId(1L);
@@ -314,63 +208,5 @@ class ChecklistServiceTest {
 
         assertTrue(result.getRequired());
         assertEquals(List.of("Dia", "Noche"), result.getOptionList());
-    }
-
-    @Test
-    void shouldRejectCompletion_whenARequiredHeaderIsEmpty() {
-        Checklist checklist = draftWithHeaders();
-        checklist.getHeaderValues().get(0).setRequired(true);
-        checklist.getHeaderValues().get(1).setRequired(true);
-        checklist.getHeaderValues().get(1).setValue("10");
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-
-        HeaderValueRejectedException exception = assertThrows(HeaderValueRejectedException.class,
-                () -> checklistService.updateStatus(1L, ChecklistStatus.COMPLETED));
-
-        assertEquals("No se puede completar la lista. Faltan datos de cabecera obligatorios: TEXT",
-                exception.getMessage());
-        assertEquals(ChecklistStatus.DRAFT, checklist.getStatus());
-        verify(checklistRepository, never()).save(any());
-    }
-
-    @Test
-    void shouldComplete_whenRequiredHeadersAreFilled() {
-        Checklist checklist = draftWithHeaders();
-        checklist.getHeaderValues().get(0).setRequired(true);
-        checklist.getHeaderValues().get(0).setValue("1234-ABC");
-        checklist.setCheckDate(LocalDateTime.now());
-        when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
-        when(checklistRepository.save(checklist)).thenReturn(checklist);
-
-        checklistService.updateStatus(1L, ChecklistStatus.COMPLETED);
-
-        assertEquals(ChecklistStatus.COMPLETED, checklist.getStatus());
-    }
-
-    private Checklist draftWithHeaders() {
-        Checklist checklist = new Checklist();
-        checklist.setId(1L);
-        checklist.setStatus(ChecklistStatus.DRAFT);
-        ChecklistVersion version = new ChecklistVersion();
-        version.setVersionNumber(1);
-        version.addHeaderValue(headerValue(10L, "TEXT"));
-        version.addHeaderValue(headerValue(11L, "NUMBER"));
-        version.addHeaderValue(headerValue(12L, "DATE"));
-        checklist.addVersion(version);
-        return checklist;
-    }
-
-    private ChecklistHeaderValue headerValue(Long id, String type) {
-        ChecklistHeaderValue headerValue = new ChecklistHeaderValue();
-        headerValue.setId(id);
-        headerValue.setHeaderType(type);
-        headerValue.setHeaderLabel(type);
-        return headerValue;
-    }
-
-    private ChecklistHeaderSaveDTO headerValues(Map<Long, String> values) {
-        ChecklistHeaderSaveDTO dto = new ChecklistHeaderSaveDTO();
-        dto.setValues(values);
-        return dto;
     }
 }

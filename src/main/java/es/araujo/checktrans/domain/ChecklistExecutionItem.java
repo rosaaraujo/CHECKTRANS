@@ -31,7 +31,7 @@ public class ChecklistExecutionItem {
     @Column(name = "item_order", nullable = false)
     private Integer itemOrder;
 
-    @Column(name = "response_value", length = 10)
+    @Column(name = "response_value", columnDefinition = "TEXT")
     private String value;
 
     @Column(columnDefinition = "TEXT")
@@ -39,6 +39,12 @@ public class ChecklistExecutionItem {
 
     @Column
     private Boolean required;
+
+    @Column(name = "item_type", length = 20)
+    private String itemType;
+
+    @Column(columnDefinition = "TEXT")
+    private String options;
 
     public ChecklistExecutionItem() {}
 
@@ -58,4 +64,20 @@ public class ChecklistExecutionItem {
     public void setValue(String value) { this.value = value; }
     public String getObservations() { return observations; }
     public void setObservations(String observations) { this.observations = observations; }
+
+    public String getItemType() {
+        return itemType;
+    }
+
+    public void setItemType(String itemType) {
+        this.itemType = itemType;
+    }
+
+    public String getOptions() {
+        return options;
+    }
+
+    public void setOptions(String options) {
+        this.options = options;
+    }
 }

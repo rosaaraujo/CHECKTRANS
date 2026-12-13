@@ -1,14 +1,10 @@
 package es.araujo.checktrans.controller;
 
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
-import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
-import es.araujo.checktrans.exception.HeaderValueRejectedException;
-import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
@@ -51,11 +47,11 @@ public class ChecklistController {
                        @RequestParam(defaultValue = "10") int size,
                        @RequestParam(required = false) String search,
                        Model model) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "checkDate"));
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ChecklistDTO> checklistPage;
 
         if (search != null && !search.isBlank()) {
-            checklistPage = checklistService.searchByInspector(search, pageable);
+            checklistPage = checklistService.search(search, pageable);
             model.addAttribute("search", search);
         } else {
             checklistPage = checklistService.findAll(pageable);
@@ -71,7 +67,6 @@ public class ChecklistController {
     @GetMapping("/new")
     public String showCreateForm(Model model) {
         model.addAttribute("checklist", new ChecklistCreateDTO());
-        model.addAttribute("statuses", ChecklistStatus.values());
         model.addAttribute("templates", templateService.findActive());
         return VIEW_FORM;
     }
@@ -90,7 +85,6 @@ public class ChecklistController {
         createDTO.setTemplateId(templateId);
         createDTO.setName(template.getName());
         model.addAttribute("checklist", createDTO);
-        model.addAttribute("statuses", ChecklistStatus.values());
         model.addAttribute("templates", templateService.findActive());
         model.addAttribute("selectedTemplate", template);
         return VIEW_FORM;
@@ -105,7 +99,6 @@ public class ChecklistController {
             result.rejectValue("name", "checklist.name.required", "El nombre es obligatorio");
         }
         if (result.hasErrors()) {
-            model.addAttribute("statuses", ChecklistStatus.values());
             model.addAttribute("templates", templateService.findActive());
             addSelectedTemplate(model, createDTO.getTemplateId());
             return VIEW_FORM;
@@ -116,7 +109,6 @@ public class ChecklistController {
             redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
             return REDIRECT_CHECKLISTS + "/" + created.getId();
         } catch (DuplicateCodeException e) {
-            model.addAttribute("statuses", ChecklistStatus.values());
             model.addAttribute("templates", templateService.findActive());
             addSelectedTemplate(model, createDTO.getTemplateId());
             result.rejectValue("code", "duplicate", e.getMessage());
@@ -130,32 +122,6 @@ public class ChecklistController {
         model.addAttribute("checklist", checklist);
 
         return VIEW_DETAIL;
-    }
-
-    @PostMapping("/{id}/status")
-    public String updateStatus(@PathVariable Long id,
-                               @RequestParam ChecklistStatus status,
-                               RedirectAttributes redirectAttributes) {
-        try {
-            checklistService.updateStatus(id, status);
-            redirectAttributes.addFlashAttribute("success", "Estado actualizado correctamente");
-        } catch (InvalidStatusTransitionException | HeaderValueRejectedException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-        }
-        return REDIRECT_CHECKLISTS + "/" + id;
-    }
-
-    @PostMapping("/{id}/headers")
-    public String saveHeaders(@PathVariable Long id,
-                              @ModelAttribute ChecklistHeaderSaveDTO saveDTO,
-                              RedirectAttributes redirectAttributes) {
-        try {
-            checklistService.saveHeaderValues(id, saveDTO);
-            redirectAttributes.addFlashAttribute("success", "Datos de cabecera guardados");
-        } catch (HeaderValueRejectedException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-        }
-        return REDIRECT_CHECKLISTS + "/" + id;
     }
 
     @PostMapping("/{id}/delete")

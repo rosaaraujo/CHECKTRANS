@@ -40,29 +40,27 @@ PLANTILLA (definicion)
 
 ### Checklist (Lista de Chequeo)
 
-Lista de chequeo concreta asociada a un transporte.
+Definicion versionada de lo que hay que inspeccionar.
 
-| Atributo       | Tipo         | Descripcion                         |
-|----------------|--------------|-------------------------------------|
-| code           | String       | Codigo unico identificativo         |
-| transportPlate | String       | Matricula del transporte            |
-| transportType  | TransportType| Tipo de transporte                  |
-| inspectorName  | String       | Nombre del inspector                |
-| checkDate      | LocalDateTime| Fecha de la revision                |
-| status         | ChecklistStatus | Estado del ciclo de vida         |
-| observations   | String       | Observaciones generales             |
-| createdAt      | LocalDateTime| Fecha de creacion (auditoria)       |
-| updatedAt      | LocalDateTime| Fecha de modificacion (auditoria)   |
-| template       | Template (opcional) | Plantilla de origen (Fase 2)  |
-| createdBy      | User (opcional) | Usuario creador (Fase 3)         |
+| Atributo       | Tipo          | Descripcion                        |
+|----------------|---------------|------------------------------------|
+| code           | String        | Codigo unico identificativo        |
+| name           | String        | Nombre de la lista                 |
+| templateId     | Long (opcional) | Plantilla de origen              |
+| createdAt      | LocalDateTime | Fecha de creacion (auditoria)      |
+| updatedAt      | LocalDateTime | Fecha de modificacion (auditoria)  |
+
+### Ejecucion e inspecciones (Fase C, C03)
+
+Una ejecucion (`ChecklistExecution`) se hace sobre una version de lista y tiene inspecciones secuenciales (`ChecklistExecutionPhase`: code, name, inspectorName, inspectionDate, observations, completedAt), con sus cabeceras o items respondidos.
+
+**Estados (ExecutionStatus):**
+```
+IN_PROGRESS --> COMPLETED --> APPROVED
+                          \-> REJECTED
+```
 
 Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder).
-
-**Estados (ChecklistStatus):**
-```
-DRAFT --> COMPLETED --> APPROVED
-                  \-> REJECTED
-```
 
 ### ChecklistItem (Item de Lista)
 
@@ -214,14 +212,14 @@ Usuario del sistema.
 
 ## Enumeraciones
 
-### ChecklistStatus
+### ExecutionStatus
 
-| Valor     | Descripcion                       |
-|-----------|-----------------------------------|
-| DRAFT     | En edicion, no completada         |
-| COMPLETED | Todos los items respondidos       |
-| APPROVED  | Aprobada por supervisor           |
-| REJECTED  | Rechazada, requiere revision      |
+| Valor       | Descripcion                                  |
+|-------------|----------------------------------------------|
+| IN_PROGRESS | Quedan inspecciones por completar            |
+| COMPLETED   | Todas las inspecciones completadas           |
+| APPROVED    | Aprobada                                     |
+| REJECTED    | Rechazada                                    |
 
 ### TransportType
 

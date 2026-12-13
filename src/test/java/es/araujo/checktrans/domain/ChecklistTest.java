@@ -2,25 +2,10 @@ package es.araujo.checktrans.domain;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 class ChecklistTest {
-
-    @Test
-    void shouldCreateChecklistWithDefaultStatus() {
-        Checklist checklist = new Checklist();
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-
-        checklist.onCreate();
-
-        assertEquals(ChecklistStatus.DRAFT, checklist.getStatus());
-        assertNotNull(checklist.getCreatedAt());
-        assertNotNull(checklist.getUpdatedAt());
-    }
 
     @Test
     void shouldAddAndRemoveItemsInAPhase() {

@@ -36,9 +36,6 @@ public class ChecklistHeaderValue {
     @Column(nullable = false, length = 20)
     private String headerType;
 
-    @Column(name = "field_value", columnDefinition = "TEXT")
-    private String value;
-
     @Column(nullable = false)
     private Integer headerOrder;
 
@@ -89,14 +86,6 @@ public class ChecklistHeaderValue {
 
     public void setHeaderType(String headerType) {
         this.headerType = headerType;
-    }
-
-    public String getValue() {
-        return value;
-    }
-
-    public void setValue(String value) {
-        this.value = value;
     }
 
     public Integer getHeaderOrder() {

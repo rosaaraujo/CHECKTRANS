@@ -1,11 +1,8 @@
 package es.araujo.checktrans.domain;
 
-import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -33,19 +30,6 @@ public class Checklist {
     @Column(nullable = false, length = 200)
     private String name;
 
-    @Column(name = "inspector_name", nullable = false, length = 100)
-    private String inspectorName;
-
-    @Column(name = "check_date", nullable = false)
-    private LocalDateTime checkDate;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private ChecklistStatus status;
-
-    @Column(columnDefinition = "TEXT")
-    private String observations;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -71,9 +55,6 @@ public class Checklist {
     public void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-        if (status == null) {
-            status = ChecklistStatus.DRAFT;
-        }
     }
 
     @PreUpdate
@@ -95,38 +76,6 @@ public class Checklist {
 
     public void setCode(String code) {
         this.code = code;
-    }
-
-    public String getInspectorName() {
-        return inspectorName;
-    }
-
-    public void setInspectorName(String inspectorName) {
-        this.inspectorName = inspectorName;
-    }
-
-    public LocalDateTime getCheckDate() {
-        return checkDate;
-    }
-
-    public void setCheckDate(LocalDateTime checkDate) {
-        this.checkDate = checkDate;
-    }
-
-    public ChecklistStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(ChecklistStatus status) {
-        this.status = status;
-    }
-
-    public String getObservations() {
-        return observations;
-    }
-
-    public void setObservations(String observations) {
-        this.observations = observations;
     }
 
     public LocalDateTime getCreatedAt() {

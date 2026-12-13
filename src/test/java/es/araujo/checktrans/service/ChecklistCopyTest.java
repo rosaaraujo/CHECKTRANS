@@ -10,7 +10,6 @@ import es.araujo.checktrans.domain.template.ChecklistTemplateVersion;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistItemDTO;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,8 +99,6 @@ class ChecklistCopyTest {
     private ChecklistCreateDTO createDTO(ChecklistTemplate template) {
         ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
         createDTO.setCode("CT-001");
-        createDTO.setInspectorName("Inspector");
-        createDTO.setCheckDate(LocalDateTime.now());
         createDTO.setTemplateId(template.getId());
         return createDTO;
     }

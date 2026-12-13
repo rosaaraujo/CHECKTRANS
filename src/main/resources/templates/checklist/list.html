@@ -32,10 +32,10 @@
             <div class="card-body">
                 <form th:action="@{/checklists}" method="get" class="row g-3">
                     <div class="col-md-6">
-                        <label for="search" class="form-label">Buscar por inspector</label>
+                        <label for="search" class="form-label">Buscar por c&oacute;digo o nombre</label>
                         <div class="input-group">
                             <input type="text" id="search" name="search"
-                                   class="form-control" placeholder="Nombre del inspector..."
+                                   class="form-control" placeholder="C&oacute;digo o nombre de la lista..."
                                    th:value="${search}">
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-search"></i>
@@ -66,22 +66,13 @@
                 <div class="card card-checktrans h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <strong th:text="${checklist.code}">CT-001</strong>
-                        <th:block th:switch="${checklist.status.name()}">
-                            <span th:case="'DRAFT'" class="badge badge-status badge-draft">DRAFT</span>
-                            <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETED</span>
-                            <span th:case="'APPROVED'" class="badge badge-status badge-approved">APPROVED</span>
-                            <span th:case="'REJECTED'" class="badge badge-status badge-rejected">REJECTED</span>
-                        </th:block>
+                        <span class="badge bg-light text-dark" th:if="${checklist.versionNumber}" th:text="|v${checklist.versionNumber}|">v1</span>
                     </div>
                     <div class="card-body">
                         <h6 class="fw-bold" th:text="${checklist.name}">Nombre</h6>
                         <div class="mb-2">
-                            <i class="fas fa-user me-1 text-muted"></i>
-                            <span th:text="${checklist.inspectorName}">Inspector</span>
-                        </div>
-                        <div class="mb-2">
                             <i class="fas fa-calendar me-1 text-muted"></i>
-                            <span th:text="${#temporals.format(checklist.checkDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                            <span th:text="|Creada ${#temporals.format(checklist.createdAt, 'dd/MM/yyyy')}|">Creada</span>
                         </div>
                         <div th:if="${checklist.templateId != null}" class="mb-3">
                             <i class="fas fa-file-alt me-1 text-muted"></i>

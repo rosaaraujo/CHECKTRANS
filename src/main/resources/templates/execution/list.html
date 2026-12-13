@@ -42,7 +42,7 @@
                         <thead>
                             <tr>
                                 <th>Checklist</th>
-                                <th>Inspector</th>
+                                <th>Inspecci&oacute;n actual</th>
                                 <th class="d-none d-md-table-cell">Inicio</th>
                                 <th class="d-none d-md-table-cell">Fin</th>
                                 <th>Estado</th>
@@ -53,8 +53,10 @@
                             <tr th:each="exec : ${executions.content}">
                                 <td data-label="Checklist">
                                     <strong th:text="${exec.checklistCode}">CT-001</strong>
+                                    <div class="small text-muted" th:text="${exec.checklistName}">Nombre</div>
                                 </td>
-                                <td data-label="Inspector" th:text="${exec.checklistInspectorName}">Inspector</td>
+                                <td data-label="Inspección actual"
+                                    th:text="${exec.currentInspection != null ? exec.currentInspection.code + ' - ' + exec.currentInspection.name : '-'}">-</td>
                                 <td data-label="Inicio" class="d-none d-md-table-cell"
                                     th:text="${#temporals.format(exec.startDateTime, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
                                 <td data-label="Fin" class="d-none d-md-table-cell"
@@ -63,6 +65,8 @@
                                     <th:block th:switch="${exec.status.name()}">
                                         <span th:case="'IN_PROGRESS'" class="badge badge-status badge-draft">EN CURSO</span>
                                         <span th:case="'COMPLETED'" class="badge badge-status badge-completed">COMPLETADA</span>
+                                        <span th:case="'APPROVED'" class="badge badge-status badge-approved">APROBADA</span>
+                                        <span th:case="'REJECTED'" class="badge badge-status badge-rejected">RECHAZADA</span>
                                     </th:block>
                                 </td>
                                 <td data-label="Acciones" class="text-end">
