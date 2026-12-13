@@ -29,6 +29,7 @@ import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateVersionRepository;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import es.araujo.checktrans.domain.ChecklistVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -104,8 +105,8 @@ class ChecklistServiceTest {
 
         ChecklistDTO result = checklistService.create(createDTO);
 
-        assertEquals(1, result.getItems().size());
-        assertEquals("Elemento activo", result.getItems().get(0).getDescription());
+        assertEquals(1, result.getItemCount());
+        assertEquals("Elemento activo", result.getPhases().get(0).getItems().get(0).getDescription());
     }
 
     private ChecklistTemplateVersion versionWithItem(String description) {
@@ -350,9 +351,12 @@ class ChecklistServiceTest {
         Checklist checklist = new Checklist();
         checklist.setId(1L);
         checklist.setStatus(ChecklistStatus.DRAFT);
-        checklist.addHeaderValue(headerValue(10L, "TEXT"));
-        checklist.addHeaderValue(headerValue(11L, "NUMBER"));
-        checklist.addHeaderValue(headerValue(12L, "DATE"));
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(1);
+        version.addHeaderValue(headerValue(10L, "TEXT"));
+        version.addHeaderValue(headerValue(11L, "NUMBER"));
+        version.addHeaderValue(headerValue(12L, "DATE"));
+        checklist.addVersion(version);
         return checklist;
     }
 

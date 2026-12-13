@@ -23,38 +23,35 @@ class ChecklistTest {
     }
 
     @Test
-    void shouldAddItemToChecklist() {
-        Checklist checklist = new Checklist();
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
-
+    void shouldAddAndRemoveItemsInAPhase() {
+        ChecklistListPhase phase = new ChecklistListPhase();
         ChecklistItem item = new ChecklistItem();
-        item.setDescription("Llantas en buen estado");
-        item.setItemOrder(1);
 
-        checklist.addItem(item);
+        phase.addItem(item);
+        assertSame(phase, item.getPhase());
 
-        assertEquals(1, checklist.getItems().size());
-        assertSame(checklist, item.getChecklist());
+        phase.removeItem(item);
+
+        assertTrue(phase.getItems().isEmpty());
+        assertNull(item.getPhase());
     }
 
     @Test
-    void shouldRemoveItemFromChecklist() {
+    void shouldExposeThePhasesOfTheLatestVersion() {
         Checklist checklist = new Checklist();
-        checklist.setCode("CT-001");
-        checklist.setInspectorName("Inspector 1");
-        checklist.setCheckDate(LocalDateTime.now());
+        ChecklistVersion first = version(1);
+        ChecklistVersion second = version(2);
+        checklist.addVersion(second);
+        checklist.addVersion(first);
 
-        ChecklistItem item = new ChecklistItem();
-        item.setDescription("Llantas en buen estado");
-        item.setItemOrder(1);
-        checklist.addItem(item);
+        assertSame(second.getPhases(), checklist.getPhases());
+    }
 
-        checklist.removeItem(item);
-
-        assertTrue(checklist.getItems().isEmpty());
-        assertNull(item.getChecklist());
+    private ChecklistVersion version(int number) {
+        ChecklistVersion version = new ChecklistVersion();
+        version.setVersionNumber(number);
+        version.addPhase(new ChecklistListPhase());
+        return version;
     }
 
     @Test

@@ -25,6 +25,7 @@ import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import java.time.LocalDateTime;
 import java.util.List;
+import es.araujo.checktrans.dto.PhaseGroupDTO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -204,7 +205,7 @@ class ChecklistControllerTest {
         item.setDescription("Revisar luces");
         item.setItemOrder(1);
         ChecklistDTO dto = checklistWithHeader(ChecklistStatus.DRAFT);
-        dto.setItems(List.of(item));
+        dto.setPhases(List.of(new PhaseGroupDTO(1, "Fase", List.of(item))));
         when(checklistService.findById(1L)).thenReturn(dto);
         when(templateService.findActive()).thenReturn(List.of());
 
@@ -215,6 +216,34 @@ class ChecklistControllerTest {
         mockMvc.perform(post("/checklists").param("items[0].description", "Revisar luces"))
                 .andExpect(content().string(containsString("items[0].description")))
                 .andExpect(content().string(not(containsString("isPass"))));
+    }
+
+    @Test
+    void shouldRequireAName_whenThereIsNoTemplate() throws Exception {
+        when(templateService.findActive()).thenReturn(List.of());
+
+        mockMvc.perform(post("/checklists")
+                        .param("code", "CT-001")
+                        .param("inspectorName", "Inspector 1")
+                        .param("checkDate", "2024-01-15T10:00"))
+                .andExpect(view().name("checklist/form"))
+                .andExpect(model().attributeHasFieldErrors("checklist", "name"));
+    }
+
+    @Test
+    void shouldShowPhasesAndItemOptions_inDetail() throws Exception {
+        ChecklistItemDTO item = new ChecklistItemDTO();
+        item.setDescription("Estado");
+        item.setItemType("SELECT");
+        item.setOptions("Bueno-Malo");
+        ChecklistDTO dto = checklistWithHeader(ChecklistStatus.DRAFT);
+        dto.setPhases(List.of(new PhaseGroupDTO(1, "Cabina", List.of(item)),
+                new PhaseGroupDTO(2, "Remolque", List.of())));
+        when(checklistService.findById(1L)).thenReturn(dto);
+
+        mockMvc.perform(get("/checklists/1"))
+                .andExpect(content().string(containsString("Bueno-Malo")))
+                .andExpect(content().string(containsString("Remolque")));
     }
 
     @Test
@@ -254,6 +283,7 @@ class ChecklistControllerTest {
 
         mockMvc.perform(post("/checklists")
                         .param("code", "CT-001")
+                        .param("name", "Lista")
                         .param("inspectorName", "Inspector 1")
                         .param("checkDate", "2024-01-15T10:00"))
                 .andExpect(status().isOk())

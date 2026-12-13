@@ -45,7 +45,17 @@
                                          th:errors="*{code}">Error</div>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-md-8">
+                                    <label for="name" class="form-label required">Nombre</label>
+                                    <input type="text" id="name" th:field="*{name}"
+                                           class="form-control" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'"
+                                           maxlength="200">
+                                    <div class="form-text">Si se deja vac&iacute;o se usa el de la plantilla</div>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}"
+                                         th:errors="*{name}">Error</div>
+                                </div>
+
+                                <div class="col-md-6">
                                     <label for="inspectorName" class="form-label required">Inspector</label>
                                     <input type="text" id="inspectorName" th:field="*{inspectorName}"
                                            class="form-control" th:classappend="${#fields.hasErrors('inspectorName')} ? 'is-invalid'"
@@ -54,7 +64,7 @@
                                          th:errors="*{inspectorName}">Error</div>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <label for="checkDate" class="form-label required">Fecha de Revisi&oacute;n</label>
                                     <input type="datetime-local" id="checkDate" th:field="*{checkDate}"
                                            class="form-control" th:classappend="${#fields.hasErrors('checkDate')} ? 'is-invalid'" required>

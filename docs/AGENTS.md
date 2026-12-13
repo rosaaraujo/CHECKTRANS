@@ -37,6 +37,8 @@ checktrans/
 │   │   │   │   ├── AuditableEntity.java
 │   │   │   │   ├── Checklist.java
 │   │   │   │   ├── ChecklistItem.java
+│   │   │   │   ├── ChecklistVersion.java
+│   │   │   │   ├── ChecklistListPhase.java
 │   │   │   │   ├── enums/
 │   │   │   │   │   ├── ChecklistStatus.java
 │   │   │   │   │   ├── TransportType.java
@@ -69,7 +71,6 @@ checktrans/
 │   │   │   │   └── GlobalExceptionHandler.java
 │   │   │   ├── repository/
 │   │   │   │   ├── ChecklistRepository.java
-│   │   │   │   ├── ChecklistItemRepository.java
 │   │   │   │   └── template/
 │   │   │   │       ├── ChecklistTemplateRepository.java
 │   │   │   │       ├── ChecklistTemplateVersionRepository.java
@@ -464,7 +465,7 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 ```
 
 ### Tests
-- **Totales**: 157, BUILD SUCCESS (Fase C, C01).
+- **Totales**: 164, BUILD SUCCESS (Fase C, C02).
 - Fase 4: 14 tests de integración cubren CRUD por código, activos, versiones, fases, ítems, cascade delete, variantes de ItemType, transición de ChecklistExecutionStatus.
 - Fase 5: 11 tests unitarios de servicio (Mockito) + 9 tests MVC (MockMvc) cubren CRUD completo, validación, búsqueda, soft delete.
 - Fase 6: 5 nuevos tests unitarios de servicio (findVersionsByTemplateId, findVersionById, version mismatch, error cases) + 2 nuevos tests MVC (version history, version detail). 16 tests de servicio total + 11 tests MVC total.
@@ -474,6 +475,11 @@ ChecklistTemplate (1) ─── * ChecklistTemplateVersion (1) ─── * Check
 - `ChecklistTemplateService` recibe la plantilla entera (`ChecklistTemplateCreateDTO`), la valida y crea una versión; el orden es la posición en el formulario.
 - `static/js/template-editor.js` renumera los nombres de los campos (`phases[0].items[1].code`) al añadir, mover o eliminar filas.
 - `TemplateContentException` lleva los errores por campo; el formulario los pinta junto a cada uno.
+
+### Estructura de las listas (Fase C, C02)
+- `Checklist` tiene nombre y versiones (`ChecklistVersion`); cada versión, sus cabeceras y fases (`ChecklistListPhase`) con items.
+- `Checklist.getPhases()` y `getHeaderValues()` devuelven los de la última versión.
+- La versión 1 copia la versión activa de la plantilla; las tablas de archivos por fase de más arriba no reflejan estos cambios.
 
 ### Versionado de Plantillas (Fase 6)
 - `ChecklistTemplate.create()` crea automáticamente la versión inicial (v1) con `activeVersion=true` y `publicationDate=LocalDate.now()`.

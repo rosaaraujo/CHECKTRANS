@@ -4,6 +4,8 @@ import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.domain.ChecklistExecution;
 import es.araujo.checktrans.domain.ChecklistExecutionItem;
 import es.araujo.checktrans.domain.ChecklistExecutionPhase;
+import es.araujo.checktrans.domain.ChecklistItem;
+import es.araujo.checktrans.domain.ChecklistListPhase;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
@@ -18,7 +20,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -69,34 +70,21 @@ public class ChecklistExecutionService {
         execution.setStartDateTime(LocalDateTime.now());
         execution.setStatus(ExecutionStatus.IN_PROGRESS);
 
-        if (checklist.getItems() != null) {
-            Map<Integer, List<es.araujo.checktrans.domain.ChecklistItem>> itemsByPhase =
-                    checklist.getItems().stream()
-                            .collect(Collectors.groupingBy(
-                                    item -> item.getPhaseOrder() != null ? item.getPhaseOrder() : 0));
+        for (ChecklistListPhase listPhase : checklist.getPhases()) {
+            ChecklistExecutionPhase phase = new ChecklistExecutionPhase();
+            phase.setCode(listPhase.getCode());
+            phase.setName(listPhase.getName());
+            phase.setPhaseOrder(listPhase.getPhaseOrder());
 
-            for (Map.Entry<Integer, List<es.araujo.checktrans.domain.ChecklistItem>> entry : itemsByPhase.entrySet()) {
-                List<es.araujo.checktrans.domain.ChecklistItem> phaseItems = entry.getValue();
-                String phaseName = phaseItems.stream()
-                        .findFirst()
-                        .map(item -> item.getPhaseName() != null ? item.getPhaseName() : "")
-                        .orElse("");
-
-                ChecklistExecutionPhase phase = new ChecklistExecutionPhase();
-                phase.setCode("PHASE_" + entry.getKey());
-                phase.setName(phaseName);
-                phase.setPhaseOrder(entry.getKey());
-
-                for (es.araujo.checktrans.domain.ChecklistItem checklistItem : phaseItems) {
-                    ChecklistExecutionItem execItem = new ChecklistExecutionItem();
-                    execItem.setCode(checklistItem.getCode() != null ? checklistItem.getCode() : "ITEM_" + checklistItem.getItemOrder());
-                    execItem.setDescription(checklistItem.getDescription());
-                    execItem.setItemOrder(checklistItem.getItemOrder());
-                    execItem.setRequired(checklistItem.getRequired());
-                    phase.addItem(execItem);
-                }
-                execution.addPhase(phase);
+            for (ChecklistItem checklistItem : listPhase.getItems()) {
+                ChecklistExecutionItem execItem = new ChecklistExecutionItem();
+                execItem.setCode(checklistItem.getCode() != null ? checklistItem.getCode() : "ITEM_" + checklistItem.getItemOrder());
+                execItem.setDescription(checklistItem.getDescription());
+                execItem.setItemOrder(checklistItem.getItemOrder());
+                execItem.setRequired(checklistItem.getRequired());
+                phase.addItem(execItem);
             }
+            execution.addPhase(phase);
         }
 
         ChecklistExecution saved = executionRepository.save(execution);

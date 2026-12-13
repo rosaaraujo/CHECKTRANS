@@ -217,7 +217,13 @@ class ChecklistExecutionServiceTest {
         checklistItem.setRequired(true);
         Checklist checklist = new Checklist();
         checklist.setId(1L);
-        checklist.addItem(checklistItem);
+        es.araujo.checktrans.domain.ChecklistListPhase listPhase = new es.araujo.checktrans.domain.ChecklistListPhase();
+        listPhase.setPhaseOrder(1);
+        listPhase.addItem(checklistItem);
+        es.araujo.checktrans.domain.ChecklistVersion version = new es.araujo.checktrans.domain.ChecklistVersion();
+        version.setVersionNumber(1);
+        version.addPhase(listPhase);
+        checklist.addVersion(version);
         when(checklistRepository.findById(1L)).thenReturn(Optional.of(checklist));
         when(executionRepository.save(any(ChecklistExecution.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<ChecklistExecution> captor = ArgumentCaptor.forClass(ChecklistExecution.class);

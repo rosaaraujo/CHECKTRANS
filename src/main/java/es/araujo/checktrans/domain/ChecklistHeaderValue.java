@@ -20,9 +20,9 @@ public class ChecklistHeaderValue {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "checklist_id", nullable = false)
+    @JoinColumn(name = "version_id", nullable = false)
     @JsonIgnore
-    private Checklist checklist;
+    private ChecklistVersion version;
 
     @Column(name = "header_id")
     private Long headerId;
@@ -57,14 +57,6 @@ public class ChecklistHeaderValue {
 
     public void setId(Long id) {
         this.id = id;
-    }
-
-    public Checklist getChecklist() {
-        return checklist;
-    }
-
-    public void setChecklist(Checklist checklist) {
-        this.checklist = checklist;
     }
 
     public Long getHeaderId() {
@@ -129,5 +121,13 @@ public class ChecklistHeaderValue {
 
     public void setOptions(String options) {
         this.options = options;
+    }
+
+    public ChecklistVersion getVersion() {
+        return version;
+    }
+
+    public void setVersion(ChecklistVersion version) {
+        this.version = version;
     }
 }

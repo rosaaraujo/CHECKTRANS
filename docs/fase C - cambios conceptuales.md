@@ -24,7 +24,7 @@ Estados: Pendiente, En curso, Hecho, Descartado.
 | Punto | Título | Estado | Fecha | Tests | Notas |
 |-------|--------|--------|-------|-------|-------|
 | C01 | Plantilla completa en una sola página | Hecho | 13/12/2026 | 157 en verde (antes 223: se retiran los de las pantallas eliminadas); probado en la app con PostgreSQL 16 | Script `V2`. Los items de lista de opciones se comportan como SI-NO-NA en listas y ejecuciones hasta C02 y C03 |
-| C02 | Estructura de la lista: versiones y fases | Pendiente | | | |
+| C02 | Estructura de la lista: versiones y fases | Hecho | 13/12/2026 | 164 en verde; probado en la app con PostgreSQL 16 | Script `V3`, que borra listas y ejecuciones. Los elementos adicionales siguen hasta C05 |
 | C03 | Ejecución por inspecciones | Pendiente | | | |
 | C04 | Visualización de listas y ejecuciones | Pendiente | | | |
 | C05 | Edición de la lista | Pendiente | | | |
@@ -141,10 +141,55 @@ Se podrán definir items de lista de opciones, pero las listas y ejecuciones seg
 
 ### C02 - Estructura de la lista: versiones y fases
 
-- Hoy `ChecklistService.create` copia cabeceras e items, pero la lista no tiene fases propias, pierde las vacías y no copia las opciones de los `SELECT`.
-- Posible fallo actual, sin comprobar: la descripción de un item admite 255 caracteres en la lista y 500 en la plantilla. Comprobarlo con un test.
-- Entidades de versión y fase de lista; la versión 1 es copia completa de la plantilla. Script `V3`.
-- Desaparecen los "elementos adicionales" (`checklist/form.html`, `checklist-form.js`, `ChecklistCreateDTO.items`).
+#### Qué pasa hoy
+
+- La lista no tiene fases propias: cada item guarda el nombre y el orden de su fase. Una fase sin items se pierde.
+- No se copian las opciones de los items de lista de opciones.
+- La descripción de un item admite 500 caracteres en la plantilla y 255 en la lista, así que una plantilla válida puede hacer fallar la creación. Se confirmará con un test antes de corregirlo.
+- La lista no tiene nombre ni versiones.
+
+#### Qué cambia
+
+- La lista pasa a tener nombre (obligatorio; se propone el de la plantilla) y versiones.
+- Al crearla se genera la versión 1, copia completa de la versión activa de la plantilla: cabeceras, todas las fases (también las vacías) e items con su tipo, opciones y obligatorio. Cambiar después la plantilla no la afecta.
+- Se anota de qué versión de plantilla salió.
+- El detalle muestra las fases, incluidas las vacías, y el tipo y las opciones de cada item.
+
+Modificar la lista (y crear la versión 2) es C05.
+
+#### Se queda como está hasta C03
+
+- Inspector, fecha, observaciones y estados siguen en la lista.
+- Los valores de cabecera se siguen rellenando en el detalle, sobre la versión 1.
+- La ejecución solo cambia lo necesario para leer las fases e items de la última versión.
+
+#### Base de datos (`V3`)
+
+- Tablas nuevas: versiones de lista y fases de lista.
+- Los items cuelgan de la fase (con `options` y descripción de 500) y los valores de cabecera, de la versión.
+- `checklists` gana el nombre y el número de versión de plantilla.
+- **Borra las listas y ejecuciones existentes** (acordado: son de prueba). Las plantillas no se tocan.
+
+#### Código
+
+- Entidades `ChecklistVersion` y `ChecklistListPhase`.
+- Cambios en `ChecklistService`, `ChecklistExecutionService`, sus DTO, `ChecklistController` y las vistas `checklist/`.
+
+#### Tests
+
+Copia completa con fase vacía y opciones, descripción de 500 caracteres, independencia respecto a la plantilla, ejecución a partir de las fases de la versión y migración `V3`.
+
+#### Decidido: elementos adicionales y listas en blanco (13/12/2026)
+
+Los "elementos adicionales" del alta se mantienen hasta C05, guardados en una fase "Elementos adicionales" (código `ADIC`), la última de la lista.
+
+#### Notas de la implementación
+
+- Confirmado con un test antes de corregirlo: una descripción de más de 255 caracteres hacía fallar la creación de la lista.
+- El nombre solo se puede dejar vacío si se parte de una plantilla.
+- El orden de los items es ahora por fase, no global.
+- La ejecución incluye también las fases sin items.
+- Se eliminan `ChecklistItemRepository` y `ChecklistHeaderValueRepository`, que no se usaban.
 
 ### C03 - Ejecución por inspecciones
 
@@ -192,3 +237,6 @@ Recorrido final: crear una plantilla en una página, crear una lista, ejecutar l
 | C01 | Alta completa en `/templates/new`, plegar una fase y cancelar su borrado | Plantilla creada con cabecera, fase e item en la versión 1 |
 | C01 | Crear una lista desde la plantilla nueva | La lista lleva la cabecera de la versión activa |
 | C01 | Plegar "Datos" y "Cabeceras" y guardar con el botón del final | Las secciones se pliegan y la plantilla se graba |
+| C02 | Arrancar con `V3` sobre una base en la versión anterior con una lista | Migración aplicada; la lista anterior se borra y las plantillas se conservan |
+| C02 | Crear una lista desde una plantilla con descripción de 400 caracteres, lista de opciones, fase vacía y un elemento adicional | Versión 1 con las tres fases, las opciones y el nombre de la plantilla |
+| C02 | Ejecutar la lista | La ejecución tiene las tres fases |

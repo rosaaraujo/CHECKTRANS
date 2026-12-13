@@ -14,6 +14,9 @@ public class ChecklistCreateDTO {
     @Size(max = 20, message = "{checklist.code.max}")
     private String code;
 
+    @Size(max = 200, message = "{checklist.name.max}")
+    private String name;
+
     @NotBlank(message = "{checklist.inspectorName.required}")
     @Size(max = 100, message = "{checklist.inspectorName.max}")
     private String inspectorName;
@@ -78,5 +81,13 @@ public class ChecklistCreateDTO {
 
     public void setTemplateId(Long templateId) {
         this.templateId = templateId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 }

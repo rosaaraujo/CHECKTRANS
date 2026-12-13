@@ -56,6 +56,8 @@ Lista de chequeo concreta asociada a un transporte.
 | template       | Template (opcional) | Plantilla de origen (Fase 2)  |
 | createdBy      | User (opcional) | Usuario creador (Fase 3)         |
 
+Desde la Fase C (C02) la lista tiene `name`, `templateVersionNumber` y versiones: cada `ChecklistVersion` contiene sus valores de cabecera y sus fases (`ChecklistListPhase`: code, name, description, phaseOrder), y cada fase sus items (code, description, itemType, options, required, itemOrder).
+
 **Estados (ChecklistStatus):**
 ```
 DRAFT --> COMPLETED --> APPROVED

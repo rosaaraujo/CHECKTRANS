@@ -4,9 +4,7 @@ import es.araujo.checktrans.domain.enums.ChecklistStatus;
 import es.araujo.checktrans.dto.ChecklistCreateDTO;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistHeaderSaveDTO;
-import es.araujo.checktrans.dto.ChecklistItemDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
-import es.araujo.checktrans.dto.PhaseGroupDTO;
 import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.HeaderValueRejectedException;
@@ -15,11 +13,6 @@ import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
 import jakarta.validation.Valid;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -95,6 +88,7 @@ public class ChecklistController {
         }
         ChecklistCreateDTO createDTO = new ChecklistCreateDTO();
         createDTO.setTemplateId(templateId);
+        createDTO.setName(template.getName());
         model.addAttribute("checklist", createDTO);
         model.addAttribute("statuses", ChecklistStatus.values());
         model.addAttribute("templates", templateService.findActive());
@@ -107,6 +101,9 @@ public class ChecklistController {
                          BindingResult result,
                          Model model,
                          RedirectAttributes redirectAttributes) {
+        if (createDTO.getTemplateId() == null && (createDTO.getName() == null || createDTO.getName().isBlank())) {
+            result.rejectValue("name", "checklist.name.required", "El nombre es obligatorio");
+        }
         if (result.hasErrors()) {
             model.addAttribute("statuses", ChecklistStatus.values());
             model.addAttribute("templates", templateService.findActive());
@@ -131,25 +128,6 @@ public class ChecklistController {
     public String detail(@PathVariable Long id, Model model) {
         ChecklistDTO checklist = checklistService.findById(id);
         model.addAttribute("checklist", checklist);
-
-        List<ChecklistItemDTO> items = checklist.getItems();
-        if (items != null && !items.isEmpty()) {
-            Map<Integer, List<ChecklistItemDTO>> grouped = items.stream()
-                    .collect(Collectors.groupingBy(
-                            i -> i.getPhaseOrder() != null ? i.getPhaseOrder() : 0));
-            List<PhaseGroupDTO> phaseGroups = new ArrayList<>();
-            for (Map.Entry<Integer, List<ChecklistItemDTO>> entry : grouped.entrySet()) {
-                Integer order = entry.getKey();
-                List<ChecklistItemDTO> groupItems = entry.getValue();
-                String name = groupItems.stream()
-                        .map(ChecklistItemDTO::getPhaseName)
-                        .filter(n -> n != null && !n.isBlank())
-                        .findFirst().orElse("");
-                phaseGroups.add(new PhaseGroupDTO(order, name, groupItems));
-            }
-            phaseGroups.sort(Comparator.comparing(PhaseGroupDTO::getPhaseOrder));
-            model.addAttribute("phaseGroups", phaseGroups);
-        }
 
         return VIEW_DETAIL;
     }

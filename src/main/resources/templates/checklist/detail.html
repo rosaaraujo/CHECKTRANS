@@ -20,6 +20,10 @@
                 <h1>
                     Lista <span th:text="${checklist.code}">CT-001</span>
                 </h1>
+                <p class="text-muted mb-0">
+                    <span th:text="${checklist.name}">Nombre</span>
+                    <span th:if="${checklist.versionNumber}" th:text="|· versión ${checklist.versionNumber}|"></span>
+                </p>
             </div>
             <div class="page-actions">
                 <a th:href="@{/checklists}" class="btn btn-outline-secondary">
@@ -66,6 +70,8 @@
                             <label class="text-muted small">Plantilla base</label>
                             <p class="fw-bold mb-0">
                                 <a th:href="@{/templates/{id}(id=${checklist.templateId})}" th:text="${checklist.templateName}">Plantilla</a>
+                                <span th:if="${checklist.templateVersionNumber}" class="text-muted fw-normal"
+                                      th:text="|(versión ${checklist.templateVersionNumber})|"></span>
                             </p>
                         </div>
 
@@ -128,15 +134,12 @@
                     </div>
                 </div>
 
-                <div th:each="group : ${phaseGroups}" class="card card-checktrans mb-4">
+                <div th:each="group : ${checklist.phases}" class="card card-checktrans mb-4">
                     <div class="card-header">
                         <h5>
                             <i class="fas fa-tasks me-2"></i>
-                            <th:block th:if="${group.phaseOrder == 0}">Elementos Adicionales</th:block>
-                            <th:block th:unless="${group.phaseOrder == 0}">
-                                Fase <span th:text="${group.phaseOrder}"></span>:
-                                <span th:text="${group.phaseName}"></span>
-                            </th:block>
+                            Fase <span th:text="${group.phaseOrder}"></span>:
+                            <span th:text="${group.phaseName}"></span>
                         </h5>
                     </div>
                     <div class="table-responsive">
@@ -145,6 +148,8 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Descripci&oacute;n</th>
+                                    <th>Tipo</th>
+                                    <th>Obligatorio</th>
                                     <th>Observaciones</th>
                                 </tr>
                             </thead>
@@ -152,10 +157,13 @@
                                 <tr th:each="item : ${group.items}">
                                     <td data-label="#" th:text="${item.itemOrder}">1</td>
                                     <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
+                                    <td data-label="Tipo"
+                                        th:text="${item.itemType == 'SELECT' ? item.options : 'SI-NO-NA'}">SI-NO-NA</td>
+                                    <td data-label="Obligatorio" th:text="${item.required == true ? 'SÍ' : 'NO'}">NO</td>
                                     <td data-label="Observaciones" th:text="${item.observations}">-</td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(group.items)}">
-                                    <td colspan="3" class="text-center py-4 text-muted">
+                                    <td colspan="5" class="text-center py-4 text-muted">
                                         <i class="fas fa-inbox me-2"></i>Sin elementos registrados
                                     </td>
                                 </tr>
@@ -163,20 +171,12 @@
                         </table>
                     </div>
                 </div>
-                <div th:if="${#lists.isEmpty(checklist.items)}" class="card card-checktrans">
+                <div th:if="${#lists.isEmpty(checklist.phases)}" class="card card-checktrans">
                     <div class="card-header">
                         <h5><i class="fas fa-tasks me-2"></i>Elementos de la Lista</h5>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-checktrans">
-                            <tbody>
-                                <tr>
-                                    <td class="text-center py-4 text-muted">
-                                        <i class="fas fa-inbox me-2"></i>Sin elementos registrados
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <div class="card-body text-center text-muted">
+                        <i class="fas fa-inbox me-2"></i>Sin elementos registrados
                     </div>
                 </div>
             </div>

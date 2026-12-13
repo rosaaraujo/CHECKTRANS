@@ -22,6 +22,7 @@ class ChecklistRepositoryTest {
     void shouldSaveAndFindChecklist() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-001");
+        checklist.setName("Lista");
         checklist.setInspectorName("Inspector 1");
         checklist.setCheckDate(LocalDateTime.now());
         checklist.setStatus(ChecklistStatus.DRAFT);
@@ -37,6 +38,7 @@ class ChecklistRepositoryTest {
     void shouldCheckCodeExistence() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-UNIQUE");
+        checklist.setName("Lista");
         checklist.setInspectorName("Inspector 1");
         checklist.setCheckDate(LocalDateTime.now());
         checklist.setStatus(ChecklistStatus.DRAFT);
@@ -51,6 +53,7 @@ class ChecklistRepositoryTest {
     void shouldFindByInspectorName() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-002");
+        checklist.setName("Lista");
         checklist.setInspectorName("Juan Perez");
         checklist.setCheckDate(LocalDateTime.now());
         checklist.setStatus(ChecklistStatus.DRAFT);
@@ -68,6 +71,7 @@ class ChecklistRepositoryTest {
     void shouldFindByInspector() {
         Checklist checklist = new Checklist();
         checklist.setCode("CT-003");
+        checklist.setName("Lista");
         checklist.setInspectorName("Maria Lopez");
         checklist.setCheckDate(LocalDateTime.now());
         checklist.setStatus(ChecklistStatus.DRAFT);
