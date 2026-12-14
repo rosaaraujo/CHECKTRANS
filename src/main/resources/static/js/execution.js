@@ -86,9 +86,190 @@
         }
     });
 
+    var MAX_SIDE = 1600;
+
+    var PENDING = 'checktrans.photoPending';
+    var UNREADABLE = 'No se puede leer esa imagen';
+
+    function toJpeg(source, width, height) {
+        return new Promise(function (resolve, reject) {
+            var scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.round(width * scale);
+            canvas.height = Math.round(height * scale);
+            var context = canvas.getContext('2d');
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(source, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(function (blob) {
+                if (blob) {
+                    resolve(blob);
+                } else {
+                    reject(new Error(UNREADABLE));
+                }
+            }, 'image/jpeg', 0.8);
+        });
+    }
+
+    function decode(blob) {
+        return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(blob);
+            var image = new Image();
+            image.onload = function () {
+                URL.revokeObjectURL(url);
+                resolve(toJpeg(image, image.naturalWidth, image.naturalHeight));
+            };
+            image.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error(UNREADABLE));
+            };
+            image.src = url;
+        });
+    }
+
+    function shrink(file) {
+        return file.arrayBuffer().catch(function () {
+            throw new Error('El móvil no ha entregado la foto a la página');
+        }).then(function (content) {
+            if (!content.byteLength) {
+                throw new Error('La foto ha llegado vacía');
+            }
+            var copy = new Blob([content], { type: file.type || 'image/jpeg' });
+            return decode(copy).catch(function (error) {
+                if (!window.createImageBitmap) {
+                    throw error;
+                }
+                return window.createImageBitmap(copy, { resizeWidth: MAX_SIDE }).then(function (bitmap) {
+                    return toJpeg(bitmap, bitmap.width, bitmap.height);
+                }, function () {
+                    throw error;
+                });
+            });
+        });
+    }
+
+    function say(field, text, failed) {
+        var message = field.querySelector('[data-photo-message]');
+        message.textContent = text;
+        message.className = 'small mt-1 ' + (failed ? 'text-danger fw-bold' : 'text-muted');
+    }
+
+    function send(field, url, body) {
+        var token = field.closest('form').querySelector('input[name="_csrf"]').value;
+        return fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token }, body: body })
+            .then(function (response) {
+                return response.json().catch(function () {
+                    throw new Error('No se ha podido guardar la foto. Recargue la página');
+                }).then(function (data) {
+                    if (!response.ok) {
+                        throw new Error(data.error || 'No se ha podido guardar la foto');
+                    }
+                    return data;
+                });
+            });
+    }
+
+    function showPhoto(field, url) {
+        var image = field.querySelector('img');
+        if (url) {
+            image.src = url;
+        } else {
+            image.removeAttribute('src');
+        }
+        field.classList.toggle('has-photo', Boolean(url));
+        field.querySelector('.answer').value = url ? 'foto' : '';
+        updateSummary();
+    }
+
+    function photoTask(field, task) {
+        say(field, '', false);
+        field.classList.add('busy');
+        task().catch(function (error) {
+            say(field, error.message, true);
+        }).then(function () {
+            field.classList.remove('busy');
+        });
+    }
+
+    document.addEventListener('change', function (event) {
+        var input = event.target;
+        var field = input.closest('.photo-field');
+        if (!field || input.type !== 'file' || !input.files.length) {
+            return;
+        }
+        var file = input.files[0];
+        sessionStorage.removeItem(PENDING);
+        photoTask(field, function () {
+            say(field, 'Preparando la foto…', false);
+            return shrink(file).then(function (blob) {
+                input.value = '';
+                say(field, 'Subiendo la foto…', false);
+                var body = new FormData();
+                body.append('file', blob, 'foto.jpg');
+                return send(field, field.dataset.photoUrl, body);
+            }).then(function (data) {
+                showPhoto(field, data.url);
+                say(field, 'Foto guardada', false);
+            }).finally(function () {
+                input.value = '';
+            });
+        });
+    });
+
+    document.addEventListener('click', function (event) {
+        var view = event.target.closest('[data-photo-view]');
+        if (view) {
+            var modal = document.getElementById('photoModal');
+            modal.querySelector('img').src = view.querySelector('img').src;
+            window.bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+        var remove = event.target.closest('[data-photo-remove]');
+        if (remove && window.confirm('¿Quitar la foto?')) {
+            var field = remove.closest('.photo-field');
+            photoTask(field, function () {
+                return send(field, field.dataset.photoUrl + '/delete').then(function () {
+                    showPhoto(field, null);
+                });
+            });
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        var field = event.target.closest('.photo-field');
+        if (field && event.target.type === 'file') {
+            sessionStorage.setItem(PENDING, field.dataset.photoUrl);
+        }
+    });
+
+    document.addEventListener('cancel', function (event) {
+        if (event.target.type === 'file') {
+            sessionStorage.removeItem(PENDING);
+        }
+    }, true);
+
+    document.addEventListener('submit', function (event) {
+        var busy = document.querySelector('.photo-field.busy');
+        if (busy) {
+            event.preventDefault();
+            say(busy, 'Espere a que termine de subirse la foto', true);
+        }
+    });
+
+    window.addEventListener('load', function () {
+        var pending = sessionStorage.getItem(PENDING);
+        sessionStorage.removeItem(PENDING);
+        document.querySelectorAll('.photo-field').forEach(function (field) {
+            if (field.dataset.photoUrl === pending) {
+                say(field, 'La página se ha recargado y la foto no ha llegado. Hágala con la cámara del móvil '
+                        + 'y pulse "Elegir foto"', true);
+                field.scrollIntoView({ block: 'center' });
+            }
+        });
+    });
+
     window.addEventListener('load', function () {
         var current = document.querySelector('.inspection-card[data-current]');
-        if (current && !window.location.hash && window.matchMedia('(max-width: 767.98px)').matches) {
+        if (current && !current.querySelector('[data-photo-message].text-danger') && !window.location.hash && window.matchMedia('(max-width: 767.98px)').matches) {
             current.scrollIntoView({ behavior: 'instant', block: 'start' });
         }
     });

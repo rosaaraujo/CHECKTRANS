@@ -56,12 +56,19 @@ public record ExecutionViewDTO(Long id, String status, LocalDateTime startDateTi
                         .toList(),
                 phase.getItems().stream()
                         .map(i -> new ItemView(i.getCode(), i.getDescription(), i.getItemType(),
-                                Boolean.TRUE.equals(i.getRequired()), i.getValue(), i.getObservations()))
+                                Boolean.TRUE.equals(i.getRequired()), answer(i), i.getObservations()))
                         .toList(),
                 phase.getElements().stream()
                         .map(ExecutionViewDTO::element)
                         .toList(),
                 phase.getColor(), phase.getIcon());
+    }
+
+    private static String answer(ChecklistExecutionItemDTO item) {
+        if ("PHOTO".equals(item.getItemType()) && item.getValue() != null) {
+            return "/api/verFoto?id=" + item.getValue();
+        }
+        return item.getValue();
     }
 
     private static ElementView element(ElementResult element) {

@@ -72,7 +72,7 @@ Crear plantillas y listas completas, con todas sus características, enviando un
 | `phases[].code` / `name` | Sí | Hasta 20, único / hasta 200 |
 | `items[].code` | Sí | Hasta 20, único dentro de la fase |
 | `items[].description` | Sí | Hasta 500 |
-| `items[].itemType` | Sí | `YES_NO_NA`, `SELECT`, `TEXT`, `NUMBER`, `DATE` |
+| `items[].itemType` | Sí | `YES_NO_NA`, `SELECT`, `TEXT`, `NUMBER`, `DATE`, `PHOTO` |
 | `items[].options` | En `SELECT` | Dos o más, distintas, separadas por guion |
 | `elements[].name` | Sí | Único en la fase; al menos una característica |
 | `characteristics[].type` | Sí | `TEXT`, `NUMBER`, `DATE`, `SELECT` |
@@ -161,6 +161,10 @@ Implementado el 13/12/2026. Otras aplicaciones podrán iniciar una ejecución de
 - **Siempre crea una ejecución nueva**, aunque haya otra en curso de la misma lista.
 - `400` sin crear nada: falta una cabecera obligatoria, código desconocido, número o fecha (`aaaa-mm-dd`) no válidos, opción que no existe, lista sin contenido. `404`: la lista no existe.
 - `201` con `Location` y el mismo JSON que `verEjecucion`.
+
+### `GET /api/verFoto?id=5` (F5)
+
+Devuelve la imagen JPEG de una foto, con la clave de la API. En `verEjecucion`, el `value` de un item `PHOTO` es esta dirección.
 
 ### `GET /api/verEjecucion?id=7`
 

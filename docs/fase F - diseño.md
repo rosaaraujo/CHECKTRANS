@@ -8,6 +8,7 @@
 | F2 | Constructor visual de plantillas y listas | Hecho | 14/12/2026 | 251 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
 | F3 | Edición en el constructor | Hecho | 14/12/2026 | 258 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
 | F4 | Colores e iconos | Hecho | 14/12/2026 | 263 en verde | Probado en el navegador a 1200 y 390 px |
+| F5 | Items de tipo foto | Hecho | 14/12/2026 | 269 en verde | Probado en el navegador a 390 px con imágenes generadas; cámara comprobada en un móvil |
 
 ## F1: ejecución e inspección en móvil
 
@@ -190,6 +191,46 @@ Guardado, herencia de plantilla a lista, versión nueva, conservación al usar e
 - Constructor: un botón en los datos generales y otro en cada fase abre el selector. El editor actual los conserva en campos ocultos.
 - Además de lo explicado, se ven en el listado de plantillas, y el JSON de plantillas también los admite.
 
+## F5: items de tipo foto
+
+### Qué hace
+
+Se añade el tipo de item **Foto** a plantillas y listas. Al ejecutar, se hace una foto o se elige una ya guardada, y queda adjunta a la inspección de la fase del item.
+
+### Comportamiento
+
+- En el constructor visual hay una casilla "Foto" en el grupo Item; el editor actual también ofrece el tipo. Las listas lo heredan de la plantilla.
+- En la inspección el item tiene dos botones: "Hacer foto" (abre la cámara) y "Elegir foto" (galería o carpetas). En un ordenador ambos abren el selector de archivos.
+- Una foto por item. Se puede cambiar o quitar mientras la inspección está abierta.
+- La foto se sube al elegirla, sin esperar a "Guardar", para no perderla si el móvil recarga la página.
+- El navegador la reduce antes de subirla (1600 px de lado mayor, JPEG), lo que además quita datos como la ubicación.
+- Si el item es obligatorio, no se puede completar la inspección sin foto.
+- En la inspección completada y en la consulta se ve una miniatura que se amplía al tocarla.
+- Solo ven las fotos los usuarios con sesión; solo administradores e inspectores las añaden o quitan.
+
+### Almacenamiento
+
+En PostgreSQL, en una tabla propia (script Flyway `V10`), ligada al item de la ejecución. Así entran en la copia de seguridad de la base de datos y no hace falta otro volumen en el despliegue. La base de datos crecerá unos 200-500 KB por foto. El servidor solo admite imágenes JPEG de hasta 5 MB.
+
+### API
+
+El JSON de plantillas y listas admite `"itemType": "PHOTO"`. `GET /api/verEjecucion` devuelve en el item la dirección de la foto, que se descarga con la clave de la API.
+
+### Fuera de F5
+
+Varias fotos por item, fotos en cabeceras, elementos u observaciones, subir fotos por API, anotar sobre la foto y adjuntar documentos.
+
+### Tests
+
+Guardar el tipo en plantilla y lista, subir, cambiar y quitar, obligatorio al completar, rechazo de archivos no válidos, permisos por rol, inspección cerrada, API y la migración.
+
+### Implementación
+
+- `V10__fotos_de_inspeccion.sql`: tabla `checklist_execution_photos`. El valor del item es el número de su foto.
+- `ChecklistExecutionService`: adjuntar, quitar y leer; `PhotoValidator` solo admite JPEG de hasta 5 MB y 6000 px de lado.
+- Pantalla: `POST .../inspections/{id}/items/{itemId}/photo` (y `/delete`) para administradores e inspectores; `GET /executions/photos/{id}` con sesión.
+- `execution.js` reduce la imagen y la sube sin recargar la página, así no se pierde lo que no se ha guardado.
+
 ## Comprobaciones
 
 F1, 14/12/2026, como inspector con la lista de ejemplo:
@@ -207,3 +248,6 @@ F1, 14/12/2026, como inspector con la lista de ejemplo:
 - Constructor de listas: al elegir una plantilla se cargan cabeceras, fases, items y elementos, y la lista guardada muestra su "Plantilla base".
 - F4: plantilla creada en el constructor con color e icono en la plantilla y en la fase; la lista creada desde ella los hereda.
 - F4: se ven en el detalle de plantilla y lista, en el listado de listas y en la inspección al ejecutar; a 390 px sin desplazamiento horizontal.
+- F5: lista con un item "Foto" creada en el constructor; al ejecutar se sube una imagen (reducida a 1600 px), se amplía, se quita y se pone otra.
+- F5: lo escrito sin guardar se conserva al subir la foto; la inspección completada muestra la miniatura; a 390 px sin desplazamiento horizontal.
+- F5, 14/12/2026: en un móvil, "Hacer foto" no mostraba miniatura. Se añade el estado de la subida, los errores visibles y el aviso si la página se recarga al volver de la cámara; no se guarda ni completa mientras sube. Confirmado en el móvil.

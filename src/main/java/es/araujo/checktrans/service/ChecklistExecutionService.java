@@ -9,6 +9,7 @@ import es.araujo.checktrans.domain.ChecklistExecution;
 import es.araujo.checktrans.domain.ChecklistExecutionHeader;
 import es.araujo.checktrans.domain.ChecklistExecutionItem;
 import es.araujo.checktrans.domain.ChecklistExecutionPhase;
+import es.araujo.checktrans.domain.ChecklistExecutionPhoto;
 import es.araujo.checktrans.domain.ChecklistHeaderValue;
 import es.araujo.checktrans.domain.ChecklistItem;
 import es.araujo.checktrans.domain.ChecklistListPhase;
@@ -26,6 +27,7 @@ import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
+import es.araujo.checktrans.repository.ChecklistExecutionPhotoRepository;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import java.math.BigDecimal;
@@ -61,15 +63,18 @@ public class ChecklistExecutionService {
     private final ChecklistRepository checklistRepository;
     private final AuthorNames authorNames;
     private final CurrentAuthor currentAuthor;
+    private final ChecklistExecutionPhotoRepository photoRepository;
 
     public ChecklistExecutionService(ChecklistExecutionRepository executionRepository,
                                      ChecklistRepository checklistRepository,
                                      AuthorNames authorNames,
-                                     CurrentAuthor currentAuthor) {
+                                     CurrentAuthor currentAuthor,
+                                     ChecklistExecutionPhotoRepository photoRepository) {
         this.executionRepository = executionRepository;
         this.checklistRepository = checklistRepository;
         this.authorNames = authorNames;
         this.currentAuthor = currentAuthor;
+        this.photoRepository = photoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -82,7 +87,7 @@ public class ChecklistExecutionService {
 
     @Transactional(readOnly = true)
     public List<ChecklistExecutionDTO> findByChecklist(Long checklistId) {
-        return executionRepository.findByChecklistIdOrderByCreatedAtDesc(checklistId).stream()
+        return executionRepository.findByChecklistIdOrderByCreatedAtDescIdDesc(checklistId).stream()
                 .map(this::toDTO)
                 .toList();
     }
@@ -91,7 +96,7 @@ public class ChecklistExecutionService {
     public Map<Long, ChecklistExecutionDTO> findLatestByChecklist(Collection<Long> checklistIds) {
         Map<Long, ChecklistExecutionDTO> latest = new LinkedHashMap<>();
         for (Long checklistId : checklistIds) {
-            executionRepository.findTopByChecklistIdOrderByCreatedAtDesc(checklistId)
+            executionRepository.findTopByChecklistIdOrderByCreatedAtDescIdDesc(checklistId)
                     .ifPresent(execution -> latest.put(checklistId, toDTO(execution)));
         }
         return latest;
@@ -213,13 +218,58 @@ public class ChecklistExecutionService {
         inspection.setObservations(trimToNull(saveDTO.getObservations()));
         headerValues.forEach(ChecklistExecutionHeader::setValue);
         itemForms.forEach((item, form) -> {
-            item.setValue(trimToNull(form.getValue()));
+            if (!isPhoto(item)) {
+                item.setValue(trimToNull(form.getValue()));
+            }
             item.setObservations(trimToNull(form.getObservations()));
         });
 
         ChecklistExecution saved = executionRepository.save(execution);
         log.info("Inspection {} of execution {} saved", inspection.getCode(), executionId);
         return toDTO(saved);
+    }
+
+    public Long attachPhoto(Long executionId, Long inspectionId, Long itemId, byte[] content) {
+        ChecklistExecution execution = findOpenExecution(executionId);
+        ChecklistExecutionItem item = requirePhotoItem(requireCurrent(execution, inspectionId), itemId);
+        PhotoValidator.requireJpeg(content);
+
+        photoRepository.deleteByExecutionItemId(itemId);
+        ChecklistExecutionPhoto photo = photoRepository.save(new ChecklistExecutionPhoto(itemId, content));
+        item.setValue(String.valueOf(photo.getId()));
+        execution.setUpdatedAt(LocalDateTime.now());
+        executionRepository.save(execution);
+        log.info("Photo {} attached to item {} of execution {}", photo.getId(), itemId, executionId);
+        return photo.getId();
+    }
+
+    public void removePhoto(Long executionId, Long inspectionId, Long itemId) {
+        ChecklistExecution execution = findOpenExecution(executionId);
+        ChecklistExecutionItem item = requirePhotoItem(requireCurrent(execution, inspectionId), itemId);
+
+        photoRepository.deleteByExecutionItemId(itemId);
+        item.setValue(null);
+        execution.setUpdatedAt(LocalDateTime.now());
+        executionRepository.save(execution);
+        log.info("Photo removed from item {} of execution {}", itemId, executionId);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] findPhoto(Long photoId) {
+        return photoRepository.findById(photoId)
+                .map(ChecklistExecutionPhoto::getContent)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna foto con el id " + photoId));
+    }
+
+    private ChecklistExecutionItem requirePhotoItem(ChecklistExecutionPhase inspection, Long itemId) {
+        return inspection.getItems().stream()
+                .filter(item -> item.getId().equals(itemId) && isPhoto(item))
+                .findFirst()
+                .orElseThrow(() -> new InspectionRejectedException("El item no admite fotos"));
+    }
+
+    private boolean isPhoto(ChecklistExecutionItem item) {
+        return ItemType.PHOTO.name().equals(item.getItemType());
     }
 
     public ChecklistExecutionDTO completeInspection(Long executionId, Long inspectionId) {
@@ -270,7 +320,7 @@ public class ChecklistExecutionService {
 
     private Optional<ChecklistExecution> findInProgress(Long checklistId) {
         return executionRepository
-                .findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(checklistId, ExecutionStatus.IN_PROGRESS);
+                .findFirstByChecklistIdAndStatusOrderByCreatedAtDescIdDesc(checklistId, ExecutionStatus.IN_PROGRESS);
     }
 
     private void addInspections(ChecklistExecution execution, ChecklistVersion version) {
@@ -405,7 +455,9 @@ public class ChecklistExecutionService {
             for (ChecklistExecutionItem item : inspection.getItems()) {
                 ExecutionSaveDTO.ItemForm form = forms.get(item.getId());
                 if (form != null) {
-                    requireAllowedAnswer(item, trimToNull(form.getValue()));
+                    if (!isPhoto(item)) {
+                        requireAllowedAnswer(item, trimToNull(form.getValue()));
+                    }
                     changes.put(item, form);
                 }
             }

@@ -5,6 +5,7 @@ import es.araujo.checktrans.dto.ExecutionViewDTO;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +28,11 @@ public class ExecutionApiController {
     public ResponseEntity<ExecutionViewDTO> create(@Valid @RequestBody ExecutionCreateDTO createDTO) {
         ExecutionViewDTO created = ExecutionViewDTO.from(executionService.createWithHeaders(createDTO));
         return ResponseEntity.created(URI.create("/api/verEjecucion?id=" + created.id())).body(created);
+    }
+
+    @GetMapping(value = "/verFoto", produces = MediaType.IMAGE_JPEG_VALUE)
+    public byte[] photo(@RequestParam("id") Long id) {
+        return executionService.findPhoto(id);
     }
 
     @GetMapping("/verEjecucion")

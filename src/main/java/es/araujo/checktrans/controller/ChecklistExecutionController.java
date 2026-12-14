@@ -1,5 +1,11 @@
 package es.araujo.checktrans.controller;
 
+import java.io.IOException;
+import java.util.Map;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
@@ -103,6 +109,38 @@ public class ChecklistExecutionController {
             executionService.saveInspection(id, inspectionId, saveDTO);
             executionService.completeInspection(id, inspectionId);
         });
+    }
+
+    @PostMapping("/{id}/inspections/{inspectionId}/items/{itemId}/photo")
+    public ResponseEntity<Map<String, String>> attachPhoto(@PathVariable Long id,
+                                                           @PathVariable Long inspectionId,
+                                                           @PathVariable Long itemId,
+                                                           @RequestParam("file") MultipartFile file)
+            throws IOException {
+        try {
+            Long photoId = executionService.attachPhoto(id, inspectionId, itemId, file.getBytes());
+            return ResponseEntity.ok(Map.of("url", "/executions/photos/" + photoId));
+        } catch (ExecutionClosedException | InspectionRejectedException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/inspections/{inspectionId}/items/{itemId}/photo/delete")
+    public ResponseEntity<Map<String, String>> removePhoto(@PathVariable Long id,
+                                                           @PathVariable Long inspectionId,
+                                                           @PathVariable Long itemId) {
+        try {
+            executionService.removePhoto(id, inspectionId, itemId);
+            return ResponseEntity.ok(Map.of());
+        } catch (ExecutionClosedException | InspectionRejectedException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping(value = "/photos/{photoId}", produces = MediaType.IMAGE_JPEG_VALUE)
+    @ResponseBody
+    public byte[] photo(@PathVariable Long photoId) {
+        return executionService.findPhoto(photoId);
     }
 
     @PostMapping("/{id}/reopen")
