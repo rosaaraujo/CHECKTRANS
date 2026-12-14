@@ -76,4 +76,20 @@
         }
     });
     updateSummary();
+
+    document.addEventListener('click', function (event) {
+        var toggle = event.target.closest('[data-notes]');
+        if (toggle) {
+            var cell = toggle.closest('.notes-cell');
+            cell.classList.add('open');
+            cell.querySelector('textarea').focus();
+        }
+    });
+
+    window.addEventListener('load', function () {
+        var current = document.querySelector('.inspection-card[data-current]');
+        if (current && !window.location.hash && window.matchMedia('(max-width: 767.98px)').matches) {
+            current.scrollIntoView({ behavior: 'instant', block: 'start' });
+        }
+    });
 })();

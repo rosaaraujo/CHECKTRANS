@@ -66,10 +66,16 @@ public class ChecklistExecutionController {
     }
 
     @PostMapping("/start/{checklistId}")
-    public String start(@PathVariable Long checklistId, RedirectAttributes redirectAttributes) {
+    public String start(@PathVariable Long checklistId,
+                        @RequestParam(defaultValue = "false") boolean nueva,
+                        RedirectAttributes redirectAttributes) {
         try {
-            ChecklistExecutionDTO execution = executionService.startExecution(checklistId);
-            redirectAttributes.addFlashAttribute("success", "Ejecuci\u00f3n en curso abierta correctamente");
+            ChecklistExecutionDTO execution = nueva
+                    ? executionService.startNewExecution(checklistId)
+                    : executionService.startExecution(checklistId);
+            redirectAttributes.addFlashAttribute("success", nueva
+                    ? "Ejecuci\u00f3n nueva iniciada"
+                    : "Ejecuci\u00f3n en curso abierta correctamente");
             return "redirect:/executions/" + execution.getId();
         } catch (InspectionRejectedException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());

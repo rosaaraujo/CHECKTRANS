@@ -162,6 +162,18 @@ class ChecklistExecutionControllerTest {
     }
 
     @Test
+    void shouldMarkTheCurrentInspectionForSmallScreens() throws Exception {
+        when(executionService.findById(1L)).thenReturn(execution());
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("data-current=\"true\"")))
+                .andExpect(content().string(containsString("data-bs-target=\"#inspectionSummary\"")))
+                .andExpect(content().string(containsString("execution-actions")))
+                .andExpect(content().string(containsString("data-notes")))
+                .andExpect(content().string(containsString("name=\"items[200].observations\"")));
+    }
+
+    @Test
     void shouldOfferApproval_whenExecutionIsCompleted() throws Exception {
         ChecklistExecutionDTO execution = execution();
         execution.setStatus(ExecutionStatus.COMPLETED);
@@ -181,6 +193,16 @@ class ChecklistExecutionControllerTest {
 
         mockMvc.perform(post("/executions/start/1"))
                 .andExpect(redirectedUrl("/executions/1"));
+    }
+
+    @Test
+    void shouldStartANewExecutionWhenAsked() throws Exception {
+        when(executionService.startNewExecution(1L)).thenReturn(execution());
+
+        mockMvc.perform(post("/executions/start/1").param("nueva", "true"))
+                .andExpect(redirectedUrl("/executions/1"));
+
+        verify(executionService, never()).startExecution(1L);
     }
 
     @Test

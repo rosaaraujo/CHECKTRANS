@@ -9,7 +9,18 @@
 </head>
 <body>
     <div layout:fragment="content">
-        <div class="page-header d-flex justify-content-between align-items-center flex-wrap">
+        <div th:with="inspector=${#authorization.expression('hasRole(''INSPECTOR'')')}">
+        <div th:if="${inspector}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h4 mb-0">Listas disponibles</h1>
+                <button type="button" class="btn btn-outline-primary d-md-none" data-bs-toggle="collapse"
+                        data-bs-target="#checklistSearch" aria-controls="checklistSearch" aria-label="Buscar"
+                        th:attr="aria-expanded=${search != null}">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </div>
+        <div th:unless="${inspector}" class="page-header d-flex justify-content-between align-items-center flex-wrap">
             <div>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb">
@@ -26,8 +37,9 @@
             </div>
         </div>
 
-        <div class="card card-checktrans mb-4">
-            <div class="card-header">
+        <div id="checklistSearch" class="card card-checktrans mb-4"
+             th:classappend="${inspector} ? (${search != null} ? 'collapse d-md-block show' : 'collapse d-md-block')">
+            <div class="card-header" th:unless="${inspector}">
                 <h5><i class="fas fa-search me-2"></i>Buscar</h5>
             </div>
             <div class="card-body">
@@ -53,7 +65,7 @@
                     <div class="empty-state">
                         <i class="fas fa-clipboard-list"></i>
                         <h5>No hay listas de chequeo</h5>
-                        <p>Cree una nueva lista de chequeo para comenzar</p>
+                        <p th:text="${inspector} ? 'No hay ninguna lista que ejecutar' : 'Cree una nueva lista de chequeo para comenzar'">Cree una lista</p>
                         <a th:href="@{/checklists/new}" sec:authorize="hasRole('ADMIN')" class="btn btn-accent mt-2">
                             <i class="fas fa-plus me-1"></i>Crear Primera Lista
                         </a>
@@ -62,7 +74,37 @@
             </div>
         </div>
 
-        <div th:if="${not #lists.isEmpty(checklists.content)}" class="row g-4">
+        <div th:if="${inspector and not #lists.isEmpty(checklists.content)}" class="row g-2">
+            <div th:each="checklist : ${checklists.content}" class="col-md-6 col-lg-4">
+                <div class="card card-checktrans h-100" th:with="running=${runningExecutions[checklist.id]}">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <a th:href="@{/checklists/{id}(id=${checklist.id})}" class="text-decoration-none text-body">
+                                <strong class="d-block" th:text="${checklist.name}">Nombre</strong>
+                                <span class="small text-muted" th:text="${checklist.code}">CT-001</span>
+                            </a>
+                            <span class="badge bg-warning text-dark" th:if="${running != null}"
+                                  th:text="|En curso ${running.completedCount}/${running.inspectionCount}|">En curso</span>
+                        </div>
+                        <form th:action="@{/executions/start/{checklistId}(checklistId=${checklist.id})}"
+                              method="post" class="mt-2">
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="fas fa-play me-1"></i><span th:text="${running != null} ? 'Continuar' : 'Ejecutar'">Ejecutar</span>
+                            </button>
+                        </form>
+                        <form th:if="${running != null}" method="post" class="mt-2"
+                              th:action="@{/executions/start/{checklistId}(checklistId=${checklist.id},nueva=true)}"
+                              data-confirm="Se empezará desde el principio. La ejecución a medias se conserva. ¿Continuar?">
+                            <button type="submit" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-plus me-1"></i>Nueva desde el inicio
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${not inspector and not #lists.isEmpty(checklists.content)}" class="row g-4">
             <div th:each="checklist : ${checklists.content}" class="col-md-6 col-lg-4">
                 <div class="card card-checktrans h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -151,6 +193,7 @@
                     </li>
                 </ul>
             </nav>
+        </div>
         </div>
     </div>
 </body>

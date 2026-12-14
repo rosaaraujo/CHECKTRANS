@@ -374,3 +374,177 @@ body {
 .section-toggle.collapsed .section-chevron {
     transform: rotate(-90deg);
 }
+
+@media (max-width: 767.98px) {
+    body:has(.execution-view) .alert-success,
+    body:has(.execution-view) .alert-danger {
+        position: fixed;
+        top: 0.5rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        z-index: 1050;
+    }
+
+    .execution-view .breadcrumb {
+        display: none;
+    }
+
+    .execution-view h1,
+    .execution-list h1 {
+        font-size: 1.35rem;
+    }
+
+    .execution-view .form-control,
+    .execution-view .form-select,
+    .execution-view .btn,
+    .execution-list .form-control,
+    .execution-list .form-select,
+    .execution-list .btn {
+        min-height: 44px;
+    }
+
+    .execution-view .btn-group {
+        display: flex;
+        width: 100%;
+    }
+
+    .execution-view .btn-group .btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .execution-view .section-toggle {
+        min-height: 44px;
+    }
+
+    .execution-view .inspection-summary tbody tr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin: 0;
+        border-width: 0 0 1px;
+        border-radius: 0;
+        padding: 0 0.5rem;
+    }
+
+    .execution-view .inspection-summary tbody td::before,
+    .execution-view .inspection-summary tbody td:nth-child(2),
+    .execution-view .inspection-summary tbody td:nth-child(3) {
+        display: none;
+    }
+
+    .execution-view .inspection-summary tbody a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .execution-view .inspection-card {
+        overflow: visible;
+    }
+
+    .execution-view .inspection-card > .card-header {
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .execution-view .inspection-items tbody tr,
+    .execution-view .inspection-results tbody tr {
+        display: grid;
+        grid-template-columns: auto 1fr;
+    }
+
+    .execution-view .inspection-items tbody td,
+    .execution-view .inspection-results tbody td {
+        grid-column: 1 / -1;
+        padding: 0.25rem;
+    }
+
+    .execution-view .inspection-items tbody td::before,
+    .execution-view .inspection-results tbody td::before {
+        display: none;
+    }
+
+    .execution-view .inspection-items tbody td:nth-child(1),
+    .execution-view .inspection-results tbody td:nth-child(1) {
+        grid-column: 1;
+        font-weight: 700;
+    }
+
+    .execution-view .inspection-items tbody td:nth-child(2),
+    .execution-view .inspection-results tbody td:nth-child(2) {
+        grid-column: 2;
+        font-weight: 600;
+    }
+
+    .execution-view .inspection-results tbody td:empty {
+        display: none;
+    }
+
+    .execution-view .notes-cell .notes-toggle {
+        padding: 0;
+        font-size: 0.85rem;
+    }
+
+    .execution-view .notes-cell:not(.open) textarea,
+    .execution-view .notes-cell.open .notes-toggle {
+        display: none;
+    }
+
+    .execution-view .execution-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin: 0 -1rem -1rem;
+        padding: 0.75rem 1rem;
+        background: var(--color-surface);
+        border-top: 1px solid var(--color-border);
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    }
+
+    .execution-view .execution-actions .btn {
+        flex: 1;
+    }
+
+    .execution-list table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .execution-list table tbody td {
+        padding: 0.25rem 0.5rem;
+    }
+
+    .execution-list table tbody td:nth-child(1),
+    .execution-list table tbody td:nth-child(3),
+    .execution-list table tbody td:nth-child(4),
+    .execution-list table tbody td:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .execution-list table tbody td:nth-child(1)::before,
+    .execution-list table tbody td:last-child::before {
+        display: none;
+    }
+
+    .execution-list table tbody td:nth-child(2) {
+        grid-area: 2 / 1;
+    }
+
+    .execution-list table tbody td:nth-child(7) {
+        grid-area: 2 / 2;
+    }
+
+    .execution-list table tbody td.d-none {
+        display: none;
+    }
+
+    .execution-list table tbody td:last-child .btn {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: center;
+    }
+}
