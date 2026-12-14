@@ -268,7 +268,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** E (E1, E2 y E3 hechos)
-**Siguiente tarea:** E4 (clave para `/api`)
+**Fase activa:** E (E1 a E5 hechos)
+**Siguiente tarea:** E6 (quién crea y modifica)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 222 tests, BUILD SUCCESS
+**Tests:** 235 tests, BUILD SUCCESS

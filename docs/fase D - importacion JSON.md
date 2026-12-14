@@ -2,7 +2,7 @@
 
 Crear plantillas y listas completas, con todas sus características, enviando un JSON a un endpoint POST. Lo usarán otras aplicaciones o funciones que generen esos JSON (por detallar). **Solo crea:** no modifica plantillas ni listas existentes y no hay formulario de subida.
 
-**Los endpoints no piden usuario ni contraseña** (no hay login hasta la Fase E): usar solo en local.
+**Todas las peticiones necesitan la clave de la API** en la cabecera `X-API-Key` (desde E4, `docs/fase E - autenticacion.md`). Sin ella responden `401`.
 
 ## Seguimiento
 
@@ -96,7 +96,7 @@ Enviar `templateCode` junto con `headers` o `phases` se rechaza.
 Ejemplos en `docs/ejemplos/`: `plantilla.json`, `lista.json` y `lista-desde-plantilla.json` (necesita la plantilla `CAMION`).
 
 ```powershell
-curl.exe -i -X POST http://localhost:8080/api/templates -H "Content-Type: application/json" --data-binary "@docs/ejemplos/plantilla.json"
+curl.exe -i -X POST http://localhost:8080/api/templates -H "X-API-Key: $env:CHECKTRANS_API_KEY" -H "Content-Type: application/json" --data-binary "@docs/ejemplos/plantilla.json"
 ```
 
 El JSON se envía en UTF-8.
@@ -106,6 +106,7 @@ El JSON se envía en UTF-8.
 | Código | Cuándo | Cuerpo |
 |---|---|---|
 | `201` | Creada (cabecera `Location`) | `{ "id": 1, "code": "CAMION", "url": "/templates/1" }` |
+| `401` | Falta la clave de la API o no es válida | `{ "message": "...", "errors": {} }` |
 | `400` | Datos no válidos, campo desconocido o JSON ilegible | `{ "message": "...", "errors": { "phases[0].items[1].options": "..." } }` |
 | `404` | No hay plantilla activa con ese `templateCode` | `{ "message": "...", "errors": {} }` |
 | `409` | Código repetido | igual |

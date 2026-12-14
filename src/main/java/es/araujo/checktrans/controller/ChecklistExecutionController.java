@@ -7,11 +7,14 @@ import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,8 +33,11 @@ public class ChecklistExecutionController {
 
     private final ChecklistExecutionService executionService;
 
-    public ChecklistExecutionController(ChecklistExecutionService executionService) {
+    private final UserService userService;
+
+    public ChecklistExecutionController(ChecklistExecutionService executionService, UserService userService) {
         this.executionService = executionService;
+        this.userService = userService;
     }
 
     @GetMapping
@@ -52,6 +58,10 @@ public class ChecklistExecutionController {
     public String detail(@PathVariable Long id, Model model) {
         ChecklistExecutionDTO execution = executionService.findById(id);
         model.addAttribute("execution", execution);
+        if (hasRole("ADMIN") || hasRole("INSPECTOR")) {
+            model.addAttribute("userName", currentUserName());
+            model.addAttribute("inspectorLocked", hasRole("INSPECTOR"));
+        }
         return "execution/detail";
     }
 
@@ -72,6 +82,7 @@ public class ChecklistExecutionController {
                        @PathVariable Long inspectionId,
                        @ModelAttribute ExecutionSaveDTO saveDTO,
                        RedirectAttributes redirectAttributes) {
+        assignInspector(saveDTO);
         return apply(id, redirectAttributes, "Progreso guardado correctamente",
                 () -> executionService.saveInspection(id, inspectionId, saveDTO));
     }
@@ -81,6 +92,7 @@ public class ChecklistExecutionController {
                            @PathVariable Long inspectionId,
                            @ModelAttribute ExecutionSaveDTO saveDTO,
                            RedirectAttributes redirectAttributes) {
+        assignInspector(saveDTO);
         return apply(id, redirectAttributes, "Inspecci\u00f3n completada correctamente", () -> {
             executionService.saveInspection(id, inspectionId, saveDTO);
             executionService.completeInspection(id, inspectionId);
@@ -98,6 +110,22 @@ public class ChecklistExecutionController {
                                RedirectAttributes redirectAttributes) {
         return apply(id, redirectAttributes, "Estado actualizado correctamente",
                 () -> executionService.updateStatus(id, status));
+    }
+
+    private void assignInspector(ExecutionSaveDTO saveDTO) {
+        if (hasRole("INSPECTOR")) {
+            saveDTO.setInspectorName(currentUserName());
+        }
+    }
+
+    private String currentUserName() {
+        return userService.findFullName(SecurityContextHolder.getContext().getAuthentication().getName());
+    }
+
+    private boolean hasRole(String role) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
     }
 
     private String apply(Long id, RedirectAttributes redirectAttributes, String success, Runnable action) {

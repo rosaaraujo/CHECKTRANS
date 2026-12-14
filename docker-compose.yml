@@ -28,6 +28,7 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       CHECKTRANS_ADMIN_USERNAME: ${CHECKTRANS_ADMIN_USERNAME:-}
       CHECKTRANS_ADMIN_PASSWORD: ${CHECKTRANS_ADMIN_PASSWORD:-}
+      CHECKTRANS_API_KEY: ${CHECKTRANS_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

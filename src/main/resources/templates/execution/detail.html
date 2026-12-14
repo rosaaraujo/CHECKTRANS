@@ -86,7 +86,8 @@
                             <div class="col-md-6">
                                 <label for="inspectorName" class="form-label required">Inspector</label>
                                 <input type="text" id="inspectorName" name="inspectorName" class="form-control"
-                                       maxlength="100" th:value="${inspection.inspectorName}">
+                                       maxlength="100" th:readonly="${inspectorLocked == true}"
+                                       th:value="${inspectorLocked == true ? userName : (inspection.inspectorName ?: userName)}">
                             </div>
                             <div class="col-md-6">
                                 <label for="inspectionDate" class="form-label required">Fecha</label>

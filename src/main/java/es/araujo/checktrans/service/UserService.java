@@ -46,8 +46,13 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public boolean hasUsers() {
-        return userRepository.count() > 0;
+    public String findFullName(String username) {
+        return userRepository.findByUsername(username).map(User::getFullName).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasActiveAdmin() {
+        return userRepository.existsByRoleAndActiveTrue(UserRole.ADMIN);
     }
 
     public UserDTO create(UserCreateDTO dto) {

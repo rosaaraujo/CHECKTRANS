@@ -27,12 +27,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+import es.araujo.checktrans.config.ApiKeyFilter;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class ImportControllerTest {
+
+    private static final String API_KEY = "clave-de-pruebas-solo-para-tests-0000";
 
     @Autowired
     private MockMvc mockMvc;
@@ -175,14 +178,14 @@ class ImportControllerTest {
 
     @Test
     void shouldRejectContentThatIsNotJson() throws Exception {
-        ResultActions result = mockMvc.perform(post("/api/templates")
+        ResultActions result = mockMvc.perform(post("/api/templates").header(ApiKeyFilter.HEADER, API_KEY)
                 .contentType(MediaType.TEXT_PLAIN).content("hola"));
 
         result.andExpect(status().isUnsupportedMediaType());
     }
 
     private ResultActions send(String url, String json) throws Exception {
-        return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
+        return mockMvc.perform(post(url).header(ApiKeyFilter.HEADER, API_KEY).contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8).content(json));
     }
 

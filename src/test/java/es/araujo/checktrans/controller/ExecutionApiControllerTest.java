@@ -23,12 +23,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+import es.araujo.checktrans.config.ApiKeyFilter;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class ExecutionApiControllerTest {
+
+    private static final String API_KEY = "clave-de-pruebas-solo-para-tests-0000";
 
     private static final String HEADERS = """
             {"MAT":"1234ABC","KM":"1500","FEC":"2026-12-14","TUR":"Tarde"}""";
@@ -76,7 +79,7 @@ class ExecutionApiControllerTest {
         send("/api/crearEjecucion", request(checklistId, HEADERS));
         Long id = executionRepository.findAll().get(0).getId();
 
-        ResultActions result = mockMvc.perform(get("/api/verEjecucion").param("id", id.toString()));
+        ResultActions result = mockMvc.perform(get("/api/verEjecucion").header(ApiKeyFilter.HEADER, API_KEY).param("id", id.toString()));
 
         result.andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
@@ -141,9 +144,9 @@ class ExecutionApiControllerTest {
     void shouldValidateTheRequestAndTheIds() throws Exception {
         ResultActions empty = send("/api/crearEjecucion", "{}");
         ResultActions noList = send("/api/crearEjecucion", request(999999L, "{}"));
-        ResultActions noExecution = mockMvc.perform(get("/api/verEjecucion").param("id", "999999"));
-        ResultActions noParameter = mockMvc.perform(get("/api/verEjecucion"));
-        ResultActions badParameter = mockMvc.perform(get("/api/verEjecucion").param("id", "x"));
+        ResultActions noExecution = mockMvc.perform(get("/api/verEjecucion").header(ApiKeyFilter.HEADER, API_KEY).param("id", "999999"));
+        ResultActions noParameter = mockMvc.perform(get("/api/verEjecucion").header(ApiKeyFilter.HEADER, API_KEY));
+        ResultActions badParameter = mockMvc.perform(get("/api/verEjecucion").header(ApiKeyFilter.HEADER, API_KEY).param("id", "x"));
 
         empty.andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.checklistId").exists())
@@ -159,7 +162,7 @@ class ExecutionApiControllerTest {
     }
 
     private ResultActions send(String url, String json) throws Exception {
-        return mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
+        return mockMvc.perform(post(url).header(ApiKeyFilter.HEADER, API_KEY).contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8).content(json));
     }
 }

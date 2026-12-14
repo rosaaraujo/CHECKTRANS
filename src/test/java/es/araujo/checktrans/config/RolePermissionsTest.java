@@ -31,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class RolePermissionsTest {
 
+    private static final String API_KEY = "clave-de-pruebas-solo-para-tests-0000";
+
     private static final List<String> SHARED_PAGES = List.of("/templates", "/checklists", "/executions");
 
     private static final List<String> ADMIN_PAGES = List.of("/users", "/users/new", "/demo-ui",
@@ -140,7 +142,7 @@ class RolePermissionsTest {
     }
 
     private void sendJson(String path, String json) throws Exception {
-        mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post(path).header(ApiKeyFilter.HEADER, API_KEY).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8).content(json))
                 .andExpect(status().isCreated());
     }
@@ -150,7 +152,7 @@ class RolePermissionsTest {
     }
 
     private int send(String path, String role) throws Exception {
-        return mockMvc.perform(post(path).with(as(role)).with(csrf())).andReturn().getResponse().getStatus();
+        return mockMvc.perform(post(path).header(ApiKeyFilter.HEADER, API_KEY).with(as(role)).with(csrf())).andReturn().getResponse().getStatus();
     }
 
     private RequestPostProcessor as(String role) {

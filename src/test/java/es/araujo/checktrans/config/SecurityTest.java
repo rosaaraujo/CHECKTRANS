@@ -55,11 +55,10 @@ class SecurityTest {
     }
 
     @Test
-    void shouldKeepLoginResourcesHealthAndApiOpen() throws Exception {
+    void shouldKeepLoginResourcesAndHealthOpen() throws Exception {
         mockMvc.perform(get("/login")).andExpect(status().isOk());
         mockMvc.perform(get("/css/app.css")).andExpect(status().isOk());
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/verEjecucion").param("id", "999999")).andExpect(status().isNotFound());
     }
 
     @Test
