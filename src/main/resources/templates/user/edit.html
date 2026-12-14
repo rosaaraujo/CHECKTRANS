@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - Editar usuario</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="page-header d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/users}">Usuarios</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Editar usuario</li>
+                    </ol>
+                </nav>
+                <h1>Editar usuario</h1>
+            </div>
+        </div>
+
+        <form th:action="@{/users/{id}/edit(id=${account.id})}" th:object="${user}" method="post"
+              class="form-checktrans" novalidate>
+            <div class="card card-checktrans mb-4">
+                <div class="card-header"><h5 th:text="${account.username}">usuario</h5></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="fullName" class="form-label required">Nombre completo</label>
+                            <input type="text" id="fullName" th:field="*{fullName}" maxlength="100" autocomplete="off" class="form-control"
+                                   th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}">Error</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" id="email" th:field="*{email}" maxlength="200" autocomplete="off" class="form-control"
+                                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Error</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="role" class="form-label required">Rol</label>
+                            <select id="role" th:field="*{role}" class="form-select"
+                                    th:classappend="${#fields.hasErrors('role')} ? 'is-invalid'">
+                                <option th:each="option : ${roles}" th:value="${option}" th:text="${option.label}">Rol</option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('role')}" th:errors="*{role}">Error</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input type="checkbox" th:field="*{active}" class="form-check-input"
+                                       th:classappend="${#fields.hasErrors('active')} ? 'is-invalid'">
+                                <label th:for="${#ids.prev('active')}" class="form-check-label">Activo</label>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('active')}" th:errors="*{active}">Error</div>
+                            </div>
+                        </div>
+                    </div>
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <a th:href="@{/users}" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Guardar</button>
+                </div>
+                </div>
+            </div>
+        </form>
+
+        <form th:action="@{/users/{id}/password(id=${account.id})}" th:object="${passwordChange}" method="post"
+              class="form-checktrans" novalidate>
+            <div class="card card-checktrans mb-4">
+                <div class="card-header"><h5><i class="fas fa-key me-2"></i>Cambiar contrase&ntilde;a</h5></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="password" class="form-label required">Nueva contrase&ntilde;a</label>
+                            <input type="password" id="password" th:field="*{password}" maxlength="72" autocomplete="new-password" class="form-control"
+                                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Error</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" class="btn btn-outline-primary">Cambiar contrase&ntilde;a</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

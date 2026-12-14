@@ -1,0 +1,88 @@
+# Fase E: autenticación y autorización
+
+Que solo entren usuarios identificados y que cada uno haga lo que su rol permita. Es condición para publicar la aplicación (`docs/despliegue.md`).
+
+## Seguimiento
+
+| Punto | Descripción | Estado | Fecha | Tests | Notas |
+|---|---|---|---|---|---|
+| E1 | Usuarios y roles, primer administrador y pantalla de gestión | Hecho | 14/12/2026 | 202 en verde; probado en la app con PostgreSQL 16 | `V7__usuarios.sql` |
+| E2 | Página de login, sesión y cierre de sesión | Pendiente | | | |
+| E3 | Protección de pantallas y acciones según el rol | Pendiente | | | |
+| E4 | Autenticación de `/api` con clave | Pendiente | | | |
+| E5 | El inspector se toma del usuario conectado | Pendiente | | | |
+| E6 | Auditoría: quién crea y modifica | Pendiente | | | |
+
+## E1: usuarios y roles
+
+### Qué hace
+
+Crea los usuarios de la aplicación y la pantalla para gestionarlos. **Todavía no protege nada:** no hay login (E2) ni permisos (E3), así que hasta entonces cualquiera puede entrar en la pantalla de usuarios.
+
+### Datos de un usuario
+
+| Campo | Reglas |
+|---|---|
+| Usuario | Obligatorio y único, de 3 a 50 caracteres (letras, números, `.`, `-`, `_`). Se guarda en minúsculas y no se cambia después |
+| Nombre completo | Obligatorio, hasta 100 caracteres. En E5 será el nombre del inspector |
+| Email | Opcional. Servirá para las alertas (J2) |
+| Contraseña | De 8 a 72 caracteres. Se guarda cifrada con BCrypt y nunca se muestra |
+| Rol | `ADMIN`, `INSPECTOR` o `VIEWER` |
+| Activo | Un usuario no se borra, se desactiva: su nombre seguirá en la auditoría |
+
+Cada usuario tiene **un solo rol**, así que no hace falta una tabla de roles. Idea de cada uno (el detalle se cierra en E3): `ADMIN`, todo, incluidos los usuarios; `INSPECTOR`, rellena ejecuciones y consulta; `VIEWER`, solo consulta.
+
+### Base de datos
+
+`V7__usuarios.sql` crea la tabla `users` (`user` es palabra reservada en PostgreSQL), con el usuario único. No cambia ninguna tabla existente.
+
+### Primer administrador
+
+Al arrancar, si la tabla está vacía y están definidas las variables `CHECKTRANS_ADMIN_USERNAME` y `CHECKTRANS_ADMIN_PASSWORD`, se crea ese usuario con rol `ADMIN`. Si ya hay usuarios, no hace nada. Si faltan las variables, la aplicación arranca y lo avisa en el log.
+
+Así ninguna contraseña queda en el repositorio, que es público. Se descarta un usuario `admin/admin` fijo en el script Flyway.
+
+### Pantalla
+
+Entrada "Usuarios" en el menú.
+
+- `/users`: lista con usuario, nombre, rol y si está activo.
+- `/users/new`: alta.
+- `/users/{id}/edit`: nombre, email, rol, activo y, en un bloque aparte, nueva contraseña.
+
+Los errores (usuario repetido, contraseña corta) salen junto al campo. No se puede desactivar ni cambiar de rol al último administrador activo.
+
+### Código
+
+- `User`, `UserRole`, `UserRepository`, `UserService`, `UserController` y sus DTOs.
+- Dependencia `spring-security-crypto`, solo para BCrypt. Spring Security completo entra en E2: añadirlo ahora bloquearía toda la aplicación.
+- Variables del administrador en `docker-compose.yml` (sin valores) y en `docs/despliegue.md`.
+
+### Fuera de E1
+
+Login, permisos, cambio de la propia contraseña, recuperación por email y API de usuarios.
+
+### Tests
+
+Servicio (alta, usuario repetido, contraseña cifrada, último administrador, creación del primer administrador), controlador (lista, alta y errores) y migración `V7`.
+
+### Notas de la implementación
+
+- Las reglas de negocio (usuario repetido, contraseña demasiado larga, último administrador) lanzan `UserRuleException` con el campo afectado.
+- La contraseña admite 72 bytes, el límite de BCrypt: con acentos o eñes caben menos de 72 caracteres.
+- `docker-compose.yml` toma las dos variables del entorno o de un fichero `.env`, que queda fuera de git.
+- `DatabaseMigrationTest` pasa a contar 7 migraciones.
+
+### Clases de test
+
+`UserServiceTest` (8), `UserControllerTest` (7) y `UserMigrationTest` (1).
+
+## Comprobaciones
+
+E1, 14/12/2026, contra un PostgreSQL 16 desechable:
+
+- Flyway llega a la versión 7 y Hibernate valida el esquema.
+- Con las variables definidas se crea el primer administrador y aparece en la lista.
+- Alta de un inspector; usuario repetido y datos no válidos muestran el error junto al campo.
+- No deja cambiar el rol al único administrador.
+- Desactivar un usuario y cambiar su contraseña funcionan; en la base de datos las contraseñas están cifradas.

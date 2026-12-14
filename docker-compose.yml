@@ -26,6 +26,8 @@ services:
       SPRING_DATASOURCE_USERNAME: checktrans
       SPRING_DATASOURCE_PASSWORD: checktrans
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      CHECKTRANS_ADMIN_USERNAME: ${CHECKTRANS_ADMIN_USERNAME:-}
+      CHECKTRANS_ADMIN_PASSWORD: ${CHECKTRANS_ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
