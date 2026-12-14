@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | F1 | Ejecución e inspección en móvil | Hecho | 14/12/2026 | 245 en verde; probado en el navegador a 375, 390 y 1280 px | Sin cambios de base de datos; falta probarlo en un móvil real |
 | F2 | Constructor visual de plantillas y listas | Hecho | 14/12/2026 | 251 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
-| F3 | Edición en el constructor | Pendiente | | | |
+| F3 | Edición en el constructor | Hecho | 14/12/2026 | 258 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
 | F4 | Colores e iconos | Pendiente | | | |
 
 ## F1: ejecución e inspección en móvil
@@ -108,6 +108,50 @@ La pantalla y sus permisos, y el guardado de una plantilla y una lista creadas d
 - En pantallas anchas cada fila ocupa una sola línea, con obligatorio y botones incluidos, y letra más pequeña.
 - Al tocar una casilla se añade en la última fase o elemento usado. Se accede con "Constructor visual" en Plantillas y en Listas.
 
+## F3: edición en el constructor
+
+### Qué hace
+
+El constructor sirve también para **modificar** plantillas y listas ya creadas, y para mover sus piezas arrastrándolas. Sigue siendo solo para el administrador.
+
+- En el detalle de una plantilla o lista, un botón "Constructor visual" la abre con todo su contenido ya colocado.
+- Cada fila tiene un asa para arrastrarla: cabeceras, fases, items, elementos y características.
+- Se puede reordenar y mover a otro sitio del mismo tipo: un item o un elemento a otra fase, una característica a otro elemento.
+- Al guardar se crea una **versión nueva**. Las anteriores y las ejecuciones ya hechas no cambian. Sin cambios, no se crea ninguna.
+
+### Comportamiento
+
+- Las propiedades se cambian en la propia fila, como al crear.
+- Los botones de subir, bajar y eliminar se mantienen, para táctil y teclado.
+- Si otra persona ha guardado mientras tanto, no se sobrescribe: se avisa.
+- En las listas, quitar algo obligatorio pide confirmación, como en el editor actual.
+- El editor actual se mantiene.
+
+### Código
+
+- Vanilla JS, sin librerías nuevas.
+- Se guarda con los mismos servicios que el editor actual: sin cambios en la base de datos.
+
+### Fuera de F3
+
+Colores e iconos a elegir (F4) y arrastrar con el dedo en pantallas táctiles (ahí se usan subir y bajar).
+
+### Tests
+
+Abrir y guardar una plantilla y una lista desde el constructor (versión nueva, sin cambios, conflicto y errores) y permisos. El arrastre se comprueba en el navegador.
+
+### Notas de implementación de F3
+
+- `/builder/template/{id}` y `/builder/list/{id}` abren y guardan con `update` de cada servicio; el acceso es "Constructor visual" en el detalle.
+- Cada fila tiene un asa (`builder.js`). En pantallas táctiles o estrechas se oculta y se usan subir y bajar.
+
+### Ajuste: partir de una plantilla
+
+Pedido el 14/12/2026 al probar F3: en el constructor de listas, elegir una plantilla y que se cargue todo su contenido.
+
+- El desplegable "Partir de una plantilla" (plantillas activas) llena el lienzo; se puede cambiar antes de guardar.
+- La lista guardada recuerda la plantilla y su versión (`ChecklistService.createFromTemplateContent`), como al crearla desde "Nueva Lista".
+
 ## Comprobaciones
 
 F1, 14/12/2026, como inspector con la lista de ejemplo:
@@ -120,3 +164,6 @@ F1, 14/12/2026, como inspector con la lista de ejemplo:
 - Con una ejecución en curso, "Nueva desde el inicio" confirma y abre otra; la anterior sigue en curso.
 - F2: arrastrar (simulado) y tocar colocan cada pieza solo donde corresponde; al guardar sin datos se marcan los campos.
 - F2: se crearon una plantilla y una lista desde el constructor. A 375 px no hay desplazamiento horizontal.
+- F3: en una lista se reordenó un item, se pasó otro y un elemento a otra fase y se cambió el orden de las fases (arrastre simulado); al guardar quedó la versión 2.
+- F3: guardar sin cambios dice "No había cambios que guardar".
+- Constructor de listas: al elegir una plantilla se cargan cabeceras, fases, items y elementos, y la lista guardada muestra su "Plantilla base".

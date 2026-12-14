@@ -268,7 +268,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** F (F1 y F2 hechos)
-**Siguiente tarea:** F3 (edición en el constructor)
+**Fase activa:** F (F1, F2 y F3 hechos)
+**Siguiente tarea:** F4 (colores e iconos)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 251 tests, BUILD SUCCESS
+**Tests:** 258 tests, BUILD SUCCESS

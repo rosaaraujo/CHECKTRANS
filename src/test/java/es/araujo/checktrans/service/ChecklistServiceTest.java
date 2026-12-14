@@ -211,4 +211,29 @@ class ChecklistServiceTest {
         assertTrue(result.getRequired());
         assertEquals(List.of("Dia", "Noche"), result.getOptionList());
     }
+
+    @Test
+    void shouldKeepTheOriginTemplate_whenCreatedFromItsContent() {
+        es.araujo.checktrans.domain.template.ChecklistTemplate template =
+                mock(es.araujo.checktrans.domain.template.ChecklistTemplate.class);
+        when(template.getActive()).thenReturn(true);
+        when(template.getId()).thenReturn(5L);
+        when(template.getName()).thenReturn("Camion");
+        es.araujo.checktrans.domain.template.ChecklistTemplateVersion origin =
+                mock(es.araujo.checktrans.domain.template.ChecklistTemplateVersion.class);
+        when(origin.getTemplate()).thenReturn(template);
+        when(origin.getVersionNumber()).thenReturn(3);
+        when(versionRepository.findById(9L)).thenReturn(java.util.Optional.of(origin));
+        when(checklistRepository.save(any(Checklist.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        es.araujo.checktrans.dto.ChecklistImportDTO importDTO = new es.araujo.checktrans.dto.ChecklistImportDTO();
+        importDTO.setCode("CT-9");
+        importDTO.setName("Lista");
+
+        checklistService.createFromTemplateContent(importDTO, 9L);
+
+        org.mockito.ArgumentCaptor<Checklist> saved = org.mockito.ArgumentCaptor.forClass(Checklist.class);
+        verify(checklistRepository).save(saved.capture());
+        org.junit.jupiter.api.Assertions.assertEquals(5L, saved.getValue().getTemplateId());
+        org.junit.jupiter.api.Assertions.assertEquals(3, saved.getValue().getTemplateVersionNumber());
+    }
 }

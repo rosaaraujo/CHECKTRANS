@@ -10,6 +10,7 @@
     var typeFields = { header: 'headerType', item: 'itemType', characteristic: 'type' };
     var active = {};
     var dragged = null;
+    var moving = null;
 
     var texts = {
         header: { main: 'label', placeholders: { label: 'Etiqueta', code: 'Código', options: 'Opciones (una por línea)' } },
@@ -59,7 +60,50 @@
         block.classList.add('builder-group');
     }
 
+    function addHandle(row) {
+        var line = row.classList.contains('row') ? row : row.querySelector('.row');
+        var handle = document.createElement('span');
+        handle.className = 'builder-handle';
+        handle.draggable = true;
+        handle.title = 'Arrastrar para mover';
+        handle.setAttribute('aria-hidden', 'true');
+        handle.innerHTML = '<i class="fas fa-grip-vertical"></i>';
+        line.insertBefore(handle, line.firstElementChild);
+        handle.addEventListener('dragstart', function (event) {
+            moving = row;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', row.dataset.row);
+            event.dataTransfer.setDragImage(row, 10, 10);
+        });
+        handle.addEventListener('dragend', function () {
+            moving = null;
+            clearTargets();
+        });
+    }
+
+    function destination(node, y) {
+        if (!form.contains(node)) {
+            return null;
+        }
+        var type = moving.dataset.row;
+        var row = node.closest('[data-row="' + type + '"]');
+        if (row) {
+            if (row === moving) {
+                return null;
+            }
+            var box = row.getBoundingClientRect();
+            var after = y > box.top + box.height / 2;
+            return { list: row.parentNode, before: after ? row.nextElementSibling : row,
+                mark: row, style: after ? 'drop-after' : 'drop-before' };
+        }
+        var holder = containers[type] ? node.closest('[data-row="' + containers[type] + '"]')
+            : node.closest('.card');
+        var list = holder ? holder.querySelector('[data-list="' + type + 's"]') : null;
+        return list ? { list: list, before: null, mark: holder, style: 'drop-target' } : null;
+    }
+
     function decorate(row) {
+        addHandle(row);
         var config = texts[row.dataset.row];
         if (!config) {
             return;
@@ -114,7 +158,7 @@
         main.classList.add('builder-main');
         column(field('options')).classList.add('builder-options');
         required.classList.add('builder-required');
-        row.insertBefore(type, row.firstElementChild);
+        row.insertBefore(type, row.firstElementChild.nextElementSibling);
         row.insertBefore(main, type.nextElementSibling);
         if (field('code')) {
             var code = column(field('code'));
@@ -188,8 +232,15 @@
     }
 
     function clearTargets() {
-        document.querySelectorAll('.drop-target').forEach(function (element) {
-            element.classList.remove('drop-target');
+        document.querySelectorAll('.drop-target, .drop-before, .drop-after').forEach(function (element) {
+            element.classList.remove('drop-target', 'drop-before', 'drop-after');
+        });
+    }
+
+    var picker = document.querySelector('[data-template-picker]');
+    if (picker) {
+        picker.querySelector('select').addEventListener('change', function () {
+            picker.requestSubmit();
         });
     }
 
@@ -216,6 +267,15 @@
     });
 
     form.addEventListener('dragover', function (event) {
+        if (moving) {
+            clearTargets();
+            var place = destination(event.target, event.clientY);
+            if (place) {
+                event.preventDefault();
+                place.mark.classList.add(place.style);
+            }
+            return;
+        }
         if (!dragged) {
             return;
         }
@@ -228,6 +288,18 @@
     });
 
     form.addEventListener('drop', function (event) {
+        if (moving) {
+            event.preventDefault();
+            var place = destination(event.target, event.clientY);
+            clearTargets();
+            if (place) {
+                place.list.insertBefore(moving, place.before);
+                reveal(moving);
+                remember(moving);
+                form.dispatchEvent(new Event('input'));
+            }
+            return;
+        }
         if (!dragged) {
             return;
         }

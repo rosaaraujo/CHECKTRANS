@@ -716,3 +716,27 @@ body {
         min-width: 0;
     }
 }
+
+.builder-canvas [data-row] .row > .builder-handle,
+.builder-canvas [data-row].row > .builder-handle {
+    flex: 0 0 auto;
+    width: auto;
+    align-self: flex-start;
+    padding: .4rem .25rem 0 .5rem;
+    color: #8a93a6;
+    cursor: grab;
+}
+
+.builder-canvas .drop-before {
+    box-shadow: 0 -4px 0 #198754;
+}
+
+.builder-canvas .drop-after {
+    box-shadow: 0 4px 0 #198754;
+}
+
+@media (pointer: coarse), (max-width: 767.98px) {
+    .builder-canvas .builder-handle {
+        display: none !important;
+    }
+}
