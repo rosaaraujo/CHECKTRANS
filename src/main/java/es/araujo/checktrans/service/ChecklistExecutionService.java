@@ -87,7 +87,7 @@ public class ChecklistExecutionService {
 
     @Transactional(readOnly = true)
     public List<ChecklistExecutionDTO> findByChecklist(Long checklistId) {
-        return executionRepository.findByChecklistIdOrderByCreatedAtDesc(checklistId).stream()
+        return executionRepository.findByChecklistIdOrderByCreatedAtDescIdDesc(checklistId).stream()
                 .map(this::toDTO)
                 .toList();
     }
@@ -96,7 +96,7 @@ public class ChecklistExecutionService {
     public Map<Long, ChecklistExecutionDTO> findLatestByChecklist(Collection<Long> checklistIds) {
         Map<Long, ChecklistExecutionDTO> latest = new LinkedHashMap<>();
         for (Long checklistId : checklistIds) {
-            executionRepository.findTopByChecklistIdOrderByCreatedAtDesc(checklistId)
+            executionRepository.findTopByChecklistIdOrderByCreatedAtDescIdDesc(checklistId)
                     .ifPresent(execution -> latest.put(checklistId, toDTO(execution)));
         }
         return latest;
@@ -320,7 +320,7 @@ public class ChecklistExecutionService {
 
     private Optional<ChecklistExecution> findInProgress(Long checklistId) {
         return executionRepository
-                .findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(checklistId, ExecutionStatus.IN_PROGRESS);
+                .findFirstByChecklistIdAndStatusOrderByCreatedAtDescIdDesc(checklistId, ExecutionStatus.IN_PROGRESS);
     }
 
     private void addInspections(ChecklistExecution execution, ChecklistVersion version) {

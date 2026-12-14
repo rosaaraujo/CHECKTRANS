@@ -27,11 +27,11 @@ public interface ChecklistExecutionRepository extends JpaRepository<ChecklistExe
                                     @Param("statuses") Collection<ExecutionStatus> statuses,
                                     Pageable pageable);
 
-    List<ChecklistExecution> findByChecklistIdOrderByCreatedAtDesc(Long checklistId);
+    List<ChecklistExecution> findByChecklistIdOrderByCreatedAtDescIdDesc(Long checklistId);
 
-    Optional<ChecklistExecution> findTopByChecklistIdOrderByCreatedAtDesc(Long checklistId);
+    Optional<ChecklistExecution> findTopByChecklistIdOrderByCreatedAtDescIdDesc(Long checklistId);
 
     boolean existsByChecklistId(Long checklistId);
 
-    Optional<ChecklistExecution> findFirstByChecklistIdAndStatusOrderByCreatedAtDesc(Long checklistId, ExecutionStatus status);
+    Optional<ChecklistExecution> findFirstByChecklistIdAndStatusOrderByCreatedAtDescIdDesc(Long checklistId, ExecutionStatus status);
 }
