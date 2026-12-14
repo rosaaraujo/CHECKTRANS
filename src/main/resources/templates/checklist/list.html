@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{fragments/layout}"
       lang="es">
@@ -19,7 +20,7 @@
                 <h1>Listas de Chequeo</h1>
             </div>
             <div class="page-actions">
-                <a th:href="@{/checklists/new}" class="btn btn-accent">
+                <a th:href="@{/checklists/new}" sec:authorize="hasRole('ADMIN')" class="btn btn-accent">
                     <i class="fas fa-plus me-1"></i>Nueva Lista
                 </a>
             </div>
@@ -53,7 +54,7 @@
                         <i class="fas fa-clipboard-list"></i>
                         <h5>No hay listas de chequeo</h5>
                         <p>Cree una nueva lista de chequeo para comenzar</p>
-                        <a th:href="@{/checklists/new}" class="btn btn-accent mt-2">
+                        <a th:href="@{/checklists/new}" sec:authorize="hasRole('ADMIN')" class="btn btn-accent mt-2">
                             <i class="fas fa-plus me-1"></i>Crear Primera Lista
                         </a>
                     </div>

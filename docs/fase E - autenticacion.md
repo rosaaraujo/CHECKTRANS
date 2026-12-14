@@ -8,7 +8,7 @@ Que solo entren usuarios identificados y que cada uno haga lo que su rol permita
 |---|---|---|---|---|---|
 | E1 | Usuarios y roles, primer administrador y pantalla de gestión | Hecho | 14/12/2026 | 202 en verde; probado en la app con PostgreSQL 16 | `V7__usuarios.sql` |
 | E2 | Página de login, sesión y cierre de sesión | Hecho | 14/12/2026 | 215 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
-| E3 | Protección de pantallas y acciones según el rol | Pendiente | | | |
+| E3 | Protección de pantallas y acciones según el rol | Hecho | 14/12/2026 | 222 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E4 | Autenticación de `/api` con clave | Pendiente | | | |
 | E5 | El inspector se toma del usuario conectado | Pendiente | | | |
 | E6 | Auditoría: quién crea y modifica | Pendiente | | | |
@@ -134,6 +134,62 @@ Entrada correcta, errónea, con usuario desactivado y bloqueado; rutas protegida
 
 `SecurityTest` (9) y `LoginAttemptServiceTest` (3).
 
+## E3: permisos por rol
+
+### Qué hace
+
+Cada usuario solo puede ver y hacer lo que permite su rol. La regla se comprueba en el servidor y, además, se ocultan los botones de lo que no se puede hacer.
+
+### Permisos
+
+| Acción | `ADMIN` | `INSPECTOR` | `VIEWER` |
+|---|---|---|---|
+| Ver plantillas, listas, versiones y ejecuciones | Sí | Sí | Sí |
+| Crear, editar y desactivar plantillas | Sí | No | No |
+| Crear, editar y borrar listas | Sí | No | No |
+| Iniciar una ejecución | Sí | Sí | No |
+| Rellenar, guardar y completar inspecciones | Sí | Sí | No |
+| Reabrir la última inspección | Sí | Sí | No |
+| Aprobar o rechazar una ejecución | Sí | No | No |
+| Gestionar usuarios | Sí | No | No |
+| Pantalla de ejemplos de diseño (`/demo-ui`) | Sí | No | No |
+
+El inspector no aprueba ni rechaza para que no revise su propio trabajo.
+
+### Comportamiento
+
+- El menú solo muestra "Nueva", "Usuarios" y "UI" al administrador.
+- Quien no puede rellenar ve la ejecución en modo lectura.
+- Entrar a mano en una dirección no permitida muestra una página "No tiene permiso" (403).
+- Las reglas son por ruta y por tipo de petición: cualquier envío de formulario que no esté permitido expresamente queda solo para `ADMIN`, también el de las pantallas que se añadan después.
+
+### Código
+
+- Reglas en `SecurityConfig`.
+- `sec:authorize` en las vistas y `error/403.html`.
+- Sin cambios de base de datos.
+
+### Fuera de E3
+
+`/api` (E4), asignar inspectores a listas concretas y permisos configurables.
+
+La asignación de inspectores a listas **se hará en una fase posterior**. Hasta entonces, un inspector puede rellenar cualquiera.
+
+### Tests
+
+Para cada rol, acciones permitidas y denegadas, y botones visibles u ocultos.
+
+### Notas de la implementación
+
+- Las reglas están en `SecurityConfig`: lo que no sea leer ni rellenar una ejecución queda para `ADMIN`.
+- En modo lectura, los campos de la inspección actual van dentro de un `fieldset` desactivado.
+- El aviso técnico del servidor ya no se muestra sobre la página 403.
+- Los tests de vistas se ejecutan como administrador.
+
+### Clases de test
+
+`RolePermissionsTest` (7).
+
 ## Comprobaciones
 
 E1, 14/12/2026, contra un PostgreSQL 16 desechable:
@@ -151,3 +207,9 @@ E2, 14/12/2026, contra un PostgreSQL 16 desechable:
 - Un alta de usuario desde el formulario sigue funcionando.
 - "Salir" vuelve a la entrada con su aviso.
 - `/api` responde sin sesión.
+
+E3, 14/12/2026, contra un PostgreSQL 16 desechable:
+
+- El usuario de consulta ve la ejecución con los campos desactivados y sin botones, y en el menú no tiene "Nueva", "Usuarios" ni "UI".
+- El inspector guarda una inspección y tiene "Guardar", "Completar inspección" y "Reabrir".
+- `/users` y `/templates/new` muestran "No tiene permiso" a quien no es administrador.

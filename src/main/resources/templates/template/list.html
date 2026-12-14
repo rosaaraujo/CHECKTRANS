@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{fragments/layout}"
       lang="es">
@@ -19,7 +20,7 @@
                 <h1>Plantillas</h1>
             </div>
             <div class="page-actions">
-                <a th:href="@{/templates/new}" class="btn btn-accent">
+                <a th:href="@{/templates/new}" sec:authorize="hasRole('ADMIN')" class="btn btn-accent">
                     <i class="fas fa-plus me-1"></i>Nueva Plantilla
                 </a>
             </div>
@@ -53,7 +54,7 @@
                         <i class="fas fa-file-alt"></i>
                         <h5>No hay plantillas</h5>
                         <p>Cree una nueva plantilla para comenzar</p>
-                        <a th:href="@{/templates/new}" class="btn btn-accent mt-2">
+                        <a th:href="@{/templates/new}" sec:authorize="hasRole('ADMIN')" class="btn btn-accent mt-2">
                             <i class="fas fa-plus me-1"></i>Crear Primera Plantilla
                         </a>
                     </div>
@@ -97,7 +98,7 @@
                                     </span>
                                 </td>
                                 <td data-label="Acciones" class="text-end">
-                                    <a th:href="@{/checklists/from-template/{id}(id=${template.id})}"
+                                    <a th:href="@{/checklists/from-template/{id}(id=${template.id})}" sec:authorize="hasRole('ADMIN')"
                                        class="btn btn-sm btn-outline-accent" th:title="|Crear Lista|">
                                         <i class="fas fa-play"></i>
                                     </a>

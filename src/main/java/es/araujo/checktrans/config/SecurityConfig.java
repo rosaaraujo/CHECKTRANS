@@ -1,5 +1,6 @@
 package es.araujo.checktrans.config;
 
+import es.araujo.checktrans.domain.enums.UserRole;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
@@ -24,6 +26,8 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String ADMIN = UserRole.ADMIN.name();
+    private static final String INSPECTOR = UserRole.INSPECTOR.name();
     private static final String LOGIN = "/login";
     private static final String EXPIRED = "/login?expired";
 
@@ -42,7 +46,16 @@ public class SecurityConfig {
         }
         http.authorizeHttpRequests(requests -> requests
                         .requestMatchers(open.toArray(String[]::new)).permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/users/**", "/demo-ui", "/templates/new", "/templates/*/edit",
+                                "/checklists/new", "/checklists/from-template/*", "/checklists/*/edit")
+                        .hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/executions/start/*",
+                                "/executions/*/inspections/*/save", "/executions/*/inspections/*/complete",
+                                "/executions/*/reopen")
+                        .hasAnyRole(ADMIN, INSPECTOR)
+                        .requestMatchers(HttpMethod.GET, "/**").authenticated()
+                        .requestMatchers(HttpMethod.HEAD, "/**").authenticated()
+                        .anyRequest().hasRole(ADMIN))
                 .csrf(csrf -> csrf.ignoringRequestMatchers(withoutCsrf.toArray(String[]::new)))
                 .formLogin(login -> login.loginPage(LOGIN).permitAll())
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
