@@ -28,13 +28,13 @@ public class FirstAdminInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (userService.hasUsers()) {
+        if (userService.hasActiveAdmin()) {
             return;
         }
         ChecktransProperties.Admin admin = properties.getAdmin();
         if (isBlank(admin.getUsername()) || isBlank(admin.getPassword())) {
-            log.warn("No hay usuarios. Defina CHECKTRANS_ADMIN_USERNAME y CHECKTRANS_ADMIN_PASSWORD "
-                    + "para crear el primer administrador.");
+            log.warn("No hay ning\u00fan administrador activo. Defina CHECKTRANS_ADMIN_USERNAME y CHECKTRANS_ADMIN_PASSWORD "
+                    + "para crear uno.");
             return;
         }
         UserCreateDTO dto = new UserCreateDTO();
@@ -50,7 +50,7 @@ public class FirstAdminInitializer implements ApplicationRunner {
             userService.create(dto);
             log.info("Creado el primer administrador");
         } catch (UserRuleException e) {
-            warnInvalid();
+            log.warn("No se ha creado el administrador: {}", e.getMessage());
         }
     }
 

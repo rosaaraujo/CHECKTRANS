@@ -9,7 +9,7 @@ Que solo entren usuarios identificados y que cada uno haga lo que su rol permita
 | E1 | Usuarios y roles, primer administrador y pantalla de gestión | Hecho | 14/12/2026 | 202 en verde; probado en la app con PostgreSQL 16 | `V7__usuarios.sql` |
 | E2 | Página de login, sesión y cierre de sesión | Hecho | 14/12/2026 | 215 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E3 | Protección de pantallas y acciones según el rol | Hecho | 14/12/2026 | 222 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
-| E4 | Autenticación de `/api` con clave | Pendiente | | | |
+| E4 | Autenticación de `/api` con clave | Hecho | 14/12/2026 | 230 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E5 | El inspector se toma del usuario conectado | Pendiente | | | |
 | E6 | Auditoría: quién crea y modifica | Pendiente | | | |
 
@@ -38,7 +38,7 @@ Cada usuario tiene **un solo rol**, así que no hace falta una tabla de roles. I
 
 ### Primer administrador
 
-Al arrancar, si la tabla está vacía y están definidas las variables `CHECKTRANS_ADMIN_USERNAME` y `CHECKTRANS_ADMIN_PASSWORD`, se crea ese usuario con rol `ADMIN`. Si ya hay usuarios, no hace nada. Si faltan las variables, la aplicación arranca y lo avisa en el log.
+Al arrancar, si no hay ningún administrador activo y están definidas las variables `CHECKTRANS_ADMIN_USERNAME` y `CHECKTRANS_ADMIN_PASSWORD`, se crea ese usuario con rol `ADMIN`. Si ya hay un administrador activo, no hace nada; un usuario existente no se convierte en administrador. Si faltan las variables, la aplicación arranca y lo avisa en el log.
 
 Así ninguna contraseña queda en el repositorio, que es público. Se descarta un usuario `admin/admin` fijo en el script Flyway.
 
@@ -106,7 +106,7 @@ Todo lo demás lleva a `/login`.
 
 ### Antes de actualizar
 
-Sin ningún usuario no se puede entrar: hay que arrancar con `CHECKTRANS_ADMIN_USERNAME` y `CHECKTRANS_ADMIN_PASSWORD` si la tabla está vacía.
+Sin un administrador no se puede gestionar la aplicación: si no hay ninguno activo, hay que arrancar con `CHECKTRANS_ADMIN_USERNAME` y `CHECKTRANS_ADMIN_PASSWORD`.
 
 ### Código
 
@@ -190,6 +190,62 @@ Para cada rol, acciones permitidas y denegadas, y botones visibles u ocultos.
 
 `RolePermissionsTest` (7).
 
+## E4: clave para `/api`
+
+### Qué hace
+
+Las otras aplicaciones tienen que enviar una clave en cada petición a `/api`. Sin ella, o con una equivocada, no se crea ni se consulta nada.
+
+```
+X-API-Key: <clave>
+```
+
+### La clave
+
+- **Una sola clave** para todas las aplicaciones, en la variable de entorno `CHECKTRANS_API_KEY`. No se guarda en el repositorio ni en la base de datos.
+- Debe tener al menos 32 caracteres. Para generar una en PowerShell:
+
+```powershell
+$b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+- **Si no está definida, o es más corta, la API queda cerrada** y se avisa en el log. La aplicación arranca igual.
+- Para cambiarla se cambia la variable, se reinicia y se actualizan las aplicaciones que la usan.
+
+La alternativa sería una clave por aplicación, gestionada desde una pantalla, para poder retirar una sin afectar a las demás. Necesita tabla nueva y más pantallas; se puede añadir después sin cambiar la cabecera que envían las aplicaciones.
+
+### Comportamiento
+
+- Vale para todo `/api/**`, incluidas las consultas.
+- Sin clave válida responde **401** con el mismo formato de error que el resto de la API.
+- Haber entrado en la aplicación desde el navegador **no** da acceso a `/api`: solo la clave. Así una página ajena no puede usar la sesión de alguien para crear datos.
+- La clave no da acceso a las pantallas y no se escribe en el log.
+- La clave viaja en la cabecera, así que en producción hace falta HTTPS (G3).
+
+### Código
+
+- Una cadena de seguridad propia para `/api`, sin sesión, con un filtro que compara la clave.
+- La variable en `docker-compose.yml` (sin valor), en `docs/despliegue.md` y en los ejemplos de `docs/fase D - importacion JSON.md`.
+- Sin cambios de base de datos.
+
+### Fuera de E4
+
+Claves por aplicación, permisos por clave, caducidad y límite de peticiones.
+
+### Tests
+
+Sin clave, clave errónea, clave correcta, API sin clave configurada y sesión de navegador sin clave. Los tests actuales de la API pasan a enviar la cabecera.
+
+### Notas de la implementación
+
+- `ApiKeyFilter` compara la clave en tiempo constante; `SecurityConfig` tiene una cadena sin sesión para `/api/**`.
+- Los espacios al principio y al final de la variable se ignoran.
+- La clave de los tests está en `src/test/resources/application.yml` y solo sirve para ellos.
+
+### Clases de test
+
+`ApiKeyTest` (5) y `ApiKeyNotConfiguredTest` (1).
+
 ## Comprobaciones
 
 E1, 14/12/2026, contra un PostgreSQL 16 desechable:
@@ -213,3 +269,11 @@ E3, 14/12/2026, contra un PostgreSQL 16 desechable:
 - El usuario de consulta ve la ejecución con los campos desactivados y sin botones, y en el menú no tiene "Nueva", "Usuarios" ni "UI".
 - El inspector guarda una inspección y tiene "Guardar", "Completar inspección" y "Reabrir".
 - `/users` y `/templates/new` muestran "No tiene permiso" a quien no es administrador.
+
+E4, 14/12/2026, contra un PostgreSQL 16 desechable:
+
+- Sin clave o con una errónea, `/api` responde 401 y no crea sesión.
+- Con la clave, `POST /api/templates` crea la plantilla de ejemplo.
+- La clave no abre las pantallas: `/users` sigue llevando a la entrada.
+
+Cambio en el primer administrador, 14/12/2026: una base con usuarios pero sin administrador (creados mientras la pantalla de usuarios estaba abierta, en E1) no permitía crear ninguno. Ahora el administrador se crea cuando no hay ninguno activo.

@@ -106,7 +106,7 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldCreateFirstAdminOnlyWhenThereAreNoUsers() {
+    void shouldCreateFirstAdminOnlyWhenThereIsNoActiveAdmin() {
         initializer("Jefa", "secreto-123").run(new DefaultApplicationArguments());
 
         initializer("otro", "secreto-123").run(new DefaultApplicationArguments());
@@ -114,6 +114,27 @@ class UserServiceTest {
         assertEquals(1, userRepository.count());
         assertEquals("jefa", userService.findAll().get(0).username());
         assertEquals(UserRole.ADMIN, userService.findAll().get(0).role());
+    }
+
+    @Test
+    void shouldCreateAdminNextToOtherUsersWithoutChangingThem() {
+        userService.create(newUser("insp", UserRole.INSPECTOR));
+
+        initializer("jefa", "secreto-123").run(new DefaultApplicationArguments());
+
+        assertEquals(2, userRepository.count());
+        assertEquals(UserRole.INSPECTOR, userRepository.findByUsername("insp").orElseThrow().getRole());
+        assertEquals(UserRole.ADMIN, userRepository.findByUsername("jefa").orElseThrow().getRole());
+    }
+
+    @Test
+    void shouldNotTurnAnExistingUserIntoAdmin() {
+        userService.create(newUser("insp", UserRole.INSPECTOR));
+
+        initializer("insp", "secreto-123").run(new DefaultApplicationArguments());
+
+        assertEquals(1, userRepository.count());
+        assertEquals(UserRole.INSPECTOR, userRepository.findByUsername("insp").orElseThrow().getRole());
     }
 
     @Test

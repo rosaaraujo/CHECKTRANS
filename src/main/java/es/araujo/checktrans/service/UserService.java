@@ -46,8 +46,8 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public boolean hasUsers() {
-        return userRepository.count() > 0;
+    public boolean hasActiveAdmin() {
+        return userRepository.existsByRoleAndActiveTrue(UserRole.ADMIN);
     }
 
     public UserDTO create(UserCreateDTO dto) {

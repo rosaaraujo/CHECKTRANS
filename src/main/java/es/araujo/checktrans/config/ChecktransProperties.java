@@ -12,6 +12,7 @@ public class ChecktransProperties {
     private Audit audit = new Audit();
     private Checklist checklist = new Checklist();
     private Admin admin = new Admin();
+    private Api api = new Api();
 
     public App getApp() {
         return app;
@@ -51,6 +52,21 @@ public class ChecktransProperties {
 
     public void setAdmin(Admin admin) {
         this.admin = admin;
+    }
+
+    public Api getApi() {
+        return api;
+    }
+
+    public void setApi(Api api) {
+        this.api = api;
+    }
+
+    public static class Api {
+        private String key;
+
+        public String getKey() { return key; }
+        public void setKey(String key) { this.key = key; }
     }
 
     public static class Admin {
