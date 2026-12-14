@@ -31,6 +31,9 @@
                 <h1>Listas de Chequeo</h1>
             </div>
             <div class="page-actions">
+                <a th:href="@{/builder(type='list')}" sec:authorize="hasRole('ADMIN')" class="btn btn-outline-primary">
+                    <i class="fas fa-th-large me-1"></i>Constructor visual
+                </a>
                 <a th:href="@{/checklists/new}" sec:authorize="hasRole('ADMIN')" class="btn btn-accent">
                     <i class="fas fa-plus me-1"></i>Nueva Lista
                 </a>
