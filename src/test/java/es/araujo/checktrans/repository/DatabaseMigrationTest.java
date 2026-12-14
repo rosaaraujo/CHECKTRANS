@@ -24,6 +24,6 @@ class DatabaseMigrationTest {
         Integer applied = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" AND \"type\" = 'SQL'", Integer.class);
 
-        assertEquals(8, applied);
+        assertEquals(9, applied);
     }
 }

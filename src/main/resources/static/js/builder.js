@@ -102,6 +102,38 @@
         return list ? { list: list, before: null, mark: holder, style: 'drop-target' } : null;
     }
 
+    function addPicker(holder, color, icon) {
+        var picker = document.getElementById('appearance-template').content.firstElementChild.cloneNode(true);
+        var badge = picker.querySelector('.appearance-badge');
+
+        function show() {
+            badge.className = 'appearance-badge appearance-' + (color.value || 'none');
+            badge.firstElementChild.className = 'fas fa-' + (icon.value || (color.value ? 'circle' : 'palette'));
+            picker.querySelectorAll('[data-color]').forEach(function (option) {
+                option.setAttribute('aria-pressed', String(option.dataset.color === color.value));
+            });
+            picker.querySelectorAll('[data-icon]').forEach(function (option) {
+                option.setAttribute('aria-pressed', String(option.dataset.icon === icon.value));
+            });
+        }
+
+        picker.addEventListener('click', function (event) {
+            var option = event.target.closest('[data-color], [data-icon]');
+            if (!option) {
+                return;
+            }
+            if (option.hasAttribute('data-color')) {
+                color.value = option.dataset.color;
+            } else {
+                icon.value = option.dataset.icon;
+            }
+            show();
+            form.dispatchEvent(new Event('input'));
+        });
+        holder.appendChild(picker);
+        show();
+    }
+
     function decorate(row) {
         addHandle(row);
         var config = texts[row.dataset.row];
@@ -130,6 +162,11 @@
             withIcon(field(config.named), config.icon);
         }
         if (row.dataset.row === 'phase') {
+            var line = row.querySelector('.row');
+            var holder = document.createElement('div');
+            holder.className = 'col-auto align-self-end';
+            line.insertBefore(holder, line.lastElementChild);
+            addPicker(holder, field('color'), field('icon'));
             addCaption(row, 'items', 'Items');
             addCaption(row, 'elements', 'Elementos');
             return;
@@ -244,6 +281,8 @@
         });
     }
 
+    var general = form.querySelector('[data-appearance]');
+    addPicker(general, general.querySelector('[name="color"]'), general.querySelector('[name="icon"]'));
     form.querySelectorAll('[data-row]').forEach(decorate);
 
     document.querySelectorAll('[data-piece]').forEach(function (button) {

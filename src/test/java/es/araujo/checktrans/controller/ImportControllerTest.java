@@ -2,6 +2,10 @@ package es.araujo.checktrans.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistEditDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.template.ChecklistTemplateRepository;
@@ -18,6 +24,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,8 +45,17 @@ class ImportControllerTest {
 
     private static final String API_KEY = "clave-de-pruebas-solo-para-tests-0000";
 
+    private static final String APPEARANCE_TEMPLATE = """
+            {"code":"COLOR","name":"Con color","color":"blue","icon":"truck",
+             "phases":[{"code":"F","name":"Cabina","color":"red","icon":"wrench",
+               "items":[{"code":"A","description":"A","itemType":"TEXT"}]}]}
+            """;
+
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ChecklistExecutionService executionService;
 
     @Autowired
     private ChecklistTemplateService templateService;
@@ -182,6 +199,78 @@ class ImportControllerTest {
                 .contentType(MediaType.TEXT_PLAIN).content("hola"));
 
         result.andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void shouldSaveColorAndIconAndCopyThemFromTemplateToListAndExecution() throws Exception {
+        send("/api/templates", APPEARANCE_TEMPLATE);
+        send("/api/checklists", """
+                {"code":"L-COLOR","templateCode":"COLOR"}
+                """).andExpect(status().isCreated());
+        Long id = checklistRepository.findAll().get(0).getId();
+
+        ChecklistDTO list = checklistService.findById(id);
+        ChecklistExecutionDTO execution = executionService.startExecution(id);
+
+        assertEquals("blue", list.getColor());
+        assertEquals("truck", list.getIcon());
+        assertEquals("red", list.getPhases().get(0).getColor());
+        assertEquals("wrench", list.getPhases().get(0).getIcon());
+        assertEquals("blue", execution.getColor());
+        assertEquals("red", execution.getPhases().get(0).getColor());
+        mockMvc.perform(get("/api/verEjecucion").param("id", execution.getId().toString())
+                        .header(ApiKeyFilter.HEADER, API_KEY))
+                .andExpect(jsonPath("$.checklist.color").value("blue"))
+                .andExpect(jsonPath("$.inspections[0].icon").value("wrench"));
+    }
+
+    @Test
+    void shouldCreateANewVersionWhenTheColorChangesKeepingTheExecutionAsItWas() throws Exception {
+        send("/api/checklists", APPEARANCE_TEMPLATE);
+        Long id = checklistRepository.findAll().get(0).getId();
+        Long executionId = executionService.startExecution(id).getId();
+        ChecklistEditDTO content = checklistService.findContent(id);
+        content.setColor("green");
+        content.getPhases().get(0).setIcon("bus");
+
+        boolean changed = checklistService.update(id, content);
+
+        assertTrue(changed);
+        assertEquals("green", checklistService.findById(id).getColor());
+        assertEquals("bus", checklistService.findById(id).getPhases().get(0).getIcon());
+        assertEquals(2, checklistService.findById(id).getVersionNumber());
+        assertEquals("blue", executionService.findById(executionId).getColor());
+        assertEquals("wrench", executionService.findById(executionId).getPhases().get(0).getIcon());
+    }
+
+    @Test
+    void shouldRejectAColorOrIconThatIsNotInThePalette() throws Exception {
+        String json = """
+                {"code":"X","name":"X","color":"pink","phases":[{"code":"F","name":"F","icon":"cat"}]}
+                """;
+
+        ResultActions result = send("/api/templates", json);
+
+        result.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.color").exists())
+                .andExpect(jsonPath("$.errors['phases[0].icon']").exists());
+        assertEquals(0, templateRepository.count());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void shouldKeepColorAndIconInTheClassicEditors() throws Exception {
+        send("/api/templates", APPEARANCE_TEMPLATE);
+        send("/api/checklists", APPEARANCE_TEMPLATE);
+        Long templateId = templateRepository.findByCode("COLOR").orElseThrow().getId();
+        Long listId = checklistRepository.findAll().get(0).getId();
+
+        for (String url : List.of("/templates/" + templateId + "/edit", "/checklists/" + listId + "/edit")) {
+            mockMvc.perform(get(url))
+                    .andExpect(content().string(containsString("name=\"color\" value=\"blue\"")))
+                    .andExpect(content().string(containsString("name=\"phases[0].color\" value=\"red\"")))
+                    .andExpect(content().string(containsString("name=\"phases[0].icon\" value=\"wrench\"")));
+        }
     }
 
     private ResultActions send(String url, String json) throws Exception {

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<body>
+    <span th:fragment="badge(color, icon)" th:if="${color != null or icon != null}" aria-hidden="true"
+          th:class="|appearance-badge me-2 appearance-${color ?: 'none'}|">
+        <i th:class="|fas fa-${icon ?: 'circle'}|"></i>
+    </span>
+</body>
+</html>

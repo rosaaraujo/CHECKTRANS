@@ -283,6 +283,8 @@ public class ChecklistExecutionService {
         int order = 1;
         for (ChecklistListPhase listPhase : version.getPhases()) {
             ChecklistExecutionPhase inspection = inspection(order++, listPhase.getName());
+            inspection.setColor(listPhase.getColor());
+            inspection.setIcon(listPhase.getIcon());
             listPhase.getItems().forEach(item -> inspection.addItem(copyItem(item)));
             inspection.setElements(new ArrayList<>(listPhase.getElements().stream()
                     .map(element -> new ElementResult(element.name(), element.characteristics(), null, List.of()))
@@ -536,6 +538,8 @@ public class ChecklistExecutionService {
         dto.setChecklistName(execution.getChecklist().getName());
         if (execution.getVersion() != null) {
             dto.setVersionNumber(execution.getVersion().getVersionNumber());
+            dto.setColor(execution.getVersion().getColor());
+            dto.setIcon(execution.getVersion().getIcon());
         }
         dto.setStartDateTime(execution.getStartDateTime());
         dto.setEndDateTime(execution.getEndDateTime());
@@ -562,6 +566,8 @@ public class ChecklistExecutionService {
         dto.setExecutionId(phase.getExecution().getId());
         dto.setCode(phase.getCode());
         dto.setName(phase.getName());
+        dto.setColor(phase.getColor());
+        dto.setIcon(phase.getIcon());
         dto.setPhaseOrder(phase.getPhaseOrder());
         dto.setInspectorName(phase.getInspectorName());
         dto.setInspectionDate(phase.getInspectionDate());

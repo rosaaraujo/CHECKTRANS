@@ -52,9 +52,10 @@
         <div class="collapse show" id="view-phases">
             <div class="card-body">
     <p class="text-muted mb-0" th:if="${#lists.isEmpty(content.phases)}">Sin fases</p>
-    <div class="card card-checktrans mb-4" th:each="phase : ${content.phases}">
+    <div class="card card-checktrans mb-4" th:each="phase : ${content.phases}"
+         th:classappend="${phase.color} ? 'appearance-stripe appearance-' + ${phase.color}">
         <div class="card-header">
-            <h5 th:text="|${phase.code} - ${phase.name}|"></h5>
+            <h5><th:block th:replace="~{fragments/appearance :: badge(${phase.color}, ${phase.icon})}"></th:block><span th:text="|${phase.code} - ${phase.name}|"></span></h5>
         </div>
         <div class="card-body" th:if="${phase.description}" th:text="${phase.description}"></div>
         <div class="card-body text-muted" th:if="${#lists.isEmpty(phase.items)}">Sin items</div>

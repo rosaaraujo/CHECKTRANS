@@ -22,7 +22,7 @@
                     Lista <span th:text="${checklist.code}">CT-001</span>
                 </h1>
                 <p class="text-muted mb-0">
-                    <span th:text="${checklist.name}">Nombre</span>
+                    <th:block th:replace="~{fragments/appearance :: badge(${checklist.color}, ${checklist.icon})}"></th:block><span th:text="${checklist.name}">Nombre</span>
                     <span th:if="${checklist.versionNumber}" th:text="|· versión ${checklist.versionNumber}|"></span>
                 </p>
             </div>
@@ -98,10 +98,12 @@
                     </div>
                 </div>
 
-                <div th:each="group : ${checklist.phases}" class="card card-checktrans mb-4">
+                <div th:each="group : ${checklist.phases}" class="card card-checktrans mb-4"
+                     th:classappend="${group.color} ? 'appearance-stripe appearance-' + ${group.color}">
                     <div class="card-header">
                         <h5>
-                            <i class="fas fa-tasks me-2"></i>
+                            <i class="fas fa-tasks me-2" th:if="${group.color == null and group.icon == null}"></i>
+                            <th:block th:replace="~{fragments/appearance :: badge(${group.color}, ${group.icon})}"></th:block>
                             Fase <span th:text="${group.phaseOrder}"></span>:
                             <span th:text="${group.phaseName}"></span>
                         </h5>

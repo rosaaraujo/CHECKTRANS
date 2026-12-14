@@ -113,6 +113,8 @@ public class ChecklistService {
                     .orElseThrow(() -> new ResourceNotFoundException("Versi\u00f3n activa no encontrada"));
 
             checklist.setTemplateVersionNumber(activeVersion.getVersionNumber());
+            version.setColor(activeVersion.getColor());
+            version.setIcon(activeVersion.getIcon());
             activeVersion.getPhases().forEach(phase -> version.addPhase(copyPhase(phase)));
 
             for (ChecklistTemplateHeader header : activeVersion.getHeaders()) {
@@ -181,7 +183,9 @@ public class ChecklistService {
     }
 
     private ChecklistDTO createFromTemplateCode(ChecklistImportDTO importDTO, String templateCode) {
-        if (!importDTO.getHeaders().isEmpty() || !importDTO.getPhases().isEmpty()) {
+        if (!importDTO.getHeaders().isEmpty() || !importDTO.getPhases().isEmpty()
+                || ContentRules.cleanText(importDTO.getColor()) != null
+                || ContentRules.cleanText(importDTO.getIcon()) != null) {
             throw new TemplateContentException(Map.of("templateCode",
                     "Indique templateCode o el contenido de la lista, no las dos cosas"));
         }
@@ -201,6 +205,8 @@ public class ChecklistService {
         phase.setCode(templatePhase.getCode());
         phase.setName(templatePhase.getName());
         phase.setDescription(templatePhase.getDescription());
+        phase.setColor(templatePhase.getColor());
+        phase.setIcon(templatePhase.getIcon());
         phase.setPhaseOrder(templatePhase.getPhaseOrder());
         phase.setElements(new ArrayList<>(templatePhase.getElements()));
         for (es.araujo.checktrans.domain.template.ChecklistItem templateItem : templatePhase.getItems()) {
@@ -285,6 +291,8 @@ public class ChecklistService {
 
         ChecklistVersion version = new ChecklistVersion();
         version.setVersionNumber(number);
+        version.setColor(dto.getColor());
+        version.setIcon(dto.getIcon());
 
         int headerOrder = 1;
         for (ChecklistTemplateHeaderCreateDTO headerDTO : dto.getHeaders()) {
@@ -305,6 +313,8 @@ public class ChecklistService {
             phase.setCode(phaseDTO.getCode());
             phase.setName(phaseDTO.getName());
             phase.setDescription(phaseDTO.getDescription());
+            phase.setColor(phaseDTO.getColor());
+            phase.setIcon(phaseDTO.getIcon());
             phase.setElements(ContentRules.toDefinitions(phaseDTO.getElements()));
             phase.setPhaseOrder(phaseOrder++);
             int itemOrder = 1;
@@ -331,6 +341,8 @@ public class ChecklistService {
             return dto;
         }
         dto.setBaseVersionId(version.getId());
+        dto.setColor(version.getColor());
+        dto.setIcon(version.getIcon());
 
         for (ChecklistHeaderValue header : version.getHeaderValues()) {
             ChecklistTemplateHeaderCreateDTO headerDTO = new ChecklistTemplateHeaderCreateDTO();
@@ -347,6 +359,8 @@ public class ChecklistService {
             phaseDTO.setCode(phase.getCode());
             phaseDTO.setName(phase.getName());
             phaseDTO.setDescription(phase.getDescription());
+            phaseDTO.setColor(phase.getColor());
+            phaseDTO.setIcon(phase.getIcon());
             phaseDTO.setElements(ContentRules.toElementDTOs(phase.getElements()));
             for (ChecklistItem item : phase.getItems()) {
                 ChecklistTemplateItemCreateDTO itemDTO = new ChecklistTemplateItemCreateDTO();
@@ -417,9 +431,19 @@ public class ChecklistService {
                 .map(ChecklistVersion::getVersionNumber)
                 .orElse(null));
 
+        checklist.getCurrentVersion().ifPresent(version -> {
+            dto.setColor(version.getColor());
+            dto.setIcon(version.getIcon());
+        });
+
         List<PhaseGroupDTO> phaseDTOs = checklist.getPhases().stream()
-                .map(phase -> new PhaseGroupDTO(phase.getPhaseOrder(), phase.getName(),
-                        phase.getItems().stream().map(this::toItemDTO).toList(), phase.getElements()))
+                .map(phase -> {
+                    PhaseGroupDTO group = new PhaseGroupDTO(phase.getPhaseOrder(), phase.getName(),
+                            phase.getItems().stream().map(this::toItemDTO).toList(), phase.getElements());
+                    group.setColor(phase.getColor());
+                    group.setIcon(phase.getIcon());
+                    return group;
+                })
                 .toList();
         dto.setPhases(phaseDTOs);
         dto.setPhaseCount(phaseDTOs.size());

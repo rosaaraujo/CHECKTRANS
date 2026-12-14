@@ -98,6 +98,11 @@
                     <input type="hidden" th:if="${originVersionId != null}" name="originVersionId" th:value="${originVersionId}">
                     <div class="card card-checktrans mb-4">
                         <div class="card-body">
+                            <div class="d-flex align-items-center gap-2 mb-3" data-appearance>
+                                <input type="hidden" th:field="*{color}">
+                                <input type="hidden" th:field="*{icon}">
+                                <span class="small text-muted">Color e icono</span>
+                            </div>
                             <div class="row g-3">
                                 <div class="col-md-3">
                                     <label for="code" class="form-label required">C&oacute;digo</label>
@@ -132,6 +137,37 @@
         </div>
 
         <th:block th:replace="~{fragments/editor-sections :: row-templates}"></th:block>
+        <template id="appearance-template">
+            <div class="dropdown builder-appearance">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                        title="Color e icono"
+                        aria-label="Color e icono">
+                    <span class="appearance-badge"><i></i></span>
+                </button>
+                <div class="dropdown-menu p-2">
+                    <div class="small fw-bold mb-1">Color</div>
+                    <div class="appearance-grid mb-2">
+                        <button type="button" data-color="" title="Sin color" aria-label="Sin color">
+                            <i class="fas fa-ban"></i>
+                        </button>
+                        <button type="button" th:each="color : ${colors}" th:data-color="${color.key}"
+                                th:class="|appearance-${color.key}|" th:title="${color.label}"
+                                th:aria-label="${color.label}"><i class="fas fa-circle"></i></button>
+                    </div>
+                    <div class="small fw-bold mb-1">Icono</div>
+                    <div class="appearance-grid">
+                        <button type="button" data-icon="" title="Sin icono" aria-label="Sin icono">
+                            <i class="fas fa-ban"></i>
+                        </button>
+                        <button type="button" th:each="icon : ${icons}" th:data-icon="${icon.key}"
+                                th:title="${icon.label}" th:aria-label="${icon.label}">
+                            <i th:class="|fas fa-${icon.key}|"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
         </th:block>
 
         <script th:src="@{/js/template-editor.js}"></script>

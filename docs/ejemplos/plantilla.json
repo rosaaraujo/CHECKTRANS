@@ -2,6 +2,8 @@
   "code": "CAMION",
   "name": "Revisión de camión",
   "description": "Antes de salir",
+  "color": "blue",
+  "icon": "truck",
   "headers": [
     { "code": "MAT", "label": "Matrícula", "headerType": "TEXT", "required": true },
     { "code": "KM", "label": "Kilómetros", "headerType": "NUMBER" },
@@ -13,6 +15,8 @@
       "code": "CAB",
       "name": "Cabina",
       "description": "Interior",
+      "color": "orange",
+      "icon": "wrench",
       "items": [
         { "code": "I1", "description": "Cinturones", "itemType": "YES_NO_NA", "required": true },
         { "code": "I2", "description": "Limpieza", "itemType": "SELECT", "options": "Bueno-Regular-Malo" },

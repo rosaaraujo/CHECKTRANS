@@ -1,5 +1,6 @@
 package es.araujo.checktrans.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import es.araujo.checktrans.domain.ElementResult;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -11,12 +12,16 @@ import java.util.Objects;
 public record ExecutionViewDTO(Long id, String status, LocalDateTime startDateTime, LocalDateTime endDateTime,
                                ListView checklist, String url, List<InspectionView> inspections) {
 
-    public record ListView(Long id, String code, String name, Integer version) {
+    public record ListView(Long id, String code, String name, Integer version,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String color,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String icon) {
     }
 
     public record InspectionView(String code, String name, String status, String inspector, LocalDateTime date,
                                  String observations, List<HeaderView> headers, List<ItemView> items,
-                                 List<ElementView> elements) {
+                                 List<ElementView> elements,
+                                 @JsonInclude(JsonInclude.Include.NON_NULL) String color,
+                                 @JsonInclude(JsonInclude.Include.NON_NULL) String icon) {
     }
 
     public record HeaderView(String code, String label, String type, boolean required, String value) {
@@ -33,7 +38,7 @@ public record ExecutionViewDTO(Long id, String status, LocalDateTime startDateTi
         return new ExecutionViewDTO(execution.getId(), execution.getStatus().name(), execution.getStartDateTime(),
                 execution.getEndDateTime(),
                 new ListView(execution.getChecklistId(), execution.getChecklistCode(), execution.getChecklistName(),
-                        execution.getVersionNumber()),
+                        execution.getVersionNumber(), execution.getColor(), execution.getIcon()),
                 "/executions/" + execution.getId(),
                 execution.getPhases().stream()
                         .map(phase -> inspection(phase, execution.getCurrentInspectionId()))
@@ -55,7 +60,8 @@ public record ExecutionViewDTO(Long id, String status, LocalDateTime startDateTi
                         .toList(),
                 phase.getElements().stream()
                         .map(ExecutionViewDTO::element)
-                        .toList());
+                        .toList(),
+                phase.getColor(), phase.getIcon());
     }
 
     private static ElementView element(ElementResult element) {

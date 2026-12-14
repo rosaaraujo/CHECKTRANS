@@ -7,4 +7,12 @@ public interface EditableContent {
     List<ChecklistTemplateHeaderCreateDTO> getHeaders();
 
     List<ChecklistPhaseCreateDTO> getPhases();
+
+    String getColor();
+
+    void setColor(String color);
+
+    String getIcon();
+
+    void setIcon(String icon);
 }

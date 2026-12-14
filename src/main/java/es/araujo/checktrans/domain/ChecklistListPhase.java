@@ -120,4 +120,26 @@ public class ChecklistListPhase {
     public void setElements(List<ElementDefinition> elements) {
         this.elements = elements;
     }
+
+    @Column(length = 40)
+    private String color;
+
+    @Column(length = 40)
+    private String icon;
+
+    public String getColor() {
+        return color;
+    }
+
+    public void setColor(String color) {
+        this.color = color;
+    }
+
+    public String getIcon() {
+        return icon;
+    }
+
+    public void setIcon(String icon) {
+        this.icon = icon;
+    }
 }

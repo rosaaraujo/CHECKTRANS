@@ -7,7 +7,7 @@
 | F1 | Ejecución e inspección en móvil | Hecho | 14/12/2026 | 245 en verde; probado en el navegador a 375, 390 y 1280 px | Sin cambios de base de datos; falta probarlo en un móvil real |
 | F2 | Constructor visual de plantillas y listas | Hecho | 14/12/2026 | 251 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
 | F3 | Edición en el constructor | Hecho | 14/12/2026 | 258 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
-| F4 | Colores e iconos | Pendiente | | | |
+| F4 | Colores e iconos | Hecho | 14/12/2026 | 263 en verde | Probado en el navegador a 1200 y 390 px |
 
 ## F1: ejecución e inspección en móvil
 
@@ -152,6 +152,44 @@ Pedido el 14/12/2026 al probar F3: en el constructor de listas, elegir una plant
 - El desplegable "Partir de una plantilla" (plantillas activas) llena el lienzo; se puede cambiar antes de guardar.
 - La lista guardada recuerda la plantilla y su versión (`ChecklistService.createFromTemplateContent`), como al crearla desde "Nueva Lista".
 
+## F4: colores e iconos
+
+### Qué hace
+
+Cada plantilla, lista y fase puede tener un **color** y un **icono**, para reconocerlas de un vistazo. Son opcionales.
+
+### Comportamiento
+
+- Se eligen en el constructor visual, de una paleta cerrada: 8 colores y unos 20 iconos relacionados con el transporte y las revisiones.
+- El color se aplica como franja e icono, no como fondo del texto, para que todo se siga leyendo.
+- Se ven en el listado de listas (también el del inspector), en el detalle de plantillas y listas, y en las inspecciones al ejecutar.
+- Las listas creadas desde una plantilla los heredan y luego se pueden cambiar.
+- Cambiarlos crea una versión nueva, como cualquier otro cambio. Las ejecuciones ya hechas conservan los suyos.
+- El editor actual no los muestra, pero no los borra al guardar.
+
+### API
+
+El JSON de listas admite `color` e `icon` opcionales en la lista y en cada fase, y los devuelve. Un valor que no esté en la paleta se rechaza con un error. El JSON actual sigue valiendo.
+
+### Base de datos
+
+Script Flyway `V9` con las columnas nuevas, todas opcionales: lo que ya existe queda sin color ni icono y se ve como ahora.
+
+### Fuera de F4
+
+Colores o iconos para items, elementos y cabeceras, subir iconos propios y elegir un color libre.
+
+### Tests
+
+Guardado, herencia de plantilla a lista, versión nueva, conservación al usar el editor actual, API con valores válidos y no válidos, y la migración.
+
+### Implementación
+
+- `V9__colores_e_iconos.sql`: columnas `color` e `icon` en las versiones de plantilla y de lista, sus fases y las inspecciones.
+- `domain/Appearance.java`: la paleta. `ContentRules` la valida e incluye color e icono en la comparación de cambios.
+- Constructor: un botón en los datos generales y otro en cada fase abre el selector. El editor actual los conserva en campos ocultos.
+- Además de lo explicado, se ven en el listado de plantillas, y el JSON de plantillas también los admite.
+
 ## Comprobaciones
 
 F1, 14/12/2026, como inspector con la lista de ejemplo:
@@ -167,3 +205,5 @@ F1, 14/12/2026, como inspector con la lista de ejemplo:
 - F3: en una lista se reordenó un item, se pasó otro y un elemento a otra fase y se cambió el orden de las fases (arrastre simulado); al guardar quedó la versión 2.
 - F3: guardar sin cambios dice "No había cambios que guardar".
 - Constructor de listas: al elegir una plantilla se cargan cabeceras, fases, items y elementos, y la lista guardada muestra su "Plantilla base".
+- F4: plantilla creada en el constructor con color e icono en la plantilla y en la fase; la lista creada desde ella los hereda.
+- F4: se ven en el detalle de plantilla y lista, en el listado de listas y en la inspección al ejecutar; a 390 px sin desplazamiento horizontal.

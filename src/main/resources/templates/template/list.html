@@ -84,7 +84,7 @@
                                 <td data-label="C&oacute;digo">
                                     <strong th:text="${template.code}">TMP-001</strong>
                                 </td>
-                                <td data-label="Nombre" th:text="${template.name}">Plantilla</td>
+                                <td data-label="Nombre"><th:block th:replace="~{fragments/appearance :: badge(${template.color}, ${template.icon})}"></th:block><span th:text="${template.name}">Plantilla</span></td>
                                 <td data-label="Descripci&oacute;n" class="d-none d-md-table-cell"
                                     th:text="${template.description}">Descripci&oacute;n</td>
                                 <td data-label="Versi&oacute;n">

@@ -21,7 +21,7 @@
                 </nav>
                 <h1>Ejecuci&oacute;n de <span th:text="${execution.checklistCode}">CT-001</span></h1>
                 <p class="text-muted mb-0">
-                    <span th:text="${execution.checklistName}">Nombre</span>
+                    <th:block th:replace="~{fragments/appearance :: badge(${execution.color}, ${execution.icon})}"></th:block><span th:text="${execution.checklistName}">Nombre</span>
                     <span th:if="${execution.versionNumber}" th:text="|· versión ${execution.versionNumber}|"></span>
                 </p>
                 <p class="text-muted small mb-0">
@@ -81,9 +81,10 @@
 
                 <div th:each="inspection : ${execution.phases}" class="card card-checktrans mb-4 inspection-card" th:id="|inspection-${inspection.id}|"
                      th:attr="data-current=${inspection.id == execution.currentInspectionId ? 'true' : null}"
-                     th:with="current=${inspection.id == execution.currentInspectionId}">
+                     th:with="current=${inspection.id == execution.currentInspectionId}"
+                     th:classappend="${inspection.color} ? 'appearance-stripe appearance-' + ${inspection.color}">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 th:text="|${inspection.code} - ${inspection.name}|">I-01</h5>
+                        <h5><th:block th:replace="~{fragments/appearance :: badge(${inspection.color}, ${inspection.icon})}"></th:block><span th:text="|${inspection.code} - ${inspection.name}|">I-01</span></h5>
                         <span class="badge bg-success" th:if="${inspection.completed}">COMPLETADA</span>
                         <span class="badge bg-warning text-dark" th:if="${current}">ACTUAL</span>
                         <span class="badge bg-secondary" th:if="${not inspection.completed and not current}">PENDIENTE</span>

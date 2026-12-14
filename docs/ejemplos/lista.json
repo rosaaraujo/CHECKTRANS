@@ -1,6 +1,8 @@
 {
   "code": "LST-CAMION",
   "name": "Lista de camión con contenido propio",
+  "color": "green",
+  "icon": "truck-moving",
   "headers": [
     {
       "code": "MAT",
