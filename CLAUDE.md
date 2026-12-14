@@ -2,6 +2,10 @@
 
 @AGENTS.md
 
+## Fase actual: Fase G (G1 hecho)
+
+Detalle y seguimiento en `docs/fase G - despliegue.md`, con el mismo ciclo de trabajo.
+
 ## Fase F (F1 a F6), completada
 
 Detalle y seguimiento en `docs/fase F - diseño.md`, con el mismo ciclo de trabajo.

@@ -22,7 +22,7 @@ En Easypanel: proyecto `checktrans` → **+ Service → Postgres**.
 
 ## 3. (Opcional) Llevar los datos locales
 
-Se hace antes de arrancar la aplicación por primera vez. Si se omite, Flyway (`V1` a `V6`) crea la base vacía.
+Se hace antes de arrancar la aplicación por primera vez. Si se omite, Flyway (`V1` a `V11`) crea la base vacía.
 
 En el PC:
 
@@ -58,6 +58,7 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
 - **Environment:**
 
   ```
+  SPRING_PROFILES_ACTIVE=prod
   SPRING_DATASOURCE_URL=jdbc:postgresql://HOST_INTERNO:5432/BASEDATOS
   SPRING_DATASOURCE_USERNAME=USUARIO
   SPRING_DATASOURCE_PASSWORD=CONTRASEÑA
@@ -68,8 +69,10 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
   JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75
   ```
 
-  `TZ` es necesaria: sin ella las fechas de las inspecciones salen en hora UTC.
-- **Security:** activar Basic Auth antes de publicar el dominio.
+  La lista de variables está también en `.env.example`. Con el perfil `prod`, si falta la dirección, el usuario o la contraseña de la base, la aplicación no arranca y el registro dice cuál. La cookie de sesión solo viaja por HTTPS, así que no se puede iniciar sesión por `http://`.
+
+  La imagen ya usa la hora de Madrid; `TZ` solo hace falta para cambiarla. No se monta ningún certificado: el HTTPS lo pone Easypanel.
+- No activar Basic Auth: la aplicación tiene su propio inicio de sesión, y bloquearía la API.
 - **Domains:** dominio, puerto de destino `8080`, HTTPS (Let's Encrypt).
 - **Deploy.** La primera construcción descarga las dependencias de Maven y tarda varios minutos.
 
@@ -81,7 +84,7 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
 ## 6. Comprobaciones
 
 - El registro de la aplicación muestra las migraciones de Flyway y `Started`.
-- `https://DOMINIO` pide usuario y contraseña y después muestra CHECKTRANS.
+- `https://DOMINIO` muestra la página de inicio de sesión de CHECKTRANS y deja entrar con el administrador.
 - Crear plantilla, lista e inspección, y comprobar que la hora es la local.
 - Volver a desplegar y comprobar que los datos siguen.
 

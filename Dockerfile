@@ -8,5 +8,7 @@ RUN mvn package -DskipTests -B
 FROM amazoncorretto:21
 WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
+ENV TZ=Europe/Madrid
+USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

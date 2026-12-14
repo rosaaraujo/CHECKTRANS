@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: checktrans
       POSTGRES_USER: checktrans
-      POSTGRES_PASSWORD: checktrans
+      POSTGRES_PASSWORD: ${CHECKTRANS_DB_PASSWORD:-checktrans}
     ports:
       - "5432:5432"
     volumes:
@@ -27,7 +27,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/checktrans
       SPRING_DATASOURCE_USERNAME: checktrans
-      SPRING_DATASOURCE_PASSWORD: checktrans
+      SPRING_DATASOURCE_PASSWORD: ${CHECKTRANS_DB_PASSWORD:-checktrans}
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       CHECKTRANS_ADMIN_USERNAME: ${CHECKTRANS_ADMIN_USERNAME:-}
       CHECKTRANS_ADMIN_PASSWORD: ${CHECKTRANS_ADMIN_PASSWORD:-}

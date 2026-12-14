@@ -1,0 +1,57 @@
+# Fase G: despliegue en OVH con Easypanel
+
+Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
+
+| Tarea | Contenido | Estado | Fecha | Tests | Notas |
+|---|---|---|---|---|---|
+| G1 | Configuración de producción: variables, contraseñas y zona horaria | Hecho | 14/12/2026 | 280 en verde | Probado con la imagen en contenedores aparte |
+| G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Pendiente | | | |
+| G3 | Dominio y HTTPS | Pendiente | | | |
+| G4 | Copias de seguridad y prueba de restauración | Pendiente | | | |
+| G5 | Despliegue automático desde `main` | Pendiente | | | |
+
+## G1: configuración de producción
+
+Objetivo: que la misma imagen sirva para el VPS sin contraseñas en el repositorio, con la hora de España y preparada para estar detrás del HTTPS de Easypanel.
+
+### Situación actual
+
+- **Hora:** el contenedor funciona en UTC, así que la aplicación local guarda las fechas una hora atrasadas en invierno y dos en verano. `checktrans.app.timezone` está en `checktrans.yml`, pero no se usa.
+- **Contraseñas:** la de la base de datos (`checktrans`) está escrita en `application.yml` y `docker-compose.yml`. El administrador y la clave de la API ya vienen de variables.
+- **Proxy:** la aplicación no tiene en cuenta las cabeceras `X-Forwarded-*`, así que detrás de Easypanel puede redirigir a `http://`.
+- **Cookie de sesión:** no está marcada como `Secure`.
+- **Contenedor:** la aplicación se ejecuta como `root`.
+
+### Qué se haría
+
+1. **Perfil `prod`** (`application-prod.yml`), activado con `SPRING_PROFILES_ACTIVE=prod`:
+   - dirección, usuario y contraseña de la base de datos obligatorios, sin valor por defecto: si falta uno, no arranca;
+   - cookie de sesión `Secure`;
+   - cabeceras del proxy, para que las redirecciones sean `https://`.
+2. **Zona horaria:** `TZ=Europe/Madrid` en el `Dockerfile`, modificable con la variable.
+3. **Usuario sin privilegios** en el `Dockerfile`.
+4. **`.env.example`** con todas las variables de producción, sin valores reales.
+5. **`docker-compose.yml`:** la contraseña de la base local pasa a variable, con `checktrans` por defecto.
+6. **`docs/despliegue.md`:** poner al día las variables y las migraciones, y quitar el Basic Auth (la aplicación ya tiene inicio de sesión, y bloquearía la API).
+
+La aplicación local sigue igual: `http://` en el 8080 y `https://` en el 8443, sin el perfil `prod`.
+
+### Fuera de G1
+
+Crear los servicios en Easypanel (G2), el dominio y su certificado (G3), las copias (G4) y el despliegue automático (G5).
+
+### Fechas ya guardadas
+
+Las fechas guardadas en la base local seguirán en UTC. Si esos datos se van a llevar al VPS (G2), se pueden corregir con un script; si son de prueba, no hace falta.
+
+### Comprobaciones previstas
+
+- Tests: el perfil `prod` marca la cookie como `Secure`, respeta las cabeceras del proxy y no arranca sin la contraseña de la base.
+- A mano: arrancar la imagen con el perfil `prod` en un contenedor aparte y comprobar la hora, el usuario del proceso y las redirecciones.
+
+### Comprobaciones
+
+- 14/12/2026, imagen con el perfil `prod` y sin variables: no arranca y dice cuáles faltan.
+- Con las variables: aplica las 11 migraciones, el registro sale en hora de Madrid, el proceso corre con el usuario 10001, la cookie es `Secure` y con `X-Forwarded-Proto: https` redirige a `https://`.
+- Sin el perfil `prod` y con el certificado local montado, el HTTPS del 8443 sigue respondiendo.
+- La aplicación local no se ha reconstruido con estos cambios.
