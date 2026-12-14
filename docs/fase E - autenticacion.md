@@ -11,7 +11,7 @@ Que solo entren usuarios identificados y que cada uno haga lo que su rol permita
 | E3 | Protección de pantallas y acciones según el rol | Hecho | 14/12/2026 | 222 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E4 | Autenticación de `/api` con clave | Hecho | 14/12/2026 | 230 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E5 | El inspector se toma del usuario conectado | Hecho | 14/12/2026 | 235 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
-| E6 | Auditoría: quién crea y modifica | Pendiente | | | |
+| E6 | Auditoría: quién crea y modifica | Hecho | 14/12/2026 | 240 en verde; probado en la app con PostgreSQL 16 | Script `V8__autoria.sql` |
 
 ## E1: usuarios y roles
 
@@ -284,6 +284,51 @@ Guardar y completar como inspector (también enviando otro nombre), como adminis
 - Si la inspección ya tiene un inspector guardado, el administrador lo ve y lo conserva; su nombre solo se propone cuando está vacío.
 - El nombre se lee del usuario al abrir y al guardar, así que un cambio de nombre se aplica sin volver a entrar.
 
+## E6: quién crea y modifica
+
+### Qué hace
+
+Junto a las fechas "Creado" y "Actualizado" se muestra **quién** fue.
+
+| Dónde | Qué se guarda |
+|---|---|
+| Plantillas y sus versiones | Quién la creó y quién la modificó por última vez |
+| Listas y sus versiones | Quién la creó y quién la modificó por última vez |
+| Ejecuciones | Quién la inició y quién la tocó por última vez (también al aprobar, rechazar o reabrir) |
+| Inspecciones | Quién la completó, aunque en el campo "Inspector" figure otra persona |
+
+### Comportamiento
+
+- Se guarda el nombre de usuario y en pantalla se muestra el nombre completo.
+- Lo creado o modificado por la API figura como `api`: la clave es una sola y no distingue aplicaciones.
+- Cambiar una fase, un item o una cabecera cuenta como modificar su plantilla o lista.
+- Lo ya existente queda sin autor y se muestra con un guion.
+
+### Alcance
+
+Se guarda el **último** cambio, no un historial. Un historial de todos los cambios (quién, cuándo y qué valor había antes) es bastante más trabajo y necesita sus propias pantallas; puede ser una tarea posterior. Los borrados solo se anotan en el log.
+
+### Código
+
+- Script Flyway `V8` con las columnas `created_by`, `updated_by` y `completed_by`.
+- Auditoría de Spring Data, que toma el usuario de la sesión.
+- Las pantallas de detalle y de versiones muestran el autor. La respuesta de la API no cambia.
+
+### Tests
+
+Crear y modificar con un usuario y con la API, modificar un hijo de una plantilla, completar una inspección y datos anteriores sin autor.
+
+### Notas de la implementación
+
+- Editar una plantilla o una lista crea una versión nueva y actualiza la cabecera, así que el cambio de una fase o un item queda a nombre de quien guarda.
+- Guardar, completar o reabrir una inspección cuenta como cambio de la ejecución.
+- `CurrentAuthor` toma el usuario conectado y `AuthorNames` traduce el nombre de usuario al nombre completo.
+- Cambia también la fecha "Actualizado" de una ejecución: antes solo cambiaba al cambiar de estado.
+
+### Clases de test
+
+`AuthorshipTest` (5).
+
 ## Comprobaciones
 
 E1, 14/12/2026, contra un PostgreSQL 16 desechable:
@@ -320,3 +365,9 @@ E5, 14/12/2026, contra un PostgreSQL 16 desechable:
 
 - El inspector ve su nombre en solo lectura y, aunque envíe otro, se guarda el suyo.
 - El administrador ve el nombre guardado y puede cambiarlo.
+
+E6, 14/12/2026, contra un PostgreSQL 16 desechable:
+
+- Flyway aplica `V8`.
+- La plantilla y la lista creadas por la API muestran `api`.
+- La ejecución iniciada y completada por un inspector muestra su nombre completo.

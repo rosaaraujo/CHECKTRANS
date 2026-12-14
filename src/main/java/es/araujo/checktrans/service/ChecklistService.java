@@ -1,5 +1,6 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.audit.AuthorNames;
 import es.araujo.checktrans.exception.TemplateContentException;
 import es.araujo.checktrans.dto.EditableContent;
 import es.araujo.checktrans.dto.ChecklistImportDTO;
@@ -54,15 +55,18 @@ public class ChecklistService {
     private final ChecklistTemplateRepository templateRepository;
     private final ChecklistTemplateVersionRepository versionRepository;
     private final ChecklistExecutionRepository executionRepository;
+    private final AuthorNames authorNames;
 
     public ChecklistService(ChecklistRepository checklistRepository,
                             ChecklistTemplateRepository templateRepository,
                             ChecklistTemplateVersionRepository versionRepository,
-                            ChecklistExecutionRepository executionRepository) {
+                            ChecklistExecutionRepository executionRepository,
+                            AuthorNames authorNames) {
         this.checklistRepository = checklistRepository;
         this.templateRepository = templateRepository;
         this.versionRepository = versionRepository;
         this.executionRepository = executionRepository;
+        this.authorNames = authorNames;
     }
 
     @Transactional(readOnly = true)
@@ -346,6 +350,7 @@ public class ChecklistService {
         ChecklistVersionDTO dto = new ChecklistVersionDTO();
         dto.setVersionNumber(version.getVersionNumber());
         dto.setCreatedAt(version.getCreatedAt());
+        dto.setCreatedByName(authorNames.of(version.getCreatedBy()));
         dto.setHeaderCount(version.getHeaderValues().size());
         dto.setPhaseCount(version.getPhases().size());
         dto.setItemCount(version.getPhases().stream().mapToInt(phase -> phase.getItems().size()).sum());
@@ -376,6 +381,8 @@ public class ChecklistService {
         dto.setId(checklist.getId());
         dto.setCode(checklist.getCode());
         dto.setCreatedAt(checklist.getCreatedAt());
+        dto.setCreatedByName(authorNames.of(checklist.getCreatedBy()));
+        dto.setUpdatedByName(authorNames.of(checklist.getUpdatedBy()));
         dto.setUpdatedAt(checklist.getUpdatedAt());
         dto.setTemplateId(checklist.getTemplateId());
         dto.setTemplateName(checklist.getTemplateName());

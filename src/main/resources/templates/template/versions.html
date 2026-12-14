@@ -53,6 +53,7 @@
                                         <th>Fecha de Publicaci&oacute;n</th>
                                         <th>Activa</th>
                                         <th class="d-none d-md-table-cell">Creado</th>
+                                        <th class="d-none d-md-table-cell">Por</th>
                                         <th class="text-end">Acciones</th>
                                     </tr>
                                 </thead>
@@ -80,6 +81,8 @@
                                             th:text="${#temporals.format(version.createdAt, 'dd/MM/yyyy HH:mm')}">
                                             01/01/2024 12:00
                                         </td>
+                                        <td data-label="Por" class="d-none d-md-table-cell"
+                                            th:text="${version.createdByName ?: '-'}">-</td>
                                         <td data-label="Acciones" class="text-end">
                                             <a th:href="@{/templates/{id}/versions/{versionId}(id=${version.templateId}, versionId=${version.id})}"
                                                class="btn btn-sm btn-outline-primary">

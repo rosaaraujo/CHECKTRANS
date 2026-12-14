@@ -76,10 +76,10 @@
                         <hr>
                         <div class="row text-muted small">
                             <div class="col">
-                                <span>Creado: <span th:text="${#temporals.format(version.createdAt, 'dd/MM/yyyy HH:mm')}"></span></span>
+                                <span>Creado: <span th:text="${#temporals.format(version.createdAt, 'dd/MM/yyyy HH:mm')}"></span> <span th:text="|por ${version.createdByName ?: '-'}|"></span></span>
                             </div>
                             <div class="col text-end">
-                                <span>Actualizado: <span th:text="${#temporals.format(version.updatedAt, 'dd/MM/yyyy HH:mm')}"></span></span>
+                                <span>Actualizado: <span th:text="${#temporals.format(version.updatedAt, 'dd/MM/yyyy HH:mm')}"></span> <span th:text="|por ${version.updatedByName ?: '-'}|"></span></span>
                             </div>
                         </div>
                     </div>

@@ -1,6 +1,6 @@
 # Despliegue en un VPS de OVH con Easypanel
 
-> **No publicar todavía.** La aplicación no se instala en el VPS hasta que sea segura y tenga inicio de sesión (decisión del 13/12/2026, Fase E pendiente). Sin él, cualquiera con la dirección puede ver, modificar y borrar datos. El Basic Auth de Easypanel es una protección adicional, no un sustituto del login.
+> **Condición para publicar (decisión del 13/12/2026):** la aplicación no se instala en el VPS hasta que sea segura y tenga inicio de sesión. La Fase E (inicio de sesión, roles y clave de la API) está completada; quedan los pasos de la Fase G, incluido HTTPS.
 
 Easypanel clona el repositorio de GitHub y construye la imagen con el `Dockerfile` en el servidor, así que no hay que subir imágenes. No se usa `docker-compose.yml`, sino dos servicios: base de datos y aplicación.
 

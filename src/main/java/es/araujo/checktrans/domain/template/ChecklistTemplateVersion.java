@@ -1,6 +1,6 @@
 package es.araujo.checktrans.domain.template;
 
-import es.araujo.checktrans.domain.AuditableEntity;
+import es.araujo.checktrans.domain.AuthoredEntity;
 import es.araujo.checktrans.domain.enums.ChecklistExecutionStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -20,7 +20,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "checklist_template_versions")
-public class ChecklistTemplateVersion extends AuditableEntity {
+public class ChecklistTemplateVersion extends AuthoredEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "template_id", nullable = false)

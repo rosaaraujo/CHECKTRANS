@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import es.araujo.checktrans.audit.AuthorNames;
 import es.araujo.checktrans.domain.CharacteristicDefinition;
 import es.araujo.checktrans.domain.ElementDefinition;
 import es.araujo.checktrans.dto.CharacteristicDTO;
@@ -35,7 +36,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
 @ActiveProfiles("test")
-@Import(ChecklistService.class)
+@Import({ChecklistService.class, AuthorNames.class})
 class ChecklistCopyTest {
 
     @Autowired

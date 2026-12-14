@@ -15,6 +15,8 @@ public class ChecklistTemplateVersionDTO {
     private LocalDate publicationDate;
     private LocalDate effectiveDate;
     private LocalDateTime createdAt;
+    private String createdByName;
+    private String updatedByName;
     private LocalDateTime updatedAt;
 
     public ChecklistTemplateVersionDTO() {
@@ -106,5 +108,21 @@ public class ChecklistTemplateVersionDTO {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
+    }
+
+    public String getUpdatedByName() {
+        return updatedByName;
+    }
+
+    public void setUpdatedByName(String updatedByName) {
+        this.updatedByName = updatedByName;
     }
 }

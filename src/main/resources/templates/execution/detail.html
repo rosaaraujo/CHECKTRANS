@@ -24,6 +24,10 @@
                     <span th:text="${execution.checklistName}">Nombre</span>
                     <span th:if="${execution.versionNumber}" th:text="|· versión ${execution.versionNumber}|"></span>
                 </p>
+                <p class="text-muted small mb-0">
+                    <span th:text="|Iniciada el ${#temporals.format(execution.createdAt, 'dd/MM/yyyy HH:mm')} por ${execution.createdByName ?: '-'}|"></span>
+                    <span th:text="|· Actualizada el ${#temporals.format(execution.updatedAt, 'dd/MM/yyyy HH:mm')} por ${execution.updatedByName ?: '-'}|"></span>
+                </p>
             </div>
             <div class="page-actions">
                 <a th:href="@{/executions}" class="btn btn-outline-secondary">
@@ -209,6 +213,7 @@
                             <i class="fas fa-user me-1 text-muted"></i><span th:text="${inspection.inspectorName}">Inspector</span>
                             <i class="fas fa-calendar ms-3 me-1 text-muted"></i>
                             <span th:text="${#temporals.format(inspection.inspectionDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                            <span class="text-muted small ms-3" th:text="|Completada por ${inspection.completedByName ?: '-'}|"></span>
                         </p>
                         <div class="row" th:if="${not #lists.isEmpty(inspection.headers)}">
                             <div class="col-md-6 mb-3" th:each="header : ${inspection.headers}">
