@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-**Fase E** (autenticación): E1 hecho; `docs/fase E - autenticacion.md`. Cada punto, con el mismo ciclo de trabajo.
+**Fase E** (autenticación): E1 y E2 hechos; `docs/fase E - autenticacion.md`. Cada punto, con el mismo ciclo de trabajo.
 
 **Fase D**: D1 (crear desde JSON) y D2 (ejecuciones por API) hecho: `docs/fase D - importacion JSON.md`.
 

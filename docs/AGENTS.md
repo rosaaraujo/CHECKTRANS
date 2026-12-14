@@ -290,7 +290,7 @@ Detalle y tareas en `docs/roadmap.md`, en este orden:
 
 ## Fase Actual
 
-Fase E en curso: E1 (usuarios y roles) hecho; `docs/fase E - autenticacion.md`.
+Fase E en curso: E1 (usuarios y roles) y E2 (login) hechos; `docs/fase E - autenticacion.md`.
 **Después**: resto de la Fase E y Fases F a J
 
 ## Archivos Creados en Fase 4

@@ -262,7 +262,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** E (E1 hecho)
-**Siguiente tarea:** E2 (login)
+**Fase activa:** E (E1 y E2 hechos)
+**Siguiente tarea:** E3 (permisos por rol)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 202 tests, BUILD SUCCESS
+**Tests:** 215 tests, BUILD SUCCESS

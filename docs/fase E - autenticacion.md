@@ -7,7 +7,7 @@ Que solo entren usuarios identificados y que cada uno haga lo que su rol permita
 | Punto | Descripción | Estado | Fecha | Tests | Notas |
 |---|---|---|---|---|---|
 | E1 | Usuarios y roles, primer administrador y pantalla de gestión | Hecho | 14/12/2026 | 202 en verde; probado en la app con PostgreSQL 16 | `V7__usuarios.sql` |
-| E2 | Página de login, sesión y cierre de sesión | Pendiente | | | |
+| E2 | Página de login, sesión y cierre de sesión | Hecho | 14/12/2026 | 215 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E3 | Protección de pantallas y acciones según el rol | Pendiente | | | |
 | E4 | Autenticación de `/api` con clave | Pendiente | | | |
 | E5 | El inspector se toma del usuario conectado | Pendiente | | | |
@@ -77,6 +77,63 @@ Servicio (alta, usuario repetido, contraseña cifrada, último administrador, cr
 
 `UserServiceTest` (8), `UserControllerTest` (7) y `UserMigrationTest` (1).
 
+## E2: login, sesión y cierre de sesión
+
+### Qué hace
+
+Para usar las pantallas hay que entrar con usuario y contraseña. **No distingue roles todavía** (E3): cualquier usuario que entre puede hacer todo, incluido gestionar usuarios.
+
+### Qué queda abierto sin login
+
+| Ruta | Motivo |
+|---|---|
+| `/login`, estilos, scripts e iconos | Para ver la propia página de entrada |
+| `/api/**` | Sigue abierta hasta E4, que le pone clave. **Permite crear plantillas, listas y ejecuciones sin identificarse** |
+| `/actuator/health` | Comprobación de que la aplicación está viva (G) |
+| `/h2-console` | Solo en el perfil `dev`, donde está activada |
+
+Todo lo demás lleva a `/login`.
+
+### Comportamiento
+
+- Pantalla de entrada propia, con usuario (no distingue mayúsculas) y contraseña.
+- Después de entrar se va a la página que se había pedido.
+- El mensaje de error es siempre "Usuario o contraseña incorrectos", también si el usuario está desactivado, para no revelar qué usuarios existen.
+- En el menú se ve el nombre del usuario y el botón "Salir".
+- La sesión caduca tras **8 horas sin actividad**, para que no se pierda una inspección a medio rellenar. Si caduca, lo escrito y no guardado se pierde.
+- Al desactivar un usuario, o cambiarle el rol o la contraseña, se cierran sus sesiones.
+- Tras 5 intentos fallidos seguidos, ese usuario queda bloqueado 15 minutos. El contador está en memoria y se borra al reiniciar.
+
+### Antes de actualizar
+
+Sin ningún usuario no se puede entrar: hay que arrancar con `CHECKTRANS_ADMIN_USERNAME` y `CHECKTRANS_ADMIN_PASSWORD` si la tabla está vacía.
+
+### Código
+
+- `spring-boot-starter-security` en lugar de `spring-security-crypto`, `thymeleaf-extras-springsecurity6` para el menú y `spring-security-test` para los tests.
+- `SecurityConfig` (rutas, login, cierre de sesión), un servicio que carga el usuario desde `UserRepository`, `LoginController` y `login.html`.
+- La protección CSRF queda activa. Los formularios ya usan `th:action`, que añade el token solo. En `/api` se desactiva.
+- Sin cambios de base de datos. Las sesiones van en memoria: reiniciar la aplicación obliga a volver a entrar.
+
+### Fuera de E2
+
+Permisos por rol (E3), clave de `/api` (E4), "recordarme", cambiar la propia contraseña, recuperarla por email y cookie solo HTTPS (G).
+
+### Tests
+
+Entrada correcta, errónea, con usuario desactivado y bloqueado; rutas protegidas y abiertas; cierre de sesión y de sesiones al desactivar. Los tests de controlador actuales se ejecutan sin los filtros de seguridad, que se prueban aparte.
+
+### Notas de la implementación
+
+- Rutas, login y cierre de sesión en `SecurityConfig`; bloqueo y cierre de sesiones en `SecurityEventsListener`.
+- `UserService` publica `UserAccessChangedEvent` y las sesiones se cierran al confirmarse la transacción.
+- Cambiar la propia contraseña también cierra la sesión. Cambiar la contraseña de un usuario bloqueado lo desbloquea.
+- Un formulario enviado con la sesión caducada lleva a la pantalla de entrada en lugar de a un error 403.
+
+### Clases de test
+
+`SecurityTest` (9) y `LoginAttemptServiceTest` (3).
+
 ## Comprobaciones
 
 E1, 14/12/2026, contra un PostgreSQL 16 desechable:
@@ -86,3 +143,11 @@ E1, 14/12/2026, contra un PostgreSQL 16 desechable:
 - Alta de un inspector; usuario repetido y datos no válidos muestran el error junto al campo.
 - No deja cambiar el rol al único administrador.
 - Desactivar un usuario y cambiar su contraseña funcionan; en la base de datos las contraseñas están cifradas.
+
+E2, 14/12/2026, contra un PostgreSQL 16 desechable:
+
+- Sin sesión, `/users` y `/templates` llevan a la pantalla de entrada.
+- Se entra con el nombre en mayúsculas y aparecen el usuario y "Salir" en el menú.
+- Un alta de usuario desde el formulario sigue funcionando.
+- "Salir" vuelve a la entrada con su aviso.
+- `/api` responde sin sesión.
