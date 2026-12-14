@@ -138,6 +138,32 @@ public class ChecklistService {
         if (templateCode != null) {
             return createFromTemplateCode(importDTO, templateCode);
         }
+        Checklist saved = checklistRepository.save(buildImported(importDTO));
+        log.info("Checklist created with id: {} from imported content", saved.getId());
+        return toDTO(saved);
+    }
+
+    public ChecklistDTO createFromTemplateContent(ChecklistImportDTO importDTO, Long originVersionId) {
+        ChecklistTemplateVersion origin = versionRepository.findById(originVersionId)
+                .filter(version -> Boolean.TRUE.equals(version.getTemplate().getActive()))
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La plantilla de la que part\u00eda ya no est\u00e1 disponible"));
+        Checklist checklist = buildImported(importDTO);
+        checklist.setTemplateId(origin.getTemplate().getId());
+        checklist.setTemplateName(origin.getTemplate().getName());
+        checklist.setTemplateVersionNumber(origin.getVersionNumber());
+
+        Map<String, Long> headerIds = new HashMap<>();
+        origin.getHeaders().forEach(header -> headerIds.put(header.getCode(), header.getId()));
+        checklist.getCurrentVersion().ifPresent(version -> version.getHeaderValues()
+                .forEach(header -> header.setHeaderId(headerIds.get(header.getHeaderCode()))));
+
+        Checklist saved = checklistRepository.save(checklist);
+        log.info("Checklist created with id: {} from template content", saved.getId());
+        return toDTO(saved);
+    }
+
+    private Checklist buildImported(ChecklistImportDTO importDTO) {
         if (checklistRepository.existsByCode(importDTO.getCode())) {
             throw new DuplicateCodeException("Checklist", importDTO.getCode());
         }
@@ -151,9 +177,7 @@ public class ChecklistService {
         checklist.setCode(importDTO.getCode());
         checklist.setName(importDTO.getName());
         checklist.addVersion(buildVersion(importDTO, 1, null));
-        Checklist saved = checklistRepository.save(checklist);
-        log.info("Checklist created with id: {} from imported content", saved.getId());
-        return toDTO(saved);
+        return checklist;
     }
 
     private ChecklistDTO createFromTemplateCode(ChecklistImportDTO importDTO, String templateCode) {

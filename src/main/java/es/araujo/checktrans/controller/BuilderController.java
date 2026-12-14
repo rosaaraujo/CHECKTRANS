@@ -1,9 +1,12 @@
 package es.araujo.checktrans.controller;
 
 import es.araujo.checktrans.dto.ChecklistDTO;
+import es.araujo.checktrans.dto.ChecklistEditDTO;
 import es.araujo.checktrans.dto.ChecklistImportDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateDTO;
+import es.araujo.checktrans.exception.ConcurrentChecklistChangeException;
+import es.araujo.checktrans.exception.ConcurrentTemplateChangeException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.TemplateContentException;
 import es.araujo.checktrans.service.ChecklistService;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,14 +49,36 @@ public class BuilderController {
     @InitBinder("builder")
     public void configure(WebDataBinder binder) {
         binder.setAutoGrowCollectionLimit(MAX_ELEMENTS);
-        binder.setDisallowedFields("templateCode", "baseVersionId");
+        binder.setDisallowedFields("templateCode");
     }
 
     @GetMapping
-    public String show(@RequestParam(defaultValue = TYPE_TEMPLATE) String type, Model model) {
-        boolean list = TYPE_LIST.equals(type);
-        model.addAttribute("builder", list ? new ChecklistImportDTO() : new ChecklistTemplateCreateDTO());
-        model.addAttribute("type", list ? TYPE_LIST : TYPE_TEMPLATE);
+    public String show(@RequestParam(defaultValue = TYPE_TEMPLATE) String type,
+                       @RequestParam(required = false) Long templateId,
+                       Model model,
+                       RedirectAttributes redirectAttributes) {
+        if (!TYPE_LIST.equals(type)) {
+            model.addAttribute("builder", new ChecklistTemplateCreateDTO());
+            model.addAttribute("type", TYPE_TEMPLATE);
+            return VIEW_FORM;
+        }
+        ChecklistImportDTO list = new ChecklistImportDTO();
+        if (templateId != null) {
+            if (!Boolean.TRUE.equals(templateService.findById(templateId).getActive())) {
+                redirectAttributes.addFlashAttribute("error",
+                        "La plantilla est\u00e1 desactivada y no admite listas nuevas");
+                return "redirect:/builder?type=list";
+            }
+            ChecklistTemplateCreateDTO content = templateService.findContent(templateId);
+            list.setName(content.getName());
+            list.setHeaders(content.getHeaders());
+            list.setPhases(content.getPhases());
+            model.addAttribute("templateId", templateId);
+            model.addAttribute("originVersionId", content.getBaseVersionId());
+        }
+        model.addAttribute("builder", list);
+        model.addAttribute("type", TYPE_LIST);
+        model.addAttribute("templates", templateService.findActive());
         return VIEW_FORM;
     }
 
@@ -79,12 +105,15 @@ public class BuilderController {
     @PostMapping("/list")
     public String createList(@Valid @ModelAttribute("builder") ChecklistImportDTO importDTO,
                              BindingResult result,
+                             @RequestParam(required = false) Long originVersionId,
                              Model model,
                              RedirectAttributes redirectAttributes) {
         Map<String, String> contentErrors = Map.of();
         if (!result.hasErrors()) {
             try {
-                ChecklistDTO created = checklistService.createFromImport(importDTO);
+                ChecklistDTO created = originVersionId == null
+                        ? checklistService.createFromImport(importDTO)
+                        : checklistService.createFromTemplateContent(importDTO, originVersionId);
                 redirectAttributes.addFlashAttribute("success", "Lista de chequeo creada correctamente");
                 return "redirect:/checklists/" + created.getId();
             } catch (DuplicateCodeException e) {
@@ -93,6 +122,74 @@ public class BuilderController {
                 contentErrors = e.getErrors();
             }
         }
+        model.addAttribute("originVersionId", originVersionId);
+        model.addAttribute("templates", templateService.findActive());
+        return showErrors(TYPE_LIST, result, contentErrors, model);
+    }
+
+    @GetMapping("/template/{id}")
+    public String editTemplate(@PathVariable Long id, Model model) {
+        model.addAttribute("builder", templateService.findContent(id));
+        model.addAttribute("type", TYPE_TEMPLATE);
+        model.addAttribute("editId", id);
+        return VIEW_FORM;
+    }
+
+    @GetMapping("/list/{id}")
+    public String editList(@PathVariable Long id, Model model) {
+        model.addAttribute("builder", checklistService.findContent(id));
+        model.addAttribute("type", TYPE_LIST);
+        model.addAttribute("editId", id);
+        return VIEW_FORM;
+    }
+
+    @PostMapping("/template/{id}")
+    public String updateTemplate(@PathVariable Long id,
+                                 @Valid @ModelAttribute("builder") ChecklistTemplateCreateDTO updateDTO,
+                                 BindingResult result,
+                                 Model model,
+                                 RedirectAttributes redirectAttributes) {
+        Map<String, String> contentErrors = Map.of();
+        if (!result.hasErrors()) {
+            try {
+                redirectAttributes.addFlashAttribute("success", templateService.update(id, updateDTO)
+                        ? "Plantilla actualizada correctamente"
+                        : "No hab\u00eda cambios que guardar");
+                return "redirect:/templates/" + id;
+            } catch (DuplicateCodeException e) {
+                result.rejectValue("code", "duplicate", e.getMessage());
+            } catch (TemplateContentException e) {
+                contentErrors = e.getErrors();
+            } catch (ConcurrentTemplateChangeException e) {
+                model.addAttribute("formError", e.getMessage());
+            }
+        }
+        model.addAttribute("editId", id);
+        return showErrors(TYPE_TEMPLATE, result, contentErrors, model);
+    }
+
+    @PostMapping("/list/{id}")
+    public String updateList(@PathVariable Long id,
+                             @Valid @ModelAttribute("builder") ChecklistEditDTO editDTO,
+                             BindingResult result,
+                             Model model,
+                             RedirectAttributes redirectAttributes) {
+        Map<String, String> contentErrors = Map.of();
+        if (!result.hasErrors()) {
+            try {
+                redirectAttributes.addFlashAttribute("success", checklistService.update(id, editDTO)
+                        ? "Lista actualizada correctamente"
+                        : "No hab\u00eda cambios que guardar");
+                return "redirect:/checklists/" + id;
+            } catch (DuplicateCodeException e) {
+                result.rejectValue("code", "duplicate", e.getMessage());
+            } catch (TemplateContentException e) {
+                contentErrors = e.getErrors();
+            } catch (ConcurrentChecklistChangeException e) {
+                model.addAttribute("formError", e.getMessage());
+            }
+        }
+        model.addAttribute("editId", id);
         return showErrors(TYPE_LIST, result, contentErrors, model);
     }
 

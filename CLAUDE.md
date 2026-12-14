@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Fase actual: Fase F (F1 y F2 hechos)
+## Fase actual: Fase F (F1, F2 y F3 hechos)
 
 Detalle y seguimiento en `docs/fase F - diseño.md`, con el mismo ciclo de trabajo.
 

@@ -26,6 +26,10 @@
                 <a th:href="@{/templates}" class="btn btn-outline-secondary">
                     <i class="fas fa-arrow-left me-1"></i>Volver
                 </a>
+                <a th:href="@{/builder/template/{id}(id=${template.id})}" sec:authorize="hasRole('ADMIN')"
+                   class="btn btn-outline-primary">
+                    <i class="fas fa-th-large me-1"></i>Constructor visual
+                </a>
                 <a th:href="@{/templates/{id}/edit(id=${template.id})}" sec:authorize="hasRole('ADMIN')" class="btn btn-primary">
                     <i class="fas fa-edit me-1"></i>Editar
                 </a>

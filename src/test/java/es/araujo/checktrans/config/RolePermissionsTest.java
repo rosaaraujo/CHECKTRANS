@@ -37,7 +37,7 @@ class RolePermissionsTest {
 
     private static final List<String> ADMIN_PAGES = List.of("/users", "/users/new", "/demo-ui",
             "/templates/new", "/templates/999999/edit", "/checklists/new", "/checklists/from-template/999999",
-            "/builder",
+            "/builder", "/builder/template/999999", "/builder/list/999999",
             "/checklists/999999/edit");
 
     private static final List<String> FILL_ACTIONS = List.of("/executions/start/999999",
