@@ -45,6 +45,7 @@ public class LocalHttpsConfig {
     }
 
     private static boolean isFile(String path) {
-        return path != null && !path.isBlank() && Files.isRegularFile(Path.of(path));
+        return path != null && !path.isBlank() && Files.isRegularFile(Path.of(path))
+                && Files.isReadable(Path.of(path));
     }
 }
