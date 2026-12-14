@@ -2,7 +2,11 @@
 
 @AGENTS.md
 
-## Fase actual: Fase D (D1 y D2 hechos)
+## Fase actual: Fase E (E1 hecho)
+
+Detalle y seguimiento en `docs/fase E - autenticacion.md`; el ciclo de trabajo de abajo vale también para sus puntos.
+
+## Fase D (D1 y D2), completada
 
 Detalle y seguimiento en `docs/fase D - importacion JSON.md`. El ciclo de trabajo de abajo sigue vigente.
 

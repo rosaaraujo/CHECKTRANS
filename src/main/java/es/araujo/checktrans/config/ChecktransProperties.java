@@ -11,6 +11,7 @@ public class ChecktransProperties {
     private Pagination pagination = new Pagination();
     private Audit audit = new Audit();
     private Checklist checklist = new Checklist();
+    private Admin admin = new Admin();
 
     public App getApp() {
         return app;
@@ -42,6 +43,24 @@ public class ChecktransProperties {
 
     public void setChecklist(Checklist checklist) {
         this.checklist = checklist;
+    }
+
+    public Admin getAdmin() {
+        return admin;
+    }
+
+    public void setAdmin(Admin admin) {
+        this.admin = admin;
+    }
+
+    public static class Admin {
+        private String username;
+        private String password;
+
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
     }
 
     public static class App {
