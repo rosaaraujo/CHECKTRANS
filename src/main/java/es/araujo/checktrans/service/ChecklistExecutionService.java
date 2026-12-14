@@ -1,5 +1,7 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.audit.AuthorNames;
+import es.araujo.checktrans.audit.CurrentAuthor;
 import es.araujo.checktrans.domain.CharacteristicDefinition;
 import es.araujo.checktrans.domain.ElementResult;
 import es.araujo.checktrans.domain.Checklist;
@@ -57,11 +59,17 @@ public class ChecklistExecutionService {
 
     private final ChecklistExecutionRepository executionRepository;
     private final ChecklistRepository checklistRepository;
+    private final AuthorNames authorNames;
+    private final CurrentAuthor currentAuthor;
 
     public ChecklistExecutionService(ChecklistExecutionRepository executionRepository,
-                                     ChecklistRepository checklistRepository) {
+                                     ChecklistRepository checklistRepository,
+                                     AuthorNames authorNames,
+                                     CurrentAuthor currentAuthor) {
         this.executionRepository = executionRepository;
         this.checklistRepository = checklistRepository;
+        this.authorNames = authorNames;
+        this.currentAuthor = currentAuthor;
     }
 
     @Transactional(readOnly = true)
@@ -124,7 +132,7 @@ public class ChecklistExecutionService {
         if (!first.getHeaders().isEmpty()) {
             first.setInspectionDate(LocalDateTime.now());
             requireFilled(first);
-            first.setCompletedAt(LocalDateTime.now());
+            complete(first);
             if (currentInspection(execution).isEmpty()) {
                 execution.setStatus(ExecutionStatus.COMPLETED);
                 execution.setEndDateTime(LocalDateTime.now());
@@ -134,6 +142,11 @@ public class ChecklistExecutionService {
         ChecklistExecution saved = executionRepository.save(execution);
         log.info("ChecklistExecution created with id: {} for checklist {}", saved.getId(), checklist.getId());
         return toDTO(saved);
+    }
+
+    private void complete(ChecklistExecutionPhase inspection) {
+        inspection.setCompletedAt(LocalDateTime.now());
+        inspection.setCompletedBy(currentAuthor.getCurrentAuditor().orElse(null));
     }
 
     private ChecklistExecution newExecution(Checklist checklist) {
@@ -175,6 +188,7 @@ public class ChecklistExecutionService {
 
         List<ElementResult> elements = readElements(inspection, saveDTO.getElements());
 
+        execution.setUpdatedAt(LocalDateTime.now());
         inspection.setInspectorName(inspectorName);
         inspection.setElements(elements);
         inspection.setInspectionDate(saveDTO.getInspectionDate());
@@ -195,7 +209,8 @@ public class ChecklistExecutionService {
         ChecklistExecutionPhase inspection = requireCurrent(execution, inspectionId);
         requireFilled(inspection);
 
-        inspection.setCompletedAt(LocalDateTime.now());
+        complete(inspection);
+        execution.setUpdatedAt(LocalDateTime.now());
         if (currentInspection(execution).isEmpty()) {
             execution.setStatus(ExecutionStatus.COMPLETED);
             execution.setEndDateTime(LocalDateTime.now());
@@ -214,6 +229,8 @@ public class ChecklistExecutionService {
         ChecklistExecutionPhase last = lastCompletedInspection(execution)
                 .orElseThrow(() -> new InspectionRejectedException("No hay ninguna inspecci\u00f3n completada"));
         last.setCompletedAt(null);
+        last.setCompletedBy(null);
+        execution.setUpdatedAt(LocalDateTime.now());
         execution.setStatus(ExecutionStatus.IN_PROGRESS);
         execution.setEndDateTime(null);
 
@@ -506,6 +523,8 @@ public class ChecklistExecutionService {
         dto.setEndDateTime(execution.getEndDateTime());
         dto.setStatus(execution.getStatus());
         dto.setCreatedAt(execution.getCreatedAt());
+        dto.setCreatedByName(authorNames.of(execution.getCreatedBy()));
+        dto.setUpdatedByName(authorNames.of(execution.getUpdatedBy()));
         dto.setUpdatedAt(execution.getUpdatedAt());
         dto.setPhases(execution.getPhases().stream()
                 .map(this::toPhaseDTO)
@@ -529,6 +548,7 @@ public class ChecklistExecutionService {
         dto.setInspectorName(phase.getInspectorName());
         dto.setInspectionDate(phase.getInspectionDate());
         dto.setCompletedAt(phase.getCompletedAt());
+        dto.setCompletedByName(authorNames.of(phase.getCompletedBy()));
         dto.setObservations(phase.getObservations());
         dto.setHeaders(phase.getHeaders().stream()
                 .map(this::toHeaderDTO)

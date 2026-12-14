@@ -11,6 +11,8 @@ public class ChecklistDTO {
     private Integer templateVersionNumber;
     private String code;
     private LocalDateTime createdAt;
+    private String createdByName;
+    private String updatedByName;
     private LocalDateTime updatedAt;
     private Long templateId;
     private String templateName;
@@ -133,5 +135,21 @@ public class ChecklistDTO {
 
     public void setPhases(List<PhaseGroupDTO> phases) {
         this.phases = phases;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
+    }
+
+    public String getUpdatedByName() {
+        return updatedByName;
+    }
+
+    public void setUpdatedByName(String updatedByName) {
+        this.updatedByName = updatedByName;
     }
 }

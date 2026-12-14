@@ -3,6 +3,7 @@ package es.araujo.checktrans.domain;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,9 +17,12 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
 @Table(name = "checklist_versions")
+@EntityListeners(AuditingEntityListener.class)
 public class ChecklistVersion {
 
     @Id
@@ -31,6 +35,10 @@ public class ChecklistVersion {
 
     @Column(name = "version_number", nullable = false)
     private Integer versionNumber;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false, length = 50)
+    private String createdBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -95,5 +103,9 @@ public class ChecklistVersion {
 
     public List<ChecklistListPhase> getPhases() {
         return phases;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
     }
 }

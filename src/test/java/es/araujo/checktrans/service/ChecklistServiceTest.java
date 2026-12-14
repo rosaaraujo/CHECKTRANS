@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import es.araujo.checktrans.audit.AuthorNames;
 import es.araujo.checktrans.domain.Checklist;
 import es.araujo.checktrans.dto.ChecklistHeaderValueDTO;
 import es.araujo.checktrans.domain.template.ChecklistTemplateHeader;
@@ -53,7 +54,8 @@ class ChecklistServiceTest {
 
     @BeforeEach
     void setUp() {
-        checklistService = new ChecklistService(checklistRepository, templateRepository, versionRepository, executionRepository);
+        checklistService = new ChecklistService(checklistRepository, templateRepository, versionRepository, executionRepository,
+                mock(AuthorNames.class));
     }
 
     @Test

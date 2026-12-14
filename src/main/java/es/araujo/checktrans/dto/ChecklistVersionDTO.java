@@ -6,6 +6,7 @@ public class ChecklistVersionDTO {
 
     private Integer versionNumber;
     private LocalDateTime createdAt;
+    private String createdByName;
     private int headerCount;
     private int phaseCount;
     private int itemCount;
@@ -48,5 +49,13 @@ public class ChecklistVersionDTO {
 
     public void setItemCount(int itemCount) {
         this.itemCount = itemCount;
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
     }
 }

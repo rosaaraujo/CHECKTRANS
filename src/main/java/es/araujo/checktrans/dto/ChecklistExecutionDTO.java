@@ -16,6 +16,8 @@ public class ChecklistExecutionDTO {
     private LocalDateTime endDateTime;
     private ExecutionStatus status;
     private LocalDateTime createdAt;
+    private String createdByName;
+    private String updatedByName;
     private LocalDateTime updatedAt;
     private List<ChecklistExecutionPhaseDTO> phases;
     private Long currentInspectionId;
@@ -151,5 +153,21 @@ public class ChecklistExecutionDTO {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
+    }
+
+    public String getCreatedByName() {
+        return createdByName;
+    }
+
+    public void setCreatedByName(String createdByName) {
+        this.createdByName = createdByName;
+    }
+
+    public String getUpdatedByName() {
+        return updatedByName;
+    }
+
+    public void setUpdatedByName(String updatedByName) {
+        this.updatedByName = updatedByName;
     }
 }

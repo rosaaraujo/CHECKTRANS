@@ -290,7 +290,7 @@ Detalle y tareas en `docs/roadmap.md`, en este orden:
 
 ## Fase Actual
 
-Fase E en curso: E1 (usuarios y roles), E2 (login), E3 (permisos), E4 (clave de la API) y E5 (inspector conectado) hechos; `docs/fase E - autenticacion.md`.
+Fase E en curso: E1 (usuarios y roles), E2 (login), E3 (permisos), E4 (clave de la API), E5 (inspector conectado) y E6 (autoría) hechos; `docs/fase E - autenticacion.md`.
 **Después**: resto de la Fase E y Fases F a J
 
 ## Archivos Creados en Fase 4

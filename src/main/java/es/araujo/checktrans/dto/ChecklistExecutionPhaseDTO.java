@@ -15,6 +15,7 @@ public class ChecklistExecutionPhaseDTO {
     private String inspectorName;
     private LocalDateTime inspectionDate;
     private LocalDateTime completedAt;
+    private String completedByName;
     private String observations;
     private List<ChecklistExecutionHeaderDTO> headers;
     private List<ChecklistExecutionItemDTO> items;
@@ -119,5 +120,13 @@ public class ChecklistExecutionPhaseDTO {
 
     public void setElements(List<ElementResult> elements) {
         this.elements = elements;
+    }
+
+    public String getCompletedByName() {
+        return completedByName;
+    }
+
+    public void setCompletedByName(String completedByName) {
+        this.completedByName = completedByName;
     }
 }

@@ -1,0 +1,10 @@
+alter table checklist_templates add column created_by varchar(50);
+alter table checklist_templates add column updated_by varchar(50);
+alter table checklist_template_versions add column created_by varchar(50);
+alter table checklist_template_versions add column updated_by varchar(50);
+alter table checklists add column created_by varchar(50);
+alter table checklists add column updated_by varchar(50);
+alter table checklist_versions add column created_by varchar(50);
+alter table checklist_executions add column created_by varchar(50);
+alter table checklist_executions add column updated_by varchar(50);
+alter table checklist_execution_phases add column completed_by varchar(50);

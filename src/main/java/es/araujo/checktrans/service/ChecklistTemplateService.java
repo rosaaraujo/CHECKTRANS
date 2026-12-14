@@ -1,5 +1,6 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.audit.AuthorNames;
 import es.araujo.checktrans.domain.enums.ChecklistExecutionStatus;
 import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
 import es.araujo.checktrans.domain.enums.ItemType;
@@ -40,11 +41,14 @@ public class ChecklistTemplateService {
 
     private final ChecklistTemplateRepository templateRepository;
     private final ChecklistTemplateVersionRepository versionRepository;
+    private final AuthorNames authorNames;
 
     public ChecklistTemplateService(ChecklistTemplateRepository templateRepository,
-                                    ChecklistTemplateVersionRepository versionRepository) {
+                                    ChecklistTemplateVersionRepository versionRepository,
+                                    AuthorNames authorNames) {
         this.templateRepository = templateRepository;
         this.versionRepository = versionRepository;
+        this.authorNames = authorNames;
     }
 
     @Transactional(readOnly = true)
@@ -312,6 +316,8 @@ public class ChecklistTemplateService {
         dto.setDescription(template.getDescription());
         dto.setActive(template.getActive());
         dto.setCreatedAt(template.getCreatedAt());
+        dto.setCreatedByName(authorNames.of(template.getCreatedBy()));
+        dto.setUpdatedByName(authorNames.of(template.getUpdatedBy()));
         dto.setUpdatedAt(template.getUpdatedAt());
 
         template.getVersions().stream()
@@ -338,6 +344,8 @@ public class ChecklistTemplateService {
         dto.setPublicationDate(version.getPublicationDate());
         dto.setEffectiveDate(version.getEffectiveDate());
         dto.setCreatedAt(version.getCreatedAt());
+        dto.setCreatedByName(authorNames.of(version.getCreatedBy()));
+        dto.setUpdatedByName(authorNames.of(version.getUpdatedBy()));
         dto.setUpdatedAt(version.getUpdatedAt());
         return dto;
     }

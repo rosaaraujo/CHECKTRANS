@@ -268,7 +268,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** E (E1 a E5 hechos)
-**Siguiente tarea:** E6 (quién crea y modifica)
+**Fase activa:** E completada
+**Siguiente tarea:** F1 (ejecución en móvil)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 235 tests, BUILD SUCCESS
+**Tests:** 240 tests, BUILD SUCCESS

@@ -89,10 +89,10 @@
                         <hr>
                         <div class="row text-muted small">
                             <div class="col">
-                                <span>Creado: <span th:text="${#temporals.format(template.createdAt, 'dd/MM/yyyy HH:mm')}"></span></span>
+                                <span>Creado: <span th:text="${#temporals.format(template.createdAt, 'dd/MM/yyyy HH:mm')}"></span> <span th:text="|por ${template.createdByName ?: '-'}|"></span></span>
                             </div>
                             <div class="col text-end">
-                                <span>Actualizado: <span th:text="${#temporals.format(template.updatedAt, 'dd/MM/yyyy HH:mm')}"></span></span>
+                                <span>Actualizado: <span th:text="${#temporals.format(template.updatedAt, 'dd/MM/yyyy HH:mm')}"></span> <span th:text="|por ${template.updatedByName ?: '-'}|"></span></span>
                             </div>
                         </div>
                     </div>

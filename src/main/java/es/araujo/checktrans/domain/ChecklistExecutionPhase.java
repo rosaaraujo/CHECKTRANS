@@ -50,6 +50,9 @@ public class ChecklistExecutionPhase {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "completed_by", length = 50)
+    private String completedBy;
+
     @Convert(converter = ElementResultsConverter.class)
     @Column(columnDefinition = "TEXT")
     private List<ElementResult> elements = new ArrayList<>();
@@ -132,5 +135,13 @@ public class ChecklistExecutionPhase {
 
     public void setElements(List<ElementResult> elements) {
         this.elements = elements;
+    }
+
+    public String getCompletedBy() {
+        return completedBy;
+    }
+
+    public void setCompletedBy(String completedBy) {
+        this.completedBy = completedBy;
     }
 }

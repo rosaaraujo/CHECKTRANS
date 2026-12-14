@@ -1,6 +1,6 @@
 package es.araujo.checktrans.domain.template;
 
-import es.araujo.checktrans.domain.AuditableEntity;
+import es.araujo.checktrans.domain.AuthoredEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,7 +11,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "checklist_templates")
-public class ChecklistTemplate extends AuditableEntity {
+public class ChecklistTemplate extends AuthoredEntity {
 
     @Column(nullable = false, unique = true, length = 20)
     private String code;
