@@ -13,6 +13,7 @@ public class ChecktransProperties {
     private Checklist checklist = new Checklist();
     private Admin admin = new Admin();
     private Api api = new Api();
+    private Https https = new Https();
 
     public App getApp() {
         return app;
@@ -60,6 +61,27 @@ public class ChecktransProperties {
 
     public void setApi(Api api) {
         this.api = api;
+    }
+
+    public Https getHttps() {
+        return https;
+    }
+
+    public void setHttps(Https https) {
+        this.https = https;
+    }
+
+    public static class Https {
+        private int port = 8443;
+        private String certificate;
+        private String key;
+
+        public int getPort() { return port; }
+        public void setPort(int port) { this.port = port; }
+        public String getCertificate() { return certificate; }
+        public void setCertificate(String certificate) { this.certificate = certificate; }
+        public String getKey() { return key; }
+        public void setKey(String key) { this.key = key; }
     }
 
     public static class Api {

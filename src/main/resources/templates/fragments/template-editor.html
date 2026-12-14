@@ -85,7 +85,8 @@
             <option value="NUMBER" th:selected="${item?.itemType == 'NUMBER'}">N&uacute;mero</option>
             <option value="DATE" th:selected="${item?.itemType == 'DATE'}">Fecha</option>
             <option value="PHOTO" th:selected="${item?.itemType == 'PHOTO'}">Foto</option>
-            <option th:if="${item != null and not #lists.contains({'YES_NO_NA', 'SELECT', 'TEXT', 'NUMBER', 'DATE', 'PHOTO'}, item.itemType)}"
+            <option value="GPS" th:selected="${item?.itemType == 'GPS'}">GPS</option>
+            <option th:if="${item != null and not #lists.contains({'YES_NO_NA', 'SELECT', 'TEXT', 'NUMBER', 'DATE', 'PHOTO', 'GPS'}, item.itemType)}"
                     th:value="${item?.itemType}" th:text="${item?.itemType}" selected></option>
         </select>
     </div>

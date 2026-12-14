@@ -137,6 +137,33 @@ public class ChecklistExecutionController {
         }
     }
 
+    @PostMapping("/{id}/inspections/{inspectionId}/items/{itemId}/location")
+    public ResponseEntity<Map<String, String>> saveLocation(@PathVariable Long id,
+                                                            @PathVariable Long inspectionId,
+                                                            @PathVariable Long itemId,
+                                                            @RequestParam double latitude,
+                                                            @RequestParam double longitude,
+                                                            @RequestParam double accuracy) {
+        try {
+            String value = executionService.saveLocation(id, inspectionId, itemId, latitude, longitude, accuracy);
+            return ResponseEntity.ok(Map.of("value", value));
+        } catch (ExecutionClosedException | InspectionRejectedException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/inspections/{inspectionId}/items/{itemId}/location/delete")
+    public ResponseEntity<Map<String, String>> removeLocation(@PathVariable Long id,
+                                                              @PathVariable Long inspectionId,
+                                                              @PathVariable Long itemId) {
+        try {
+            executionService.removeLocation(id, inspectionId, itemId);
+            return ResponseEntity.ok(Map.of());
+        } catch (ExecutionClosedException | InspectionRejectedException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @GetMapping(value = "/photos/{photoId}", produces = MediaType.IMAGE_JPEG_VALUE)
     @ResponseBody
     public byte[] photo(@PathVariable Long photoId) {

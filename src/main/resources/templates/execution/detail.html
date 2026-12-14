@@ -179,7 +179,28 @@
                                                         <i class="fas fa-trash me-1"></i>Quitar
                                                     </button>
                                                 </div>
-                                                <div class="small text-danger" data-photo-message role="status"></div>
+                                                <div class="small text-danger" data-field-message role="status"></div>
+                                            </div>
+                                            <div th:if="${item.itemType == 'GPS'}" class="gps-field"
+                                                 th:classappend="${item.value != null} ? 'has-location'"
+                                                 th:attr="data-location-url=@{/executions/{id}/inspections/{inspectionId}/items/{itemId}/location(id=${execution.id}, inspectionId=${inspection.id}, itemId=${item.id})}">
+                                                <input type="hidden" class="answer" th:value="${item.value}">
+                                                <div class="gps-result">
+                                                    <div class="fw-bold" data-coordinates th:text="${item.coordinates}">0, 0</div>
+                                                    <div class="small text-muted">
+                                                        Precisión: <span data-accuracy th:text="${item.accuracy}">0</span> m
+                                                        · <a data-map th:href="${item.mapUrl}" target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
+                                                    </div>
+                                                </div>
+                                                <div class="photo-buttons">
+                                                    <button type="button" class="btn btn-outline-primary" data-location-take>
+                                                        <i class="fas fa-location-dot me-1"></i>Coger ubicación
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-danger gps-remove" data-location-remove>
+                                                        <i class="fas fa-trash me-1"></i>Quitar
+                                                    </button>
+                                                </div>
+                                                <div class="small mt-1" data-field-message role="status"></div>
                                             </div>
                                             <div th:if="${item.yesNo}" class="btn-group btn-group-sm" role="group">
                                                 <th:block th:each="answer : ${ {'SI', 'NO', 'NA'} }">
@@ -278,7 +299,15 @@
                                                     <img th:src="@{/executions/photos/{p}(p=${item.value})}" th:alt="|Foto de ${item.description}|">
                                                 </button>
                                             </span>
-                                            <span class="answer-value" th:unless="${item.itemType == 'PHOTO' and item.value != null}"
+                                            <span th:if="${item.itemType == 'GPS' and item.value != null}">
+                                                <span class="answer-value d-none" th:attr="data-answer=${item.value}"></span>
+                                                <span class="fw-bold d-block" th:text="${item.coordinates}">0, 0</span>
+                                                <span class="small text-muted d-block">
+                                                    Precisión: <span th:text="${item.accuracy}">0</span> m
+                                                    · <a th:href="${item.mapUrl}" target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
+                                                </span>
+                                            </span>
+                                            <span class="answer-value" th:unless="${(item.itemType == 'PHOTO' or item.itemType == 'GPS') and item.value != null}"
                                                   th:attr="data-answer=${item.value}"
                                                   th:classappend="${item.value == 'SI' ? 'result-si' : (item.value == 'NO' ? 'result-no' : 'result-na')}"
                                                   th:text="${item.value != null ? item.displayValue : 'Sin respuesta'}">SI</span>

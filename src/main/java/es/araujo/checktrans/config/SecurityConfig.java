@@ -81,7 +81,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/executions/start/*",
                                 "/executions/*/inspections/*/save", "/executions/*/inspections/*/complete",
                                 "/executions/*/reopen", "/executions/*/inspections/*/items/*/photo",
-                                "/executions/*/inspections/*/items/*/photo/delete")
+                                "/executions/*/inspections/*/items/*/photo/delete",
+                                "/executions/*/inspections/*/items/*/location",
+                                "/executions/*/inspections/*/items/*/location/delete")
                         .hasAnyRole(ADMIN, INSPECTOR)
                         .requestMatchers(HttpMethod.GET, "/**").authenticated()
                         .requestMatchers(HttpMethod.HEAD, "/**").authenticated()

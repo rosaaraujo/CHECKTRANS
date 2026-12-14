@@ -868,3 +868,21 @@ body {
     display: none;
 }
 
+.gps-result,
+.gps-field .gps-remove {
+    display: none;
+}
+
+.gps-field.has-location .gps-result {
+    display: block;
+    margin-bottom: .5rem;
+}
+
+.gps-field.has-location .gps-remove {
+    display: inline-flex;
+}
+
+.gps-field.busy {
+    opacity: .5;
+    pointer-events: none;
+}

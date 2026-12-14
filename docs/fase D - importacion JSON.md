@@ -72,7 +72,7 @@ Crear plantillas y listas completas, con todas sus características, enviando un
 | `phases[].code` / `name` | Sí | Hasta 20, único / hasta 200 |
 | `items[].code` | Sí | Hasta 20, único dentro de la fase |
 | `items[].description` | Sí | Hasta 500 |
-| `items[].itemType` | Sí | `YES_NO_NA`, `SELECT`, `TEXT`, `NUMBER`, `DATE`, `PHOTO` |
+| `items[].itemType` | Sí | `YES_NO_NA`, `SELECT`, `TEXT`, `NUMBER`, `DATE`, `PHOTO`, `GPS` |
 | `items[].options` | En `SELECT` | Dos o más, distintas, separadas por guion |
 | `elements[].name` | Sí | Único en la fase; al menos una característica |
 | `characteristics[].type` | Sí | `TEXT`, `NUMBER`, `DATE`, `SELECT` |
@@ -165,6 +165,8 @@ Implementado el 13/12/2026. Otras aplicaciones podrán iniciar una ejecución de
 ### `GET /api/verFoto?id=5` (F5)
 
 Devuelve la imagen JPEG de una foto, con la clave de la API. En `verEjecucion`, el `value` de un item `PHOTO` es esta dirección.
+
+En `verEjecucion`, el `value` de un item `GPS` (F6) es `latitud,longitud,precisión` (grados y metros).
 
 ### `GET /api/verEjecucion?id=7`
 

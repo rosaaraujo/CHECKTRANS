@@ -203,6 +203,7 @@ Spring Security, login propio con Thymeleaf; modelo `User` y `Role`.
 | F3 | Edición en el constructor: propiedades de cada casilla, reordenar y mover arrastrando, eliminar y guardar como versión nueva |
 | F4 | Colores e iconos para una lista o una fase: campos nuevos (script Flyway), selección en el constructor, visualización en las pantallas y JSON de la API |
 | F5 | Items de tipo foto: en plantillas y listas, foto de cámara o galería al ejecutar, adjunta a la inspección de la fase |
+| F6 | Items de tipo GPS: botón en la inspección que guarda latitud y longitud del lugar |
 
 Supuestos: el constructor es una pantalla nueva y el editor actual se mantiene; se hace con Vanilla JS; los colores e iconos definidos en una plantilla se copian a sus listas.
 
@@ -269,7 +270,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** F completada (F1 a F5)
+**Fase activa:** F completada (F1 a F6)
 **Siguiente tarea:** G1 (configuración de producción)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 269 tests, BUILD SUCCESS
+**Tests:** 277 tests, BUILD SUCCESS
