@@ -21,6 +21,9 @@ services:
     container_name: checktrans-app
     ports:
       - "8080:8080"
+      - "8443:8443"
+    volumes:
+      - ./certs:/certs:ro
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/checktrans
       SPRING_DATASOURCE_USERNAME: checktrans
@@ -29,6 +32,8 @@ services:
       CHECKTRANS_ADMIN_USERNAME: ${CHECKTRANS_ADMIN_USERNAME:-}
       CHECKTRANS_ADMIN_PASSWORD: ${CHECKTRANS_ADMIN_PASSWORD:-}
       CHECKTRANS_API_KEY: ${CHECKTRANS_API_KEY:-}
+      CHECKTRANS_HTTPS_CERTIFICATE: /certs/local.crt
+      CHECKTRANS_HTTPS_KEY: /certs/local.key
     depends_on:
       db:
         condition: service_healthy

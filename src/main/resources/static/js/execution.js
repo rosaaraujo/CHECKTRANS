@@ -149,7 +149,7 @@
     }
 
     function say(field, text, failed) {
-        var message = field.querySelector('[data-photo-message]');
+        var message = field.querySelector('[data-field-message]');
         message.textContent = text;
         message.className = 'small mt-1 ' + (failed ? 'text-danger fw-bold' : 'text-muted');
     }
@@ -159,10 +159,10 @@
         return fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token }, body: body })
             .then(function (response) {
                 return response.json().catch(function () {
-                    throw new Error('No se ha podido guardar la foto. Recargue la página');
+                    throw new Error('No se ha podido guardar. Recargue la página');
                 }).then(function (data) {
                     if (!response.ok) {
-                        throw new Error(data.error || 'No se ha podido guardar la foto');
+                        throw new Error(data.error || 'No se ha podido guardar');
                     }
                     return data;
                 });
@@ -181,7 +181,7 @@
         updateSummary();
     }
 
-    function photoTask(field, task) {
+    function fieldTask(field, task) {
         say(field, '', false);
         field.classList.add('busy');
         task().catch(function (error) {
@@ -199,7 +199,7 @@
         }
         var file = input.files[0];
         sessionStorage.removeItem(PENDING);
-        photoTask(field, function () {
+        fieldTask(field, function () {
             say(field, 'Preparando la foto…', false);
             return shrink(file).then(function (blob) {
                 input.value = '';
@@ -226,7 +226,7 @@
         var remove = event.target.closest('[data-photo-remove]');
         if (remove && window.confirm('¿Quitar la foto?')) {
             var field = remove.closest('.photo-field');
-            photoTask(field, function () {
+            fieldTask(field, function () {
                 return send(field, field.dataset.photoUrl + '/delete').then(function () {
                     showPhoto(field, null);
                 });
@@ -247,11 +247,74 @@
         }
     }, true);
 
+    var LOCATION_ERRORS = {
+        1: 'Ha denegado el permiso de ubicación. Actívelo en los ajustes del navegador',
+        2: 'No se puede obtener la ubicación. Compruebe que el GPS está activado',
+        3: 'La ubicación tarda demasiado. Inténtelo de nuevo, mejor al aire libre'
+    };
+
+    function locate() {
+        return new Promise(function (resolve, reject) {
+            if (!window.isSecureContext || !navigator.geolocation) {
+                reject(new Error('La ubicación necesita entrar por una dirección https://'));
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(resolve, function (error) {
+                reject(new Error(LOCATION_ERRORS[error.code] || LOCATION_ERRORS[2]));
+            }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+        });
+    }
+
+    function showLocation(field, value) {
+        var parts = value ? value.split(',') : ['', '', ''];
+        field.querySelector('[data-coordinates]').textContent = value ? parts[0] + ', ' + parts[1] : '';
+        field.querySelector('[data-accuracy]').textContent = parts[2];
+        var map = field.querySelector('[data-map]');
+        if (value) {
+            map.href = 'https://www.openstreetmap.org/?mlat=' + parts[0] + '&mlon=' + parts[1]
+                    + '#map=17/' + parts[0] + '/' + parts[1];
+        } else {
+            map.removeAttribute('href');
+        }
+        field.classList.toggle('has-location', Boolean(value));
+        field.querySelector('.answer').value = value || '';
+        updateSummary();
+    }
+
+    document.addEventListener('click', function (event) {
+        var take = event.target.closest('[data-location-take]');
+        if (take) {
+            var field = take.closest('.gps-field');
+            fieldTask(field, function () {
+                say(field, 'Buscando la ubicación…', false);
+                return locate().then(function (position) {
+                    var body = new URLSearchParams();
+                    body.set('latitude', position.coords.latitude);
+                    body.set('longitude', position.coords.longitude);
+                    body.set('accuracy', position.coords.accuracy);
+                    return send(field, field.dataset.locationUrl, body);
+                }).then(function (data) {
+                    showLocation(field, data.value);
+                    say(field, 'Ubicación guardada', false);
+                });
+            });
+        }
+        var remove = event.target.closest('[data-location-remove]');
+        if (remove && window.confirm('¿Quitar la ubicación?')) {
+            var target = remove.closest('.gps-field');
+            fieldTask(target, function () {
+                return send(target, target.dataset.locationUrl + '/delete').then(function () {
+                    showLocation(target, null);
+                });
+            });
+        }
+    });
+
     document.addEventListener('submit', function (event) {
-        var busy = document.querySelector('.photo-field.busy');
+        var busy = document.querySelector('.busy');
         if (busy) {
             event.preventDefault();
-            say(busy, 'Espere a que termine de subirse la foto', true);
+            say(busy, 'Espere a que termine de guardarse', true);
         }
     });
 
@@ -269,7 +332,7 @@
 
     window.addEventListener('load', function () {
         var current = document.querySelector('.inspection-card[data-current]');
-        if (current && !current.querySelector('[data-photo-message].text-danger') && !window.location.hash && window.matchMedia('(max-width: 767.98px)').matches) {
+        if (current && !current.querySelector('[data-field-message].text-danger') && !window.location.hash && window.matchMedia('(max-width: 767.98px)').matches) {
             current.scrollIntoView({ behavior: 'instant', block: 'start' });
         }
     });

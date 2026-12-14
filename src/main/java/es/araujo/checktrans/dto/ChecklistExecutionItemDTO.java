@@ -118,4 +118,24 @@ public class ChecklistExecutionItemDTO {
                 .filter(option -> !option.isEmpty())
                 .toList();
     }
+
+    public String getCoordinates() {
+        String[] parts = location();
+        return parts == null ? null : parts[0] + ", " + parts[1];
+    }
+
+    public String getAccuracy() {
+        String[] parts = location();
+        return parts == null ? null : parts[2];
+    }
+
+    public String getMapUrl() {
+        String[] parts = location();
+        return parts == null ? null : "https://www.openstreetmap.org/?mlat=" + parts[0] + "&mlon=" + parts[1]
+                + "#map=17/" + parts[0] + "/" + parts[1];
+    }
+
+    private String[] location() {
+        return "GPS".equals(itemType) && value != null ? value.split(",") : null;
+    }
 }

@@ -9,5 +9,6 @@ public enum ItemType {
     SELECT,
     SIGNATURE,
     PHOTO,
-    DOCUMENT
+    DOCUMENT,
+    GPS
 }

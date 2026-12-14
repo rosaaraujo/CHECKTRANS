@@ -39,6 +39,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -57,6 +58,7 @@ public class ChecklistExecutionService {
 
     private static final int MAX_INSPECTOR_NAME = 100;
     private static final int MAX_QUANTITY = 100;
+    private static final int MAX_ACCURACY = 10_000_000;
     private static final List<String> YES_NO_NA_ANSWERS = List.of("SI", "NO", "NA");
 
     private final ChecklistExecutionRepository executionRepository;
@@ -218,7 +220,7 @@ public class ChecklistExecutionService {
         inspection.setObservations(trimToNull(saveDTO.getObservations()));
         headerValues.forEach(ChecklistExecutionHeader::setValue);
         itemForms.forEach((item, form) -> {
-            if (!isPhoto(item)) {
+            if (!isCaptured(item)) {
                 item.setValue(trimToNull(form.getValue()));
             }
             item.setObservations(trimToNull(form.getObservations()));
@@ -266,6 +268,44 @@ public class ChecklistExecutionService {
                 .filter(item -> item.getId().equals(itemId) && isPhoto(item))
                 .findFirst()
                 .orElseThrow(() -> new InspectionRejectedException("El item no admite fotos"));
+    }
+
+    public String saveLocation(Long executionId, Long inspectionId, Long itemId,
+                               double latitude, double longitude, double accuracy) {
+        ChecklistExecution execution = findOpenExecution(executionId);
+        ChecklistExecutionItem item = requireLocationItem(requireCurrent(execution, inspectionId), itemId);
+        if (!(Math.abs(latitude) <= 90) || !(Math.abs(longitude) <= 180)
+                || !(accuracy >= 0 && accuracy <= MAX_ACCURACY)) {
+            throw new InspectionRejectedException("La ubicaci\u00f3n recibida no es v\u00e1lida");
+        }
+
+        String value = String.format(Locale.ROOT, "%.6f,%.6f,%d", latitude, longitude, Math.round(accuracy));
+        item.setValue(value);
+        execution.setUpdatedAt(LocalDateTime.now());
+        executionRepository.save(execution);
+        log.info("Location saved for item {} of execution {}", itemId, executionId);
+        return value;
+    }
+
+    public void removeLocation(Long executionId, Long inspectionId, Long itemId) {
+        ChecklistExecution execution = findOpenExecution(executionId);
+        ChecklistExecutionItem item = requireLocationItem(requireCurrent(execution, inspectionId), itemId);
+
+        item.setValue(null);
+        execution.setUpdatedAt(LocalDateTime.now());
+        executionRepository.save(execution);
+        log.info("Location removed from item {} of execution {}", itemId, executionId);
+    }
+
+    private ChecklistExecutionItem requireLocationItem(ChecklistExecutionPhase inspection, Long itemId) {
+        return inspection.getItems().stream()
+                .filter(item -> item.getId().equals(itemId) && ItemType.GPS.name().equals(item.getItemType()))
+                .findFirst()
+                .orElseThrow(() -> new InspectionRejectedException("El item no admite una ubicaci\u00f3n"));
+    }
+
+    private boolean isCaptured(ChecklistExecutionItem item) {
+        return isPhoto(item) || ItemType.GPS.name().equals(item.getItemType());
     }
 
     private boolean isPhoto(ChecklistExecutionItem item) {
@@ -455,7 +495,7 @@ public class ChecklistExecutionService {
             for (ChecklistExecutionItem item : inspection.getItems()) {
                 ExecutionSaveDTO.ItemForm form = forms.get(item.getId());
                 if (form != null) {
-                    if (!isPhoto(item)) {
+                    if (!isCaptured(item)) {
                         requireAllowedAnswer(item, trimToNull(form.getValue()));
                     }
                     changes.put(item, form);

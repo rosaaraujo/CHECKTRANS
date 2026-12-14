@@ -9,6 +9,7 @@
 | F3 | Edición en el constructor | Hecho | 14/12/2026 | 258 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
 | F4 | Colores e iconos | Hecho | 14/12/2026 | 263 en verde | Probado en el navegador a 1200 y 390 px |
 | F5 | Items de tipo foto | Hecho | 14/12/2026 | 269 en verde | Probado en el navegador a 390 px con imágenes generadas; cámara comprobada en un móvil |
+| F6 | Items de tipo GPS | Hecho | 14/12/2026 | 277 en verde | Probado en el navegador a 390 px con la ubicación simulada; en un móvil, por HTTPS, con ubicación real |
 
 ## F1: ejecución e inspección en móvil
 
@@ -231,6 +232,52 @@ Guardar el tipo en plantilla y lista, subir, cambiar y quitar, obligatorio al co
 - Pantalla: `POST .../inspections/{id}/items/{itemId}/photo` (y `/delete`) para administradores e inspectores; `GET /executions/photos/{id}` con sesión.
 - `execution.js` reduce la imagen y la sube sin recargar la página, así no se pierde lo que no se ha guardado.
 
+## F6: items de tipo GPS
+
+### Qué hace
+
+Se añade el tipo de item **GPS** a las fases de plantillas y listas. Al ejecutar es un botón que, al pulsarlo, guarda la latitud y la longitud del lugar donde está quien lo pulsa.
+
+### Comportamiento
+
+- Casilla "GPS" en el grupo Item del constructor; el editor actual también ofrece el tipo. Las listas lo heredan de la plantilla.
+- En la inspección, el botón "Coger ubicación" pide permiso al navegador, obtiene la posición y la guarda al momento.
+- Se muestran latitud, longitud, precisión en metros y un enlace para verla en un mapa (OpenStreetMap, que recibe las coordenadas al abrirlo).
+- Se puede repetir o quitar mientras la inspección está abierta. No se puede escribir a mano.
+- Si el item es obligatorio, no se puede completar la inspección sin ubicación.
+- Si se deniega el permiso o no hay señal, se muestra el motivo.
+
+### Requisito: HTTPS
+
+Los navegadores solo dan la ubicación a páginas con HTTPS (o `localhost`). Por `http://192.168.1.21:8080` el botón no funcionará en el móvil. Para probarlo, F6 añade un acceso HTTPS en la red local con un certificado propio, que el móvil avisa la primera vez; hay que comprobar en el móvil que con él da la ubicación. En la publicación lo resuelve G3.
+
+### Datos y API
+
+El valor se guarda en el item de la ejecución (latitud, longitud y precisión). Script Flyway `V11` para admitir el tipo en las plantillas. El JSON de plantillas y listas admite `"itemType": "GPS"`, y `GET /api/verEjecucion` devuelve las coordenadas.
+
+### Fuera de F6
+
+Mapas dentro de la aplicación, seguimiento del recorrido, captura automática, GPS en cabeceras o elementos y enviar la ubicación por API.
+
+### Tests
+
+Tipo en plantilla y lista, guardar, repetir y quitar, coordenadas no válidas, obligatorio al completar, permisos por rol, inspección cerrada, API y la migración.
+
+### Implementación
+
+- `V11__items_gps.sql`: admite el tipo `GPS` en los items de plantilla. El valor del item es `latitud,longitud,precisión`.
+- `ChecklistExecutionService`: guardar y quitar la ubicación; el valor enviado con el formulario se ignora.
+- Pantalla: `POST .../items/{itemId}/location` (y `/delete`), para administradores e inspectores.
+- HTTPS local: `LocalHttpsConfig` abre el puerto 8443 si existen `certs/local.crt` y `certs/local.key`. `certs/` no se sube al repositorio.
+
+### Probar en el móvil
+
+1. `sh scripts/certificado-local.sh 192.168.1.21` (la IP del ordenador), en Git Bash.
+2. `docker compose up -d --build`
+3. En el móvil, `https://192.168.1.21:8443`, y aceptar el aviso del certificado.
+
+Las cookies no distinguen el puerto: tras entrar por HTTPS, el mismo navegador puede no dejar entrar por `http://` hasta borrar los datos del sitio.
+
 ## Comprobaciones
 
 F1, 14/12/2026, como inspector con la lista de ejemplo:
@@ -251,3 +298,6 @@ F1, 14/12/2026, como inspector con la lista de ejemplo:
 - F5: lista con un item "Foto" creada en el constructor; al ejecutar se sube una imagen (reducida a 1600 px), se amplía, se quita y se pone otra.
 - F5: lo escrito sin guardar se conserva al subir la foto; la inspección completada muestra la miniatura; a 390 px sin desplazamiento horizontal.
 - F5, 14/12/2026: en un móvil, "Hacer foto" no mostraba miniatura. Se añade el estado de la subida, los errores visibles y el aviso si la página se recarga al volver de la cámara; no se guarda ni completa mientras sube. Confirmado en el móvil.
+- F6: lista con un item "GPS" creada en el constructor; con la ubicación simulada se ve el mensaje de permiso denegado, se guarda, y la inspección completada muestra las coordenadas y el enlace al mapa.
+- F6: la aplicación responde por HTTP y por HTTPS a la vez con un certificado de prueba.
+- F6, 14/12/2026: en un móvil, por `https://` en el puerto 8443, da la ubicación real. Con el puerto 8080 sale `ERR_SSL_PROTOCOL_ERROR`.
