@@ -5,7 +5,7 @@ Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
 | Tarea | Contenido | Estado | Fecha | Tests | Notas |
 |---|---|---|---|---|---|
 | G1 | Configuración de producción: variables, contraseñas y zona horaria | Hecho | 14/12/2026 | 280 en verde | Probado con la imagen en contenedores aparte |
-| G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Pendiente | | | |
+| G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Hecho | 15/12/2026 | Sin cambios de código | Base vacía; en marcha sin dominio |
 | G3 | Dominio y HTTPS | Pendiente | | | |
 | G4 | Copias de seguridad y prueba de restauración | Pendiente | | | |
 | G5 | Despliegue automático desde `main` | Pendiente | | | |
@@ -55,3 +55,41 @@ Las fechas guardadas en la base local seguirán en UTC. Si esos datos se van a l
 - Con las variables: aplica las 11 migraciones, el registro sale en hora de Madrid, el proceso corre con el usuario 10001, la cookie es `Secure` y con `X-Forwarded-Proto: https` redirige a `https://`.
 - Sin el perfil `prod` y con el certificado local montado, el HTTPS del 8443 sigue respondiendo.
 - La aplicación local no se ha reconstruido con estos cambios.
+
+## G2: base de datos y aplicación en Easypanel
+
+Objetivo: dejar la aplicación arrancada en el VPS, todavía **sin dominio ni acceso desde internet**. Los pasos están en `docs/despliegue.md` (apartados 2 a 4). No cambia el código.
+
+### Quién hace qué
+
+Los pasos se hacen en el panel de Easypanel y en el VPS. Las contraseñas (base de datos, administrador y clave de la API) las genera y las escribe la propietaria; no se anotan en el repositorio ni en la conversación. Las indicaciones se dan paso a paso, revisando con ella lo que muestre cada pantalla.
+
+### Pasos
+
+1. Comprobar que el VPS tiene memoria y disco para construir la imagen con Maven.
+2. Crear el proyecto `checktrans` y el servicio Postgres 16 `db`, sin puerto publicado.
+3. Crear el servicio `app` desde GitHub, rama `main`, con `Dockerfile` y las variables de `.env.example`.
+4. Desplegar sin añadir dominio. Si Easypanel crea uno automático, quitarlo hasta G3.
+5. Revisar el registro: migraciones, hora de Madrid, «Started» y el aviso de primer administrador creado.
+6. Desde la consola del servicio: `curl -s http://localhost:8080/actuator/health`.
+
+No se podrá iniciar sesión hasta G3, porque la cookie de sesión solo viaja por HTTPS.
+
+### Datos
+
+En local hay 3 plantillas, 6 listas, 15 ejecuciones, 2 fotos y 3 usuarios (9 MB).
+
+- **Empezar de cero (elegido el 14/12/2026):** Flyway crea la base vacía y el primer administrador sale de las variables.
+- **Llevar los datos:** se restaura el volcado antes del primer arranque de `app`. Van también los usuarios con sus contraseñas locales, que habría que cambiar, y las fechas anteriores a G1 quedan en UTC.
+
+### Fuera de G2
+
+Dominio y HTTPS (G3), copias (G4) y despliegue automático (G5).
+
+### Comprobaciones
+
+- 15/12/2026, VPS: 4 procesadores, 3,5 GB de memoria disponible y 40 GB de disco libres; el servidor tiene otros servicios.
+- Proyecto `checktrans` con los servicios `db` (host interno `checktrans_db`, usuario `postgres`, base `checktrans`) y `app`.
+- La imagen se construye en el VPS; el registro muestra la hora de Madrid, «Started» y «Creado el primer administrador».
+- Desde la consola de `app`, `/actuator/health` responde `UP`.
+- Sin comprobar hasta G3: el inicio de sesión y la API desde fuera.
