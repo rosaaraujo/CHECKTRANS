@@ -1,5 +1,6 @@
 package es.araujo.checktrans.service;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -79,6 +80,20 @@ class ChecklistExecutionServiceTest {
         Long second = executionService.startExecution(checklist.getId()).getId();
 
         assertEquals(first, second);
+    }
+
+    @Test
+    void shouldStartFromTheBeginningKeepingTheExecutionInProgress() {
+        Checklist checklist = checklist(true);
+        Long first = executionService.startExecution(checklist.getId()).getId();
+
+        ChecklistExecutionDTO second = executionService.startNewExecution(checklist.getId());
+
+        assertNotEquals(first, second.getId());
+        assertEquals(0, second.getCompletedCount());
+        assertEquals(ExecutionStatus.IN_PROGRESS, executionService.findById(first).getStatus());
+        assertEquals(second.getId(),
+                executionService.findInProgressByChecklist(List.of(checklist.getId())).get(checklist.getId()).getId());
     }
 
     @Test

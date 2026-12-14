@@ -226,6 +226,34 @@ class ChecklistControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "INSPECTOR")
+    void shouldOfferTheInspectorToRunEachListDirectly() throws Exception {
+        when(checklistService.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(checklistWithHeader()), PageRequest.of(0, 10), 1));
+
+        mockMvc.perform(get("/checklists"))
+                .andExpect(content().string(containsString("Listas disponibles")))
+                .andExpect(content().string(containsString("action=\"/executions/start/1\"")))
+                .andExpect(content().string(containsString(">Ejecutar</span>")))
+                .andExpect(content().string(not(containsString("Cabeceras"))));
+    }
+
+    @Test
+    @WithMockUser(roles = "INSPECTOR")
+    void shouldOfferToContinueOrStartAgain_whenThereIsAnExecutionInProgress() throws Exception {
+        when(checklistService.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(checklistWithHeader()), PageRequest.of(0, 10), 1));
+        ChecklistExecutionDTO running = execution();
+        running.setStatus(ExecutionStatus.IN_PROGRESS);
+        when(executionService.findInProgressByChecklist(List.of(1L))).thenReturn(Map.of(1L, running));
+
+        mockMvc.perform(get("/checklists"))
+                .andExpect(content().string(containsString(">Continuar</span>")))
+                .andExpect(content().string(containsString("Nueva desde el inicio")))
+                .andExpect(content().string(containsString("action=\"/executions/start/1?nueva=true\"")));
+    }
+
+    @Test
     void shouldShowTheExecutionsInTheDetail() throws Exception {
         when(checklistService.findById(1L)).thenReturn(checklistWithHeader());
         when(executionService.findByChecklist(1L)).thenReturn(List.of(execution()));

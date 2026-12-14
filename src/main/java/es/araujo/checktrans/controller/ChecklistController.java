@@ -80,6 +80,8 @@ public class ChecklistController {
         model.addAttribute("checklists", checklistPage);
         model.addAttribute("lastExecutions", executionService.findLatestByChecklist(
                 checklistPage.map(ChecklistDTO::getId).getContent()));
+        model.addAttribute("runningExecutions", executionService.findInProgressByChecklist(
+                checklistPage.map(ChecklistDTO::getId).getContent()));
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", checklistPage.getTotalPages());
         model.addAttribute("totalItems", checklistPage.getTotalElements());

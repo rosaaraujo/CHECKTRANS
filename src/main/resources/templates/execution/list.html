@@ -7,7 +7,7 @@
     <title>CHECKTRANS - Ejecuciones</title>
 </head>
 <body>
-    <div layout:fragment="content">
+    <div layout:fragment="content" class="execution-list">
         <div class="page-header d-flex justify-content-between align-items-center flex-wrap">
             <div>
                 <nav aria-label="breadcrumb">
@@ -20,7 +20,13 @@
             </div>
         </div>
 
-        <div class="card card-checktrans mb-4">
+        <button type="button" class="btn btn-outline-primary w-100 mb-3 d-md-none" data-bs-toggle="collapse"
+                data-bs-target="#executionFilters" aria-controls="executionFilters"
+                th:attr="aria-expanded=${(inspector != null and !inspector.isEmpty()) or status != null}">
+            <i class="fas fa-filter me-1"></i>Filtros
+        </button>
+        <div id="executionFilters" class="card card-checktrans mb-4 collapse d-md-block"
+             th:classappend="${(inspector != null and !inspector.isEmpty()) or status != null} ? 'show'">
             <div class="card-body">
                 <form th:action="@{/executions}" method="get" class="row g-3 align-items-end">
                     <div class="col-md-5">
@@ -100,7 +106,7 @@
                                 <td data-label="Acciones" class="text-end">
                                     <a th:href="@{/executions/{id}(id=${exec.id})}"
                                        class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-eye"></i>
+                                        <i class="fas fa-eye"></i><span class="d-md-none ms-1">Abrir</span>
                                     </a>
                                 </td>
                             </tr>

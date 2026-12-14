@@ -203,6 +203,14 @@
                                 <i class="fas fa-play me-1"></i>Ejecutar Lista
                             </button>
                         </form>
+                        <form th:if="${!executions.?[status.name() == 'IN_PROGRESS'].isEmpty()}" method="post"
+                              th:action="@{/executions/start/{checklistId}(checklistId=${checklist.id},nueva=true)}"
+                              sec:authorize="hasAnyRole('ADMIN','INSPECTOR')"
+                              data-confirm="Se empezará desde el principio. La ejecución a medias se conserva. ¿Continuar?">
+                            <button type="submit" class="btn btn-outline-success w-100 mb-2">
+                                <i class="fas fa-plus me-1"></i>Nueva desde el inicio
+                            </button>
+                        </form>
 
                         <form th:action="@{/checklists/{id}/delete(id=${checklist.id})}" method="post" sec:authorize="hasRole('ADMIN')"
                               onsubmit="return confirm('¿Está seguro de eliminar esta lista de chequeo')">

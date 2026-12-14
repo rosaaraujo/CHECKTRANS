@@ -98,6 +98,16 @@ public class ChecklistExecutionService {
     }
 
     @Transactional(readOnly = true)
+    public Map<Long, ChecklistExecutionDTO> findInProgressByChecklist(Collection<Long> checklistIds) {
+        Map<Long, ChecklistExecutionDTO> running = new LinkedHashMap<>();
+        for (Long checklistId : checklistIds) {
+            findInProgress(checklistId)
+                    .ifPresent(execution -> running.put(checklistId, toDTO(execution)));
+        }
+        return running;
+    }
+
+    @Transactional(readOnly = true)
     public ChecklistExecutionDTO findById(Long id) {
         ChecklistExecution execution = executionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna ejecuci\u00f3n con el id " + id));
@@ -113,9 +123,17 @@ public class ChecklistExecutionService {
             return toDTO(inProgress.get());
         }
 
-        ChecklistExecution execution = newExecution(checklist);
+        return saveStarted(checklist);
+    }
 
-        ChecklistExecution saved = executionRepository.save(execution);
+    public ChecklistExecutionDTO startNewExecution(Long checklistId) {
+        Checklist checklist = checklistRepository.findById(checklistId)
+                .orElseThrow(() -> new ResourceNotFoundException("Checklist", checklistId));
+        return saveStarted(checklist);
+    }
+
+    private ChecklistExecutionDTO saveStarted(Checklist checklist) {
+        ChecklistExecution saved = executionRepository.save(newExecution(checklist));
         log.info("ChecklistExecution started with id: {}", saved.getId());
         return toDTO(saved);
     }

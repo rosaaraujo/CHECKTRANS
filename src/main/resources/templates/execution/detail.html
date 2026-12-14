@@ -8,7 +8,7 @@
     <title>CHECKTRANS - Ejecuci&oacute;n</title>
 </head>
 <body>
-    <div layout:fragment="content">
+    <div layout:fragment="content" class="execution-view">
         <div class="page-header d-flex justify-content-between align-items-center flex-wrap">
             <div>
                 <nav aria-label="breadcrumb">
@@ -41,12 +41,18 @@
                 <div class="card card-checktrans mb-4">
                     <div class="card-header">
                         <h5>
-                            <i class="fas fa-list-ol me-2"></i>Inspecciones:
-                            <span th:text="|${execution.completedCount} de ${execution.inspectionCount}|">0 de 0</span>
+                            <button type="button" class="section-toggle collapsed" data-bs-toggle="collapse"
+                                    data-bs-target="#inspectionSummary" aria-expanded="false" aria-controls="inspectionSummary">
+                                <span>
+                                    <i class="fas fa-list-ol me-2"></i>Inspecciones:
+                                    <span th:text="|${execution.completedCount} de ${execution.inspectionCount}|">0 de 0</span>
+                                </span>
+                                <i class="fas fa-chevron-down section-chevron d-md-none"></i>
+                            </button>
                         </h5>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-checktrans">
+                    <div id="inspectionSummary" class="table-responsive collapse d-md-block">
+                        <table class="table table-checktrans inspection-summary">
                             <thead>
                                 <tr>
                                     <th>Inspecci&oacute;n</th>
@@ -73,7 +79,8 @@
                     </div>
                 </div>
 
-                <div th:each="inspection : ${execution.phases}" class="card card-checktrans mb-4" th:id="|inspection-${inspection.id}|"
+                <div th:each="inspection : ${execution.phases}" class="card card-checktrans mb-4 inspection-card" th:id="|inspection-${inspection.id}|"
+                     th:attr="data-current=${inspection.id == execution.currentInspectionId ? 'true' : null}"
                      th:with="current=${inspection.id == execution.currentInspectionId}">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 th:text="|${inspection.code} - ${inspection.name}|">I-01</h5>
@@ -121,7 +128,7 @@
                         </div>
 
                         <div class="table-responsive" th:if="${not #lists.isEmpty(inspection.items)}">
-                            <table class="table table-checktrans">
+                            <table class="table table-checktrans inspection-items">
                                 <thead>
                                     <tr>
                                         <th>#</th>
@@ -160,9 +167,14 @@
                                                 </th:block>
                                             </div>
                                         </td>
-                                        <td data-label="Observaciones">
+                                        <td data-label="Observaciones" class="notes-cell"
+                                            th:classappend="${item.observations != null and !item.observations.isEmpty()} ? 'open'">
+                                            <button type="button" class="btn btn-link notes-toggle d-md-none" data-notes>
+                                                <i class="fas fa-comment me-1"></i>A&ntilde;adir observaci&oacute;n
+                                            </button>
                                             <textarea class="form-control form-control-sm" rows="1"
                                                       th:name="|items[${item.id}].observations|"
+                                                      th:aria-label="|Observaciones de ${item.description}|"
                                                       th:text="${item.observations}"></textarea>
                                         </td>
                                     </tr>
@@ -197,7 +209,7 @@
 
                         </fieldset>
 
-                        <div class="d-flex justify-content-end gap-2" sec:authorize="hasAnyRole('ADMIN','INSPECTOR')">
+                        <div class="d-flex justify-content-end gap-2 execution-actions" sec:authorize="hasAnyRole('ADMIN','INSPECTOR')">
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-save me-1"></i>Guardar
                             </button>
@@ -222,7 +234,7 @@
                             </div>
                         </div>
                         <div class="table-responsive" th:if="${not #lists.isEmpty(inspection.items)}">
-                            <table class="table table-checktrans">
+                            <table class="table table-checktrans inspection-results">
                                 <thead>
                                     <tr>
                                         <th>#</th>

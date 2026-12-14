@@ -2,6 +2,10 @@
 
 @AGENTS.md
 
+## Fase actual: Fase F (F1 hecho)
+
+Detalle y seguimiento en `docs/fase F - diseño.md`, con el mismo ciclo de trabajo.
+
 ## Fase E (E1 a E6), completada
 
 Detalle y seguimiento en `docs/fase E - autenticacion.md`; el ciclo de trabajo de abajo vale también para sus puntos.
