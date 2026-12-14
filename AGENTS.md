@@ -2,6 +2,8 @@
 
 ## Fase actual
 
+**Fase F** (cambios de diseño): completada (F1 a F4); `docs/fase F - diseño.md`.
+
 **Fase E** (autenticación): completada (E1 a E6); `docs/fase E - autenticacion.md`. Cada punto, con el mismo ciclo de trabajo.
 
 **Fase D**: D1 (crear desde JSON) y D2 (ejecuciones por API) hecho: `docs/fase D - importacion JSON.md`.

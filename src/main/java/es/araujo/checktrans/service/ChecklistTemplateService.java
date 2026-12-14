@@ -217,6 +217,8 @@ public class ChecklistTemplateService {
         version.setActiveVersion(true);
         version.setStatus(ChecklistExecutionStatus.CREADA);
         version.setPublicationDate(LocalDate.now());
+        version.setColor(dto.getColor());
+        version.setIcon(dto.getIcon());
 
         int headerOrder = 1;
         for (ChecklistTemplateHeaderCreateDTO headerDTO : dto.getHeaders()) {
@@ -237,6 +239,8 @@ public class ChecklistTemplateService {
             phase.setPhaseOrder(phaseOrder++);
             phase.setName(phaseDTO.getName());
             phase.setDescription(phaseDTO.getDescription());
+            phase.setColor(phaseDTO.getColor());
+            phase.setIcon(phaseDTO.getIcon());
             phase.setElements(ContentRules.toDefinitions(phaseDTO.getElements()));
 
             int itemOrder = 1;
@@ -264,6 +268,8 @@ public class ChecklistTemplateService {
             return dto;
         }
         dto.setBaseVersionId(version.getId());
+        dto.setColor(version.getColor());
+        dto.setIcon(version.getIcon());
 
         for (ChecklistTemplateHeader header : version.getHeaders()) {
             ChecklistTemplateHeaderCreateDTO headerDTO = new ChecklistTemplateHeaderCreateDTO();
@@ -280,6 +286,8 @@ public class ChecklistTemplateService {
             phaseDTO.setCode(phase.getCode());
             phaseDTO.setName(phase.getName());
             phaseDTO.setDescription(phase.getDescription());
+            phaseDTO.setColor(phase.getColor());
+            phaseDTO.setIcon(phase.getIcon());
             phaseDTO.setElements(ContentRules.toElementDTOs(phase.getElements()));
             for (ChecklistItem item : phase.getItems()) {
                 ChecklistTemplateItemCreateDTO itemDTO = new ChecklistTemplateItemCreateDTO();
@@ -327,6 +335,8 @@ public class ChecklistTemplateService {
                     dto.setCurrentVersionId(v.getId());
                     dto.setCurrentVersionNumber(v.getVersionNumber());
                     dto.setCurrentVersionDate(v.getPublicationDate());
+                    dto.setColor(v.getColor());
+                    dto.setIcon(v.getIcon());
                 });
 
         return dto;

@@ -1,5 +1,6 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.domain.Appearance;
 import es.araujo.checktrans.domain.CharacteristicDefinition;
 import es.araujo.checktrans.domain.ElementDefinition;
 import es.araujo.checktrans.domain.enums.ChecklistHeaderType;
@@ -43,6 +44,12 @@ final class ContentRules {
     }
 
     static void normalize(EditableContent dto) {
+        dto.setColor(cleanText(dto.getColor()));
+        dto.setIcon(cleanText(dto.getIcon()));
+        for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
+            phase.setColor(cleanText(phase.getColor()));
+            phase.setIcon(cleanText(phase.getIcon()));
+        }
         for (ChecklistTemplateHeaderCreateDTO header : dto.getHeaders()) {
             boolean select = ChecklistHeaderType.SELECT.name().equals(header.getHeaderType());
             header.setOptions(select ? cleanText(header.getOptions()) : null);
@@ -102,6 +109,8 @@ final class ContentRules {
             }
         }
 
+        validateAppearance(errors, "", dto.getColor(), dto.getIcon());
+
         Set<String> phaseCodes = new HashSet<>();
         for (int p = 0; p < dto.getPhases().size(); p++) {
             ChecklistPhaseCreateDTO phase = dto.getPhases().get(p);
@@ -109,6 +118,7 @@ final class ContentRules {
                 errors.put("phases[" + p + "].code",
                         new DuplicateCodeException("Phase", phase.getCode()).getMessage());
             }
+            validateAppearance(errors, "phases[" + p + "].", phase.getColor(), phase.getIcon());
             Set<String> itemCodes = new HashSet<>();
             for (int i = 0; i < phase.getItems().size(); i++) {
                 ChecklistTemplateItemCreateDTO item = phase.getItems().get(i);
@@ -192,14 +202,25 @@ final class ContentRules {
                 && new HashSet<>(values).size() == values.size();
     }
 
+    private static void validateAppearance(Map<String, String> errors, String prefix, String color, String icon) {
+        if (color != null && !Appearance.isColor(color)) {
+            errors.put(prefix + "color", "Color no v\u00e1lido");
+        }
+        if (icon != null && !Appearance.isIcon(icon)) {
+            errors.put(prefix + "icon", "Icono no v\u00e1lido");
+        }
+    }
+
     static List<Object> signature(EditableContent dto) {
         List<Object> signature = new ArrayList<>();
+        signature.add(Arrays.asList("appearance", dto.getColor(), dto.getIcon()));
         for (ChecklistTemplateHeaderCreateDTO header : dto.getHeaders()) {
             signature.add(Arrays.asList("header", header.getCode(), header.getLabel(), header.getHeaderType(),
                     header.getOptions(), header.getRequired()));
         }
         for (ChecklistPhaseCreateDTO phase : dto.getPhases()) {
-            signature.add(Arrays.asList("phase", phase.getCode(), phase.getName(), phase.getDescription()));
+            signature.add(Arrays.asList("phase", phase.getCode(), phase.getName(), phase.getDescription(),
+                    phase.getColor(), phase.getIcon()));
             signature.add(toDefinitions(phase.getElements()));
             for (ChecklistTemplateItemCreateDTO item : phase.getItems()) {
                 signature.add(Arrays.asList("item", item.getCode(), item.getDescription(), item.getItemType(),

@@ -1,0 +1,10 @@
+ALTER TABLE checklist_template_versions ADD COLUMN color VARCHAR(40);
+ALTER TABLE checklist_template_versions ADD COLUMN icon VARCHAR(40);
+ALTER TABLE checklist_phases ADD COLUMN color VARCHAR(40);
+ALTER TABLE checklist_phases ADD COLUMN icon VARCHAR(40);
+ALTER TABLE checklist_versions ADD COLUMN color VARCHAR(40);
+ALTER TABLE checklist_versions ADD COLUMN icon VARCHAR(40);
+ALTER TABLE checklist_list_phases ADD COLUMN color VARCHAR(40);
+ALTER TABLE checklist_list_phases ADD COLUMN icon VARCHAR(40);
+ALTER TABLE checklist_execution_phases ADD COLUMN color VARCHAR(40);
+ALTER TABLE checklist_execution_phases ADD COLUMN icon VARCHAR(40);

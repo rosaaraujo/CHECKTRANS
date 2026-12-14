@@ -73,7 +73,7 @@
                             </div>
                             <div class="col-12 mb-3">
                                 <label class="text-muted small">Nombre</label>
-                                <p class="fw-bold mb-0" th:text="${template.name}">Nombre</p>
+                                <p class="fw-bold mb-0"><th:block th:replace="~{fragments/appearance :: badge(${template.color}, ${template.icon})}"></th:block><span th:text="${template.name}">Nombre</span></p>
                             </div>
                             <div th:if="${template.currentVersionNumber}" class="col-md-6 mb-3">
                                 <label class="text-muted small">Versi&oacute;n Actual</label>

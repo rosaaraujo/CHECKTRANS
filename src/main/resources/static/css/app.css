@@ -740,3 +740,75 @@ body {
         display: none !important;
     }
 }
+
+.appearance-blue {
+    --appearance: #1d4ed8;
+}
+
+.appearance-green {
+    --appearance: #15803d;
+}
+
+.appearance-red {
+    --appearance: #b91c1c;
+}
+
+.appearance-orange {
+    --appearance: #c2410c;
+}
+
+.appearance-yellow {
+    --appearance: #a16207;
+}
+
+.appearance-purple {
+    --appearance: #7e22ce;
+}
+
+.appearance-teal {
+    --appearance: #0f766e;
+}
+
+.appearance-grey {
+    --appearance: #475569;
+}
+
+.appearance-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: .4rem;
+    color: #fff;
+    font-size: .85rem;
+    background: var(--appearance, #6c757d);
+}
+
+.appearance-stripe {
+    border-left: 6px solid var(--appearance) !important;
+}
+
+.appearance-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 2rem);
+    gap: .25rem;
+}
+
+.appearance-grid button {
+    height: 2rem;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: .4rem;
+    color: var(--appearance, #334155);
+}
+
+.appearance-grid button[aria-pressed="true"] {
+    border: 2px solid #1e3a78;
+    background: #e8edf8;
+}
+
+.builder-appearance .appearance-badge {
+    width: 1.4rem;
+    height: 1.4rem;
+}

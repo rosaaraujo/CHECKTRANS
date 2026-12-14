@@ -127,4 +127,26 @@ public class ChecklistTemplateVersion extends AuthoredEntity {
     public void setPhases(List<ChecklistPhase> phases) {
         this.phases = phases;
     }
+
+    @Column(length = 40)
+    private String color;
+
+    @Column(length = 40)
+    private String icon;
+
+    public String getColor() {
+        return color;
+    }
+
+    public void setColor(String color) {
+        this.color = color;
+    }
+
+    public String getIcon() {
+        return icon;
+    }
+
+    public void setIcon(String icon) {
+        this.icon = icon;
+    }
 }

@@ -81,6 +81,15 @@ Crear plantillas y listas completas, con todas sus características, enviando un
 
 El orden de cabeceras, fases, items, elementos y características es el de los arrays. `headers`, `phases`, `items` y `elements` pueden omitirse.
 
+### Color e icono (F4)
+
+La plantilla o lista y cada fase admiten `color` e `icon`, opcionales. Un valor fuera de la paleta se rechaza (400, en `errors.color` o `errors['phases[0].icon']`).
+
+- `color`: `blue`, `green`, `red`, `orange`, `yellow`, `purple`, `teal`, `grey`.
+- `icon`: `truck`, `truck-moving`, `trailer`, `van-shuttle`, `bus`, `car`, `motorcycle`, `train`, `plane`, `ship`, `gas-pump`, `oil-can`, `car-battery`, `lightbulb`, `wrench`, `screwdriver-wrench`, `fire-extinguisher`, `shield-halved`, `snowflake`, `box`, `clipboard-check`, `triangle-exclamation`.
+
+`GET /api/verEjecucion` los devuelve en `checklist` y en cada inspección cuando existen. Con `templateCode` se heredan los de la plantilla y no se pueden enviar.
+
 ## JSON de lista
 
 Lista con contenido propio: el mismo objeto (sin `description` en la raíz).

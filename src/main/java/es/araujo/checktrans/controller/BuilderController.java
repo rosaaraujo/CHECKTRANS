@@ -1,5 +1,6 @@
 package es.araujo.checktrans.controller;
 
+import es.araujo.checktrans.domain.Appearance;
 import es.araujo.checktrans.dto.ChecklistDTO;
 import es.araujo.checktrans.dto.ChecklistEditDTO;
 import es.araujo.checktrans.dto.ChecklistImportDTO;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Controller
@@ -52,6 +54,16 @@ public class BuilderController {
         binder.setDisallowedFields("templateCode");
     }
 
+    @ModelAttribute("colors")
+    public List<Appearance.Option> colors() {
+        return Appearance.COLORS;
+    }
+
+    @ModelAttribute("icons")
+    public List<Appearance.Option> icons() {
+        return Appearance.ICONS;
+    }
+
     @GetMapping
     public String show(@RequestParam(defaultValue = TYPE_TEMPLATE) String type,
                        @RequestParam(required = false) Long templateId,
@@ -71,6 +83,8 @@ public class BuilderController {
             }
             ChecklistTemplateCreateDTO content = templateService.findContent(templateId);
             list.setName(content.getName());
+            list.setColor(content.getColor());
+            list.setIcon(content.getIcon());
             list.setHeaders(content.getHeaders());
             list.setPhases(content.getPhases());
             model.addAttribute("templateId", templateId);
