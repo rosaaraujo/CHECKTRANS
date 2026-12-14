@@ -18,7 +18,7 @@ En Easypanel: proyecto `checktrans` → **+ Service → Postgres**.
 - Nombre `db`, imagen `postgres:16-alpine`.
 - Contraseña larga y distinta de la local.
 - Sin puerto publicado.
-- Apuntar de la pestaña de credenciales: host interno, usuario, contraseña y base de datos.
+- Apuntar de la pestaña de credenciales: host interno, usuario, contraseña y base de datos. En la instalación del 15/12/2026: `checktrans_db`, `postgres` y `checktrans`.
 
 ## 3. (Opcional) Llevar los datos locales
 

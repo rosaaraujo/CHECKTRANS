@@ -270,7 +270,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 hecho)
-**Siguiente tarea:** G2 (base de datos y aplicación en Easypanel)
+**Fase activa:** G (G1 y G2 hechos)
+**Siguiente tarea:** G3 (dominio y HTTPS)
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 280 tests, BUILD SUCCESS
