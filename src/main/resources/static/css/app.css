@@ -812,3 +812,59 @@ body {
     width: 1.4rem;
     height: 1.4rem;
 }
+
+.photo-thumb {
+    padding: 0;
+    border: 1px solid #ced4da;
+    border-radius: .4rem;
+    overflow: hidden;
+    background: #fff;
+}
+
+.photo-thumb img {
+    display: block;
+    width: 8rem;
+    height: 6rem;
+    object-fit: cover;
+}
+
+.photo-field .photo-thumb,
+.photo-field .photo-remove {
+    display: none;
+}
+
+.photo-field.has-photo .photo-thumb {
+    display: inline-block;
+    margin-bottom: .5rem;
+}
+
+.photo-field.has-photo .photo-remove {
+    display: inline-block;
+}
+
+.photo-field.busy {
+    opacity: .5;
+    pointer-events: none;
+}
+
+.photo-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.photo-buttons .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.photo-field.has-photo .photo-buttons .photo-remove {
+    display: inline-flex;
+}
+
+.photo-field:not(.has-photo) .photo-buttons .photo-remove {
+    display: none;
+}
+

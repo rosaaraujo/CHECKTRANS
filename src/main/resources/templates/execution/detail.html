@@ -158,6 +158,29 @@
                                                    th:attr="step=${item.itemType == 'NUMBER' ? 'any' : null}"
                                                    th:name="|items[${item.id}].value|" th:value="${item.value}"
                                                    th:aria-label="${item.description}">
+                                            <div th:if="${item.itemType == 'PHOTO'}" class="photo-field"
+                                                 th:classappend="${item.value != null} ? 'has-photo'"
+                                                 th:attr="data-photo-url=@{/executions/{id}/inspections/{inspectionId}/items/{itemId}/photo(id=${execution.id}, inspectionId=${inspection.id}, itemId=${item.id})}">
+                                                <input type="hidden" class="answer" th:value="${item.value}">
+                                                <button type="button" class="photo-thumb" data-photo-view aria-label="Ampliar la foto">
+                                                    <img th:attr="src=${item.value != null} ? @{/executions/photos/{p}(p=${item.value})} : null"
+                                                         th:alt="|Foto de ${item.description}|">
+                                                </button>
+                                                <div class="photo-buttons">
+                                                    <label class="btn btn-outline-primary">
+                                                        <i class="fas fa-camera me-1"></i>Hacer foto
+                                                        <input type="file" accept="image/*" capture="environment" class="visually-hidden">
+                                                    </label>
+                                                    <label class="btn btn-outline-secondary">
+                                                        <i class="fas fa-image me-1"></i>Elegir foto
+                                                        <input type="file" accept="image/*" class="visually-hidden">
+                                                    </label>
+                                                    <button type="button" class="btn btn-outline-danger photo-remove" data-photo-remove>
+                                                        <i class="fas fa-trash me-1"></i>Quitar
+                                                    </button>
+                                                </div>
+                                                <div class="small text-danger" data-photo-message role="status"></div>
+                                            </div>
                                             <div th:if="${item.yesNo}" class="btn-group btn-group-sm" role="group">
                                                 <th:block th:each="answer : ${ {'SI', 'NO', 'NA'} }">
                                                     <input type="radio" class="btn-check answer" th:id="|${answer}_${item.id}|"
@@ -249,7 +272,14 @@
                                         <td data-label="#" th:text="${item.itemOrder}">1</td>
                                         <td data-label="Descripci&oacute;n" th:text="${item.description}">Descripci&oacute;n</td>
                                         <td data-label="Resultado" class="answer-cell" th:attr="data-yes-no=${item.yesNo}">
-                                            <span class="answer-value" th:attr="data-answer=${item.value}"
+                                            <span th:if="${item.itemType == 'PHOTO' and item.value != null}">
+                                                <span class="answer-value d-none" th:attr="data-answer=${item.value}"></span>
+                                                <button type="button" class="photo-thumb" data-photo-view aria-label="Ampliar la foto">
+                                                    <img th:src="@{/executions/photos/{p}(p=${item.value})}" th:alt="|Foto de ${item.description}|">
+                                                </button>
+                                            </span>
+                                            <span class="answer-value" th:unless="${item.itemType == 'PHOTO' and item.value != null}"
+                                                  th:attr="data-answer=${item.value}"
                                                   th:classappend="${item.value == 'SI' ? 'result-si' : (item.value == 'NO' ? 'result-no' : 'result-na')}"
                                                   th:text="${item.value != null ? item.displayValue : 'Sin respuesta'}">SI</span>
                                         </td>
@@ -341,6 +371,20 @@
                         <p class="mb-1">NA: <strong class="text-muted" id="countNa">0</strong></p>
                         <p class="mb-1">Otras: <strong id="countOther">0</strong></p>
                         <p class="mb-0">Pendientes: <strong class="text-warning" id="countPending">0</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="photoModal" tabindex="-1" aria-label="Foto" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header py-2">
+                        <h5 class="modal-title">Foto</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body text-center p-2">
+                        <img class="img-fluid" alt="Foto ampliada">
                     </div>
                 </div>
             </div>

@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-**Fase F** (cambios de diseño): completada (F1 a F4); `docs/fase F - diseño.md`.
+**Fase F** (cambios de diseño): completada (F1 a F5); `docs/fase F - diseño.md`.
 
 **Fase E** (autenticación): completada (E1 a E6); `docs/fase E - autenticacion.md`. Cada punto, con el mismo ciclo de trabajo.
 

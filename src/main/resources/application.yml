@@ -12,6 +12,11 @@ spring:
   application:
     name: checktrans
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   config:
     import: classpath:checktrans.yml
 

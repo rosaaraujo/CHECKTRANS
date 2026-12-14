@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 final class ContentRules {
 
     private static final List<String> TYPES_WITHOUT_OPTIONS = List.of(
-            ItemType.YES_NO_NA.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(), ItemType.DATE.name());
+            ItemType.YES_NO_NA.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(), ItemType.DATE.name(),
+            ItemType.PHOTO.name());
 
     private static final List<String> ITEM_TYPES = List.of(
             ItemType.YES_NO_NA.name(), ItemType.SELECT.name(), ItemType.TEXT.name(), ItemType.NUMBER.name(),
@@ -126,7 +127,7 @@ final class ContentRules {
                 if (!itemCodes.add(item.getCode())) {
                     errors.put(prefix + "code", new DuplicateCodeException("Item", item.getCode()).getMessage());
                 }
-                if (!ITEM_TYPES.contains(item.getItemType())) {
+                if (!ITEM_TYPES.contains(item.getItemType()) && !ItemType.PHOTO.name().equals(item.getItemType())) {
                     errors.put(prefix + "itemType", INVALID_TYPE);
                 }
                 if (ItemType.SELECT.name().equals(item.getItemType()) && !hasValidOptions(item.getOptions())) {

@@ -80,7 +80,8 @@ public class SecurityConfig {
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/executions/start/*",
                                 "/executions/*/inspections/*/save", "/executions/*/inspections/*/complete",
-                                "/executions/*/reopen")
+                                "/executions/*/reopen", "/executions/*/inspections/*/items/*/photo",
+                                "/executions/*/inspections/*/items/*/photo/delete")
                         .hasAnyRole(ADMIN, INSPECTOR)
                         .requestMatchers(HttpMethod.GET, "/**").authenticated()
                         .requestMatchers(HttpMethod.HEAD, "/**").authenticated()
