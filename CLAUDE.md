@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Fase actual: Fase E (E1 hecho)
+## Fase actual: Fase E (E1 y E2 hechos)
 
 Detalle y seguimiento en `docs/fase E - autenticacion.md`; el ciclo de trabajo de abajo vale también para sus puntos.
 

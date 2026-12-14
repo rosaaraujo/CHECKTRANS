@@ -11,6 +11,7 @@ import es.araujo.checktrans.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,9 +26,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    private final ApplicationEventPublisher events;
+
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                       ApplicationEventPublisher events) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -73,15 +78,21 @@ public class UserService {
         if (lastAdmin && !dto.isActive()) {
             throw new UserRuleException("active", "Es el \u00fanico administrador activo: no se puede desactivar");
         }
+        boolean accessChanged = user.getRole() != dto.getRole() || user.isActive() != dto.isActive();
         user.setFullName(dto.getFullName().trim());
         user.setEmail(clean(dto.getEmail()));
         user.setRole(dto.getRole());
         user.setActive(dto.isActive());
+        if (accessChanged) {
+            events.publishEvent(new UserAccessChangedEvent(user.getUsername()));
+        }
         return toDTO(user);
     }
 
     public void changePassword(Long id, String password) {
-        getUser(id).setPasswordHash(encode(password));
+        User user = getUser(id);
+        user.setPasswordHash(encode(password));
+        events.publishEvent(new UserAccessChangedEvent(user.getUsername()));
     }
 
     private String encode(String password) {
