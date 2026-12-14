@@ -246,6 +246,12 @@ Apache POI (Excel); iText o Flying Saucer (PDF). PDF con logo, tabla de cabecera
 
 ---
 
+## Decidido, sin fase asignada
+
+- Asignar inspectores a listas concretas: cada inspector rellenará las suyas (decisión del 14/12/2026).
+
+---
+
 ## Resumen de Versiones
 
 | Versión | Fases      | Funcionalidad Principal               | Tests |
@@ -262,7 +268,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** E (E1 y E2 hechos)
-**Siguiente tarea:** E3 (permisos por rol)
+**Fase activa:** E (E1, E2 y E3 hechos)
+**Siguiente tarea:** E4 (clave para `/api`)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 215 tests, BUILD SUCCESS
+**Tests:** 222 tests, BUILD SUCCESS
