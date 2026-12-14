@@ -10,7 +10,7 @@ Que solo entren usuarios identificados y que cada uno haga lo que su rol permita
 | E2 | Página de login, sesión y cierre de sesión | Hecho | 14/12/2026 | 215 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E3 | Protección de pantallas y acciones según el rol | Hecho | 14/12/2026 | 222 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E4 | Autenticación de `/api` con clave | Hecho | 14/12/2026 | 230 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
-| E5 | El inspector se toma del usuario conectado | Pendiente | | | |
+| E5 | El inspector se toma del usuario conectado | Hecho | 14/12/2026 | 235 en verde; probado en la app con PostgreSQL 16 | Sin cambios de base de datos |
 | E6 | Auditoría: quién crea y modifica | Pendiente | | | |
 
 ## E1: usuarios y roles
@@ -246,6 +246,44 @@ Sin clave, clave errónea, clave correcta, API sin clave configurada y sesión d
 
 `ApiKeyTest` (5) y `ApiKeyNotConfiguredTest` (1).
 
+## E5: el inspector es el usuario conectado
+
+### Qué hace
+
+Al rellenar una inspección, el inspector ya no se escribe: es el **nombre completo** del usuario que ha entrado.
+
+| Quién rellena | Campo "Inspector" |
+|---|---|
+| `INSPECTOR` | Su nombre, ya puesto y sin poder cambiarlo |
+| `ADMIN` | Su nombre, ya puesto; puede cambiarlo, para anotar una inspección hecha por otra persona |
+| `VIEWER` | Solo lectura, como ahora |
+
+### Comportamiento
+
+- Para un inspector, el nombre lo pone el servidor al guardar o completar; lo que llegue del formulario no cuenta.
+- Si otro inspector sigue una inspección a medias, queda a nombre de quien la guarda el último. Las inspecciones ya completadas no cambian.
+- Al reabrir una inspección, pasa a nombre de quien la vuelve a guardar.
+- Se guarda el nombre como texto: si luego se cambia el nombre del usuario, las inspecciones antiguas conservan el anterior.
+- La API no cambia: `crearEjecucion` sigue tomando el inspector del JSON.
+
+### Código
+
+- `ChecklistExecutionController` obtiene el nombre del usuario conectado y `execution/detail.html` lo muestra.
+- Sin cambios de base de datos.
+
+### Fuera de E5
+
+Asignar inspectores a listas (fase posterior) y relacionar cada inspección con el usuario por su identificador (E6 trata quién crea y modifica).
+
+### Tests
+
+Guardar y completar como inspector (también enviando otro nombre), como administrador con y sin cambiar el nombre, y el campo en pantalla para cada rol.
+
+### Notas de la implementación
+
+- Si la inspección ya tiene un inspector guardado, el administrador lo ve y lo conserva; su nombre solo se propone cuando está vacío.
+- El nombre se lee del usuario al abrir y al guardar, así que un cambio de nombre se aplica sin volver a entrar.
+
 ## Comprobaciones
 
 E1, 14/12/2026, contra un PostgreSQL 16 desechable:
@@ -277,3 +315,8 @@ E4, 14/12/2026, contra un PostgreSQL 16 desechable:
 - La clave no abre las pantallas: `/users` sigue llevando a la entrada.
 
 Cambio en el primer administrador, 14/12/2026: una base con usuarios pero sin administrador (creados mientras la pantalla de usuarios estaba abierta, en E1) no permitía crear ninguno. Ahora el administrador se crea cuando no hay ninguno activo.
+
+E5, 14/12/2026, contra un PostgreSQL 16 desechable:
+
+- El inspector ve su nombre en solo lectura y, aunque envíe otro, se guarda el suyo.
+- El administrador ve el nombre guardado y puede cambiarlo.

@@ -46,6 +46,11 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public String findFullName(String username) {
+        return userRepository.findByUsername(username).map(User::getFullName).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
     public boolean hasActiveAdmin() {
         return userRepository.existsByRoleAndActiveTrue(UserRole.ADMIN);
     }

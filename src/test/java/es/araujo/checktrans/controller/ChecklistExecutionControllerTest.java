@@ -27,6 +27,7 @@ import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.service.UserService;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,9 @@ class ChecklistExecutionControllerTest {
 
     @MockitoBean
     private ChecklistExecutionService executionService;
+
+    @MockitoBean
+    private UserService userService;
 
     @Test
     void shouldShowListPage() throws Exception {
@@ -122,6 +126,42 @@ class ChecklistExecutionControllerTest {
     }
 
     @Test
+    @WithMockUser(username = "insp", roles = "INSPECTOR")
+    void shouldShowTheInspectorTheirNameReadOnly() throws Exception {
+        ChecklistExecutionDTO execution = execution();
+        execution.getPhases().get(1).setInspectorName("Otra persona");
+        when(executionService.findById(1L)).thenReturn(execution);
+        when(userService.findFullName("insp")).thenReturn("Ines Perez");
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("value=\"Ines Perez\"")))
+                .andExpect(content().string(containsString("readonly=\"readonly\"")))
+                .andExpect(content().string(not(containsString("value=\"Otra persona\""))));
+    }
+
+    @Test
+    void shouldOfferTheAdminTheirNameAndLetThemChangeIt() throws Exception {
+        when(executionService.findById(1L)).thenReturn(execution());
+        when(userService.findFullName("user")).thenReturn("Julia Admin");
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("value=\"Julia Admin\"")))
+                .andExpect(content().string(not(containsString("readonly=\"readonly\""))));
+    }
+
+    @Test
+    void shouldKeepTheSavedInspectorForTheAdmin() throws Exception {
+        ChecklistExecutionDTO execution = execution();
+        execution.getPhases().get(1).setInspectorName("Otra persona");
+        when(executionService.findById(1L)).thenReturn(execution);
+        when(userService.findFullName("user")).thenReturn("Julia Admin");
+
+        mockMvc.perform(get("/executions/1"))
+                .andExpect(content().string(containsString("value=\"Otra persona\"")))
+                .andExpect(content().string(not(containsString("value=\"Julia Admin\""))));
+    }
+
+    @Test
     void shouldOfferApproval_whenExecutionIsCompleted() throws Exception {
         ChecklistExecutionDTO execution = execution();
         execution.setStatus(ExecutionStatus.COMPLETED);
@@ -171,6 +211,30 @@ class ChecklistExecutionControllerTest {
         assertEquals("1234-ABC", saved.getHeaders().get(7L));
         assertEquals("NO", saved.getItems().get(1000L).getValue());
         assertEquals("Rota", saved.getItems().get(1000L).getObservations());
+    }
+
+    @Test
+    @WithMockUser(username = "insp", roles = "INSPECTOR")
+    void shouldSaveWithTheNameOfTheConnectedInspector() throws Exception {
+        when(userService.findFullName("insp")).thenReturn("Ines Perez");
+        ArgumentCaptor<ExecutionSaveDTO> captor = ArgumentCaptor.forClass(ExecutionSaveDTO.class);
+
+        mockMvc.perform(post(INSPECTION_URL + "/save").param("inspectorName", "Otra persona"));
+
+        verify(executionService).saveInspection(eq(1L), eq(20L), captor.capture());
+        assertEquals("Ines Perez", captor.getValue().getInspectorName());
+    }
+
+    @Test
+    @WithMockUser(username = "insp", roles = "INSPECTOR")
+    void shouldCompleteWithTheNameOfTheConnectedInspector() throws Exception {
+        when(userService.findFullName("insp")).thenReturn("Ines Perez");
+        ArgumentCaptor<ExecutionSaveDTO> captor = ArgumentCaptor.forClass(ExecutionSaveDTO.class);
+
+        mockMvc.perform(post(INSPECTION_URL + "/complete"));
+
+        verify(executionService).saveInspection(eq(1L), eq(20L), captor.capture());
+        assertEquals("Ines Perez", captor.getValue().getInspectorName());
     }
 
     @Test
