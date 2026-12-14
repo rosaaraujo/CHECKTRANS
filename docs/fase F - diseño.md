@@ -5,7 +5,7 @@
 | Punto | Descripción | Estado | Fecha | Tests | Notas |
 |---|---|---|---|---|---|
 | F1 | Ejecución e inspección en móvil | Hecho | 14/12/2026 | 245 en verde; probado en el navegador a 375, 390 y 1280 px | Sin cambios de base de datos; falta probarlo en un móvil real |
-| F2 | Constructor visual de plantillas y listas | Pendiente | | | |
+| F2 | Constructor visual de plantillas y listas | Hecho | 14/12/2026 | 251 en verde | Probado en el navegador a 1280 y 375 px; el arrastre, con eventos simulados: falta probarlo con ratón |
 | F3 | Edición en el constructor | Pendiente | | | |
 | F4 | Colores e iconos | Pendiente | | | |
 
@@ -67,6 +67,47 @@ Pedido el 14/12/2026: con una ejecución a medias, poder completarla o hacer una
 - La ejecución anterior se conserva en curso y se puede abrir desde "Ejecuciones". "Continuar" abre siempre la más reciente.
 - La nueva usa la versión actual de la lista.
 
+## F2: constructor visual
+
+### Qué hace
+
+Una pantalla nueva para **crear** una plantilla o una lista arrastrando piezas, para el administrador.
+
+- **Paleta** (izquierda): casillas con icono para cabecera (texto, número, fecha, opciones), fase, item (cada tipo), elemento y característica.
+- **Lienzo** (derecha): donde se sueltan y van formando la plantilla o la lista.
+
+### Comportamiento
+
+- Cada pieza solo se puede soltar donde tiene sentido: items y elementos dentro de una fase, características dentro de un elemento, cabeceras y fases en el lienzo.
+- Además de arrastrar, se puede **tocar la casilla** para añadirla. Sirve con ratón, teclado y pantalla táctil.
+- Al soltar una pieza se piden en ella sus datos imprescindibles (código, nombre o descripción y, en las de opciones, las opciones).
+- Arriba se indican el código y el nombre, y se guarda. Se valida igual que en el editor actual y los errores se muestran junto a la pieza.
+- El editor actual se mantiene.
+
+### Código
+
+- Vanilla JS, sin librerías nuevas.
+- Envía al servidor los mismos campos que el editor actual, así que no cambian los servicios ni la base de datos.
+
+### Fuera de F2
+
+Modificar plantillas o listas existentes, reordenar y mover piezas ya puestas y guardar como versión nueva (F3); colores e iconos a elegir (F4).
+
+### Tests
+
+La pantalla y sus permisos, y el guardado de una plantilla y una lista creadas desde ella. El arrastre se comprueba en el navegador.
+
+### Notas de implementación
+
+- `BuilderController` (`/builder`, solo `ADMIN`), vista `builder/form.html` y `builder.js`.
+- El lienzo reutiliza las filas y `template-editor.js` del editor actual, así que conserva los botones de subir, bajar y eliminar.
+- Las plantillas se crean con `ChecklistTemplateService.create` y las listas con `ChecklistService.createFromImport`.
+- En el lienzo del constructor no hay botones de "Añadir": se añade solo desde la paleta (pedido el 14/12/2026). El editor actual los conserva.
+- En el constructor, cada cabecera e item se muestra como: tipo con su icono, etiqueta (o descripción) y código, sin títulos encima y con el nombre dentro de la casilla.
+- Cada fase va en un recuadro, con un bloque "Items" y otro "Elementos"; cada elemento agrupa sus características. Fases, elementos y características tampoco llevan títulos sobre las casillas.
+- En pantallas anchas cada fila ocupa una sola línea, con obligatorio y botones incluidos, y letra más pequeña.
+- Al tocar una casilla se añade en la última fase o elemento usado. Se accede con "Constructor visual" en Plantillas y en Listas.
+
 ## Comprobaciones
 
 F1, 14/12/2026, como inspector con la lista de ejemplo:
@@ -77,3 +118,5 @@ F1, 14/12/2026, como inspector con la lista de ejemplo:
 - A 1280 px las pantallas se ven como antes.
 - El inspector entra en "Listas disponibles": a 375 px se ven cuatro botones sin bajar, y "Ejecutar" abre directamente la inspección.
 - Con una ejecución en curso, "Nueva desde el inicio" confirma y abre otra; la anterior sigue en curso.
+- F2: arrastrar (simulado) y tocar colocan cada pieza solo donde corresponde; al guardar sin datos se marcan los campos.
+- F2: se crearon una plantilla y una lista desde el constructor. A 375 px no hay desplazamiento horizontal.

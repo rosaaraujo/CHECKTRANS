@@ -75,7 +75,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(requests -> requests
                         .requestMatchers(open.toArray(String[]::new)).permitAll()
                         .requestMatchers("/users/**", "/demo-ui", "/templates/new", "/templates/*/edit",
-                                "/checklists/new", "/checklists/from-template/*", "/checklists/*/edit")
+                                "/checklists/new", "/checklists/from-template/*", "/checklists/*/edit",
+                                "/builder", "/builder/**")
                         .hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/executions/start/*",
                                 "/executions/*/inspections/*/save", "/executions/*/inspections/*/complete",
