@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-**Fase G** (despliegue): G1 y G2 hechos; `docs/fase G - despliegue.md`.
+**Fase G** (despliegue): G1 a G3 hechos; `docs/fase G - despliegue.md`.
 
 **Fase F** (cambios de diseño): completada (F1 a F6); `docs/fase F - diseño.md`.
 

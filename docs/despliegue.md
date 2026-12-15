@@ -73,7 +73,7 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
 
   La imagen ya usa la hora de Madrid; `TZ` solo hace falta para cambiarla. No se monta ningún certificado: el HTTPS lo pone Easypanel.
 - No activar Basic Auth: la aplicación tiene su propio inicio de sesión, y bloquearía la API.
-- **Domains:** dominio, puerto de destino `8080`, HTTPS (Let's Encrypt).
+- **Domains:** Easypanel crea un subdominio `.easypanel.host`; editarlo y poner el destino en protocolo `HTTP` y puerto `8080` (por defecto viene el 80), con HTTPS activado en el dominio (Let's Encrypt).
 - **Deploy.** La primera construcción descarga las dependencias de Maven y tarda varios minutos.
 
 ## 5. Actualizaciones y copias

@@ -6,7 +6,7 @@ Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
 |---|---|---|---|---|---|
 | G1 | Configuración de producción: variables, contraseñas y zona horaria | Hecho | 14/12/2026 | 280 en verde | Probado con la imagen en contenedores aparte |
 | G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Hecho | 15/12/2026 | Sin cambios de código | Base vacía; en marcha sin dominio |
-| G3 | Dominio y HTTPS | Pendiente | | | |
+| G3 | Dominio y HTTPS | Hecho | 15/12/2026 | Sin cambios de código | Subdominio de Easypanel con HTTPS; puerto de destino 8080 |
 | G4 | Copias de seguridad y prueba de restauración | Pendiente | | | |
 | G5 | Despliegue automático desde `main` | Pendiente | | | |
 
@@ -93,3 +93,56 @@ Dominio y HTTPS (G3), copias (G4) y despliegue automático (G5).
 - La imagen se construye en el VPS; el registro muestra la hora de Madrid, «Started» y «Creado el primer administrador».
 - Desde la consola de `app`, `/actuator/health` responde `UP`.
 - Sin comprobar hasta G3: el inicio de sesión y la API desde fuera.
+
+## G3: dominio y HTTPS
+
+Objetivo: abrir la aplicación desde el navegador con una dirección `https://` y poder iniciar sesión y usar la API. No cambia el código.
+
+### Situación actual
+
+- La aplicación corre en el VPS pero sin dominio: Easypanel (con Traefik delante) solo enruta a los servicios que tienen uno.
+- La cookie de sesión es `Secure`, así que sin HTTPS el navegador no la guarda y no se puede iniciar sesión.
+- No hay dominio propio, así que se usa el subdominio gratuito que ofrece Easypanel.
+
+### Dominio
+
+- **Elegido: subdominio que genera Easypanel**, con la forma `checktrans-app.<id>.easypanel.host`. Es gratuito y el certificado se pide solo; la dirección es larga y no se puede elegir.
+- **Alternativa futura: dominio propio.** Se compra un dominio (unos 10 € al año), se crea un registro `A` hacia la IP del VPS y se añade en el servicio. Cambiar de uno a otro es trivial, porque la aplicación no guarda su dirección.
+
+### Pasos
+
+1. En Easypanel, servicio `app`, pestaña «Dominios»: Easypanel ya había creado el subdominio al crear el servicio (en G2 no se quitó), con el destino `http://checktrans_app:80/`.
+2. Editar el dominio y poner el destino en protocolo `HTTP` y puerto `8080` (el de la aplicación, no el 8443 local). Con el puerto 80 o con el protocolo HTTPS, Easypanel responde «Service is not reachable».
+3. Activar HTTPS: Traefik pide el certificado a Let's Encrypt y renueva solo.
+4. Esperar a que salga el candado (puede tardar un par de minutos) y abrir `https://<dominio>/login`.
+5. Iniciar sesión con el administrador de las variables del servicio.
+6. Probar la API con la clave: `curl -H "X-API-Key: <clave>" https://<dominio>/api/...`.
+7. Cambiar la contraseña del administrador desde la aplicación si se desea, y crear los usuarios inspector y consulta.
+
+No hace falta reiniciar la aplicación: `server.forward-headers-strategy: native` ya está en el perfil `prod`, de modo que detrás de Traefik las redirecciones salen como `https://`.
+
+### Riesgos y cómo se evitan
+
+- **Exposición:** desde que haya dominio, cualquiera puede ver la pantalla de acceso. Está protegida por el login y por la clave de la API en `/api/**`; las contraseñas son las que escribió la propietaria y no están en el repositorio.
+- **Certificado que no sale:** suele ser que el dominio no resuelve todavía; se espera y se reintenta.
+- **Otros servicios del VPS:** no se tocan; el dominio se añade solo al servicio `app`.
+
+### Fuera de G3
+
+Copias de seguridad (G4) y despliegue automático (G5).
+
+### Comprobaciones previstas
+
+- El candado en el navegador y la redirección de `http://` a `https://`.
+- Inicio de sesión como administrador, y comprobar que cada rol ve lo suyo.
+- Una llamada a la API con la clave y otra sin ella (debe dar 401).
+- A mano desde el móvil: abrir la dirección, iniciar sesión y probar un item GPS (que exige HTTPS).
+
+### Comprobaciones
+
+- 15/12/2026, destino del dominio en `http://checktrans_app:8080/` con HTTPS activado en el dominio: sale la página de inicio de sesión con el candado.
+- `http://` redirige a `https://`.
+- Inicio de sesión con el administrador de las variables; desde él se crean usuarios de otros roles.
+- API: sin clave responde 401 y con clave deja pasar.
+- Móvil: item GPS con ubicación por HTTPS.
+- Pendiente a más largo plazo: dominio propio, si se quiere una dirección más corta.
