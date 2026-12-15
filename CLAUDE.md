@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Fase actual: Fase G (G1 y G2 hechos)
+## Fase actual: Fase G (G1 a G3 hechos)
 
 Detalle y seguimiento en `docs/fase G - despliegue.md`, con el mismo ciclo de trabajo.
 
