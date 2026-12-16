@@ -7,7 +7,7 @@ Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
 | G1 | Configuración de producción: variables, contraseñas y zona horaria | Hecho | 14/12/2026 | 280 en verde | Probado con la imagen en contenedores aparte |
 | G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Hecho | 15/12/2026 | Sin cambios de código | Base vacía; en marcha sin dominio |
 | G3 | Dominio y HTTPS | Hecho | 15/12/2026 | Sin cambios de código | Subdominio de Easypanel con HTTPS; puerto de destino 8080 |
-| G4 | Copias de seguridad y prueba de restauración | Pendiente | | | |
+| G4 | Copias de seguridad y prueba de restauración | En curso | 15/12/2026 | Sin cambios de código | Copia diaria en el VPS y restauración probada; falta la copia automática fuera del VPS |
 | G5 | Despliegue automático desde `main` | Pendiente | | | |
 
 ## G1: configuración de producción
@@ -146,3 +146,84 @@ Copias de seguridad (G4) y despliegue automático (G5).
 - API: sin clave responde 401 y con clave deja pasar.
 - Móvil: item GPS con ubicación por HTTPS.
 - Pendiente a más largo plazo: dominio propio, si se quiere una dirección más corta.
+
+## G4: copias de seguridad y prueba de restauración
+
+Objetivo: que los datos del VPS se copien solos, fuera del VPS, y haber comprobado de verdad que una copia se puede restaurar. No cambia el código.
+
+### Qué hay que copiar
+
+- **La base de datos `checktrans` del servicio `db`**, y nada más: plantillas, listas, ejecuciones, usuarios y también las **fotos**, que se guardan en la tabla `checklist_execution_photos`. La aplicación no usa volúmenes ni ficheros aparte.
+- **Las variables del servicio `app`** (contraseñas, clave de la API) no van en la copia de la base. Se guardan en un gestor de contraseñas, fuera del VPS y del repositorio.
+- La imagen de la aplicación no hace falta: sale de `main` en GitHub.
+
+### Opciones
+
+1. **Copias de Easypanel en el servicio `db`** (pestaña «Backups»): volcado programado (por defecto, cada noche a las 02:00 según la hora del servidor) a un almacenamiento compatible con S3, con número máximo de copias. Es lo más cómodo. La documentación de Easypanel indica que las copias programadas pueden exigir licencia; se comprueba en el panel. Requiere un espacio S3 (OVH Object Storage, Backblaze B2 u otro), que crea la propietaria.
+2. **Script en el VPS** (`pg_dump` desde cron, con rotación) más copia a otro sitio. Sin licencia ni S3, pero hay que mantenerlo y tocar el servidor.
+3. **Copia manual** a tu equipo, con `pg_dump` por SSH. Gratis y sencilla, pero depende de acordarse.
+
+### Propuesta
+
+Opción 1 si el panel la permite sin coste; si no, la 2. Una copia manual (opción 3) antes de cada actualización que traiga migraciones, como ya dice `docs/despliegue.md`.
+
+### Pasos
+
+1. En la pestaña «Backups» de `db`, ver si hay copias programadas y qué pide (licencia, destino).
+2. Crear el destino S3 (la propietaria, con sus datos) y añadirlo en los proveedores de almacenamiento de Easypanel. Las claves del bucket no se pegan en la conversación ni en el repositorio.
+3. Programar la copia de la base `checktrans` (cada noche; conservar unas 14) y lanzarla una vez a mano.
+4. Comprobar que el archivo aparece en el destino y que no está vacío.
+5. **Prueba de restauración sin tocar producción:** bajar la copia al equipo y restaurarla en un Postgres 16 desechable en Docker, no en el VPS. Comprobar que están las 11 migraciones de Flyway y los datos, y arrancar la aplicación contra esa base para entrar con el administrador.
+6. Documentar el procedimiento de restauración en el VPS (parar `app`, restaurar, arrancar) en `docs/despliegue.md`.
+7. Repetir la prueba de restauración de vez en cuando.
+
+### Riesgos y cómo se evitan
+
+- **Copias en el mismo VPS:** si el servidor se pierde, se pierden con él. Por eso el destino está fuera.
+- **Copias que no se pueden restaurar:** se descubre tarde. Por eso el paso 5.
+- **Datos personales en las copias** (usuarios y contraseñas cifradas): el bucket debe ser privado y la copia bajada al equipo no se sube al repositorio ni se comparte.
+- **Coste:** unos céntimos al mes por el almacenamiento, según el proveedor.
+
+### Fuera de G4
+
+Despliegue automático (G5), copia de las variables del servicio (a mano, en el gestor de contraseñas) y recuperación ante desastres del VPS completo.
+
+### Comprobaciones previstas
+
+- El archivo de copia aparece en el destino tras la primera ejecución y tras la programada de la noche.
+- Restauración en un contenedor aparte: 11 migraciones, número de plantillas, listas, ejecuciones, fotos y usuarios igual al del VPS.
+- La aplicación arranca contra la base restaurada y deja entrar con el administrador.
+
+### Comprobaciones
+
+- 15/12/2026, Easypanel: copia diaria de la base `checktrans` (`0 2 * * *`, retención 14) con el proveedor `localdisk`, el único que había. No ha pedido licencia.
+- `localdisk` es el disco del propio VPS: `/etc/easypanel/backups/checktrans/db/`.
+- Primera copia, lanzada a mano: `Success`, 428 kB, sin daños. Aunque se llama `.sql.gz`, contiene el formato propio de Postgres y se restaura con `pg_restore`.
+- Restauración en un Postgres 16 desechable del equipo, sin errores: 11 migraciones, 1 plantilla, 1 lista, 2 ejecuciones, 2 fotos y 2 usuarios.
+- La aplicación arranca con la base restaurada y la propietaria entra con su administrador y ve los datos y las fotos.
+- Restauración sobre una base que ya tenía datos, tras borrar las fotos: las recupera.
+- El servidor está en UTC: si el cron usa esa hora, la copia se hace a las 03:00 de España en invierno y a las 04:00 en verano.
+
+### Copia fuera del VPS: en el equipo de la propietaria
+
+Elegido el 15/12/2026 frente a OVH Object Storage: sin coste, a cambio de que solo se descarga con el equipo encendido.
+
+1. **Clave SSH propia para las copias**, distinta de la personal y limitada en el VPS a una sola acción: entregar la última copia. No permite abrir una sesión ni ejecutar otra cosa.
+2. **Script de PowerShell** `scripts/copia-vps.ps1`: descarga la última copia, comprueba que no está dañada, conserva las 30 últimas y anota el resultado en un registro. Si la descarga falla, no borra ninguna anterior.
+3. **Carpeta de destino fuera del repositorio:** `C:\Users\administrator\checktrans-copias`.
+4. **Tarea programada de Windows**, cada día a las 09:00. Si el equipo estaba apagado, se ejecuta después de encenderlo e iniciar sesión. Usa una copia del script guardada en la carpeta de destino, para no depender de la rama del repositorio: si el script cambia, hay que volver a copiarlo.
+
+La dirección del VPS y la clave no se guardan en el repositorio.
+
+- 15/12/2026, script probado con un servidor SSH desechable y la clave limitada: descarga idéntica al original; detecta copia cortada, contenido que no es un volcado, servidor sin respuesta, clave no autorizada y falta de copias nuevas, sin borrar las anteriores; conserva solo las indicadas. La clave no ejecuta otros comandos.
+- Clave, carpeta y tarea programada creadas en el equipo.
+- 16/12/2026, clave autorizada en el VPS: la tarea programada, lanzada a mano a las 17:05, descarga la copia (`OK`, 418 KB). La ejecución automática de las 11:36, anterior a la autorización, falló con «Permission denied» y lo anotó.
+- La copia descargada es idéntica a la bajada a mano el 15/12/2026: en el VPS no hay ninguna posterior, así que **la copia nocturna de Easypanel no se ha hecho**.
+- Con el cron de Easypanel cada 5 minutos tampoco se hace ninguna copia: en esta instalación solo funciona el botón manual. No se ha confirmado la causa; su documentación indica que las programadas pueden exigir licencia.
+- Se sustituye por `scripts/copia-diaria.sh`, lanzado por `cron` en el VPS a las 02:00 UTC, en la misma carpeta y con 14 copias. Probado en el equipo con un `docker` simulado: copia idéntica, retención, y sin restos ni borrados si el volcado falla, sale vacío o la base está parada.
+- 16/12/2026, script instalado en el VPS y lanzado a mano: `OK`, 547.689 bytes. La tarea del equipo descarga esa misma copia nueva y la da por válida.
+
+### Pendiente
+
+- Comprobar el 17/12/2026 que la copia de la noche y la descarga de las 09:00 se han hecho solas.
+- La restauración en el propio VPS no se ha probado, ni el botón de restaurar de Easypanel.

@@ -271,6 +271,6 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 ## Estado Actual
 
 **Fase activa:** G (G1 a G3 hechos)
-**Siguiente tarea:** G4 (copias de seguridad y prueba de restauración)
+**Siguiente tarea:** G4 (en curso: falta la copia automática fuera del VPS)
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 280 tests, BUILD SUCCESS
