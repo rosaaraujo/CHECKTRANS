@@ -965,7 +965,7 @@ body {
     box-sizing: border-box;
     padding: .3cqw .6cqw;
     overflow: hidden;
-    background: rgba(255, 255, 255, .85);
+    background: transparent;
     outline: 1px solid #9fb0cf;
     color: var(--color-text);
     font-family: "Liberation Sans", Arial, sans-serif;
@@ -984,6 +984,57 @@ body {
 .layout-piece .layout-tag {
     color: var(--color-primary);
     font-weight: bold;
+}
+
+.layout-piece.colored .layout-tag {
+    color: inherit;
+}
+
+.layout-piece.plain .layout-tag {
+    color: inherit;
+    font-weight: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.layout-piece {
+    z-index: 1;
+}
+
+.layout-piece.box,
+.layout-piece.line {
+    z-index: 0;
+}
+
+.layout-piece.box {
+    background: transparent;
+}
+
+.layout-piece.line,
+.layout-piece.image {
+    padding: 0;
+    background: transparent;
+}
+
+.layout-piece.line:not(.selected) {
+    outline-style: dotted;
+}
+
+.layout-piece.image .layout-body {
+    padding: .95cqw .57cqw .29cqw;
+}
+
+.layout-piece .layout-stroke {
+    position: absolute;
+}
+
+.layout-piece img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left top;
+    pointer-events: none;
 }
 
 .layout-piece .layout-row {
@@ -1014,8 +1065,11 @@ body {
     outline: 2px dashed var(--color-no);
 }
 
-.layout-piece.selected {
+.layout-piece.selected:not(.box) {
     z-index: 2;
+}
+
+.layout-piece.selected {
     overflow: visible;
     outline: 2px solid var(--color-primary-light);
 }

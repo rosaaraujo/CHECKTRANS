@@ -44,7 +44,7 @@
                 <div class="card card-checktrans layout-panel">
                     <div class="card-body p-3">
                         <p class="small text-muted mb-2">Arrastre una parte a la hoja, o p&uacute;lsela para a&ntilde;adirla.</p>
-                        <details class="mb-2" th:each="group, g : ${groups}" th:attr="open=${g.index lt 2 ? 'open' : null}">
+                        <details class="mb-2" th:each="group, g : ${groups}" th:attr="open=${g.index lt 3 ? 'open' : null}">
                             <summary class="fw-bold" th:text="${group.name}">Grupo</summary>
                             <div class="layout-parts">
                                 <button type="button" th:each="part : ${group.parts}" data-part
@@ -107,6 +107,57 @@
                                 </div>
                             </div>
                             <p class="small mt-2 mb-0" data-letter></p>
+                            <hr class="my-2">
+                            <div class="mb-2" data-only="text">
+                                <label class="form-label small mb-1" for="pieceText">Texto</label>
+                                <textarea class="form-control" id="pieceText" rows="3" maxlength="2000" data-text autocomplete="off"></textarea>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6" data-only="size">
+                                    <label class="form-label small mb-1" for="pieceSize">Letra m&aacute;xima</label>
+                                    <input type="number" class="form-control" id="pieceSize" step="0.5" min="4" max="40" data-style="size" autocomplete="off">
+                                </div>
+                                <div class="col-6" data-only="align">
+                                    <label class="form-label small mb-1" for="pieceAlign">Alineaci&oacute;n</label>
+                                    <select class="form-select" id="pieceAlign" data-style="align" autocomplete="off">
+                                        <option value="">Izquierda</option>
+                                        <option value="CENTER">Centro</option>
+                                        <option value="RIGHT">Derecha</option>
+                                    </select>
+                                </div>
+                                <div class="col-6" data-only="color">
+                                    <label class="form-label small mb-1" for="pieceColor">Color</label>
+                                    <div class="d-flex gap-1">
+                                        <input type="color" class="form-control form-control-color flex-fill" id="pieceColor" data-style="color" autocomplete="off">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-reset="color" title="Quitar el color" aria-label="Quitar el color"><i class="fas fa-xmark"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-6" data-only="background">
+                                    <label class="form-label small mb-1" for="pieceBackground">Fondo</label>
+                                    <div class="d-flex gap-1">
+                                        <input type="color" class="form-control form-control-color flex-fill" id="pieceBackground" data-style="background" autocomplete="off">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-reset="background" title="Quitar el fondo" aria-label="Quitar el fondo"><i class="fas fa-xmark"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-12" data-only="border">
+                                    <label class="form-label small mb-1" for="pieceBorder" data-border-name>Borde</label>
+                                    <select class="form-select" id="pieceBorder" data-style="border" autocomplete="off">
+                                        <option value="0">Sin borde</option>
+                                        <option value="0.5">Muy fino (0,5 pt)</option>
+                                        <option value="1">Fino (1 pt)</option>
+                                        <option value="2">Medio (2 pt)</option>
+                                        <option value="4">Grueso (4 pt)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-check mt-2 mb-0" data-only="bold">
+                                <input type="checkbox" class="form-check-input" id="pieceBold" data-style="bold" autocomplete="off">
+                                <label class="form-check-label small" for="pieceBold">Negrita</label>
+                            </div>
+                            <div class="form-check mb-0" data-only="label">
+                                <input type="checkbox" class="form-check-input" id="pieceLabel" data-style="label" autocomplete="off">
+                                <label class="form-check-label small" for="pieceLabel">Mostrar la etiqueta</label>
+                            </div>
                             <p class="text-muted small mt-2 mb-2">Con las flechas del teclado se mueve 1 mm; con May&uacute;s, 5 mm.</p>
                             <button type="button" class="btn btn-outline-danger w-100" data-remove>
                                 <i class="fas fa-trash me-1"></i>Quitar de la hoja
@@ -117,6 +168,8 @@
             </aside>
         </div>
 
+        <input type="file" class="d-none" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true" data-image-file
+               th:data-url="@{/checklists/{id}/pdf-layout/images(id=${checklist.id})}" autocomplete="off">
         <script th:src="@{/js/pdf-layout.js}"></script>
     </div>
 </body>

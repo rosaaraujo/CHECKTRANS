@@ -10,16 +10,21 @@ public record PdfPlacedBlockDTO(PdfPieceDTO piece, PdfBlockDTO block, double fon
     public static final double VERTICAL_PADDING = 0.6;
 
     public static double innerWidth(PdfPieceDTO piece) {
-        return piece.width() - 2 * HORIZONTAL_PADDING;
+        return Math.max(1, piece.width() - 2 * (HORIZONTAL_PADDING + piece.look().borderMillimetres()));
     }
 
     public static double innerHeight(PdfPieceDTO piece) {
-        return piece.height() - 2 * VERTICAL_PADDING;
+        return Math.max(1, piece.height() - 2 * (VERTICAL_PADDING + piece.look().borderMillimetres()));
     }
 
     public String position() {
         return String.format(Locale.ROOT, "left: %.2fmm; top: %.2fmm; width: %.2fmm; height: %.2fmm; font-size: %.1fpt",
-                piece.x(), piece.y(), innerWidth(piece), innerHeight(piece), fontSize);
+                piece.x(), piece.y(), innerWidth(piece), innerHeight(piece), fontSize)
+                + piece.look().text(block.heading()) + piece.look().frame(0);
+    }
+
+    public boolean colored() {
+        return piece.look().color() != null;
     }
 
     public String textBox() {

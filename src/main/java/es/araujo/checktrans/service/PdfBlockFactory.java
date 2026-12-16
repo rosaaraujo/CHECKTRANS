@@ -23,6 +23,8 @@ class PdfBlockFactory {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    static final String FIXED_IMAGE = "fixed:";
+
     private static final String NOTHING = "-";
 
     private static final int MAP_WIDTH = MapThumbnailService.WIDTH;
@@ -37,15 +39,24 @@ class PdfBlockFactory {
 
     private final Map<Long, byte[]> maps;
 
+    private final Map<String, PdfPhotoDTO> fixedImages;
+
     PdfBlockFactory(ChecklistExecutionDTO execution, Map<String, ChecklistExecutionPhaseDTO> phases,
-                    Map<String, PdfPhotoDTO> photos, Map<Long, byte[]> maps) {
+                    Map<String, PdfPhotoDTO> photos, Map<Long, byte[]> maps,
+                    Map<String, PdfPhotoDTO> fixedImages) {
         this.execution = execution;
         this.phases = phases;
         this.photos = photos;
         this.maps = maps;
+        this.fixedImages = fixedImages;
     }
 
     Optional<PdfBlockDTO> create(PdfPieceDTO piece) {
+        Optional<PdfBlockDTO> block = content(piece);
+        return piece.look().hidesLabel() ? block.map(PdfBlockDTO::withoutLabel) : block;
+    }
+
+    private Optional<PdfBlockDTO> content(PdfPieceDTO piece) {
         if (piece.type().needsPhase()) {
             ChecklistExecutionPhaseDTO phase = phases.get(piece.phase());
             return phase == null ? Optional.empty() : phaseBlock(piece, phase);
@@ -60,6 +71,11 @@ class PdfBlockFactory {
             case EXECUTION_START -> simple("Inicio", date(execution.getStartDateTime()));
             case EXECUTION_END -> simple("Fin", date(execution.getEndDateTime()));
             case HEADER -> header(piece.code());
+            case TEXT -> piece.text().isBlank() ? Optional.empty()
+                    : Optional.of(PdfBlockDTO.text("Texto", null, PdfCellDTO.of(piece.text()), null));
+            case IMAGE -> Optional.ofNullable(fixedImages.get(piece.code()))
+                    .map(image -> PdfBlockDTO.text("Imagen", null, new PdfCellDTO(null, null, null, null,
+                            FIXED_IMAGE + image.id(), image.width(), image.height(), null), null));
             default -> Optional.empty();
         };
     }

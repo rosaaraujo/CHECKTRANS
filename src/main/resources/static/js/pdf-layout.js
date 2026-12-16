@@ -15,6 +15,10 @@
     var ROW_PADDING = 1.5;
     var IMAGE_ROW = 46;
     var CHARACTER = 1.7;
+    var FIXED = ['TEXT', 'LINE', 'BOX', 'IMAGE'];
+    var DEFAULT_COLOR = '#1e3c78';
+    var TEXT_COLOR = '#222222';
+    var NEW_TEXT = 'Escriba aquí su texto';
     var parts = Array.from(document.querySelectorAll('[data-part]'));
     var message = document.querySelector('[data-layout-message]');
     var snap = document.querySelector('[data-snap]');
@@ -22,6 +26,11 @@
     var properties = document.querySelector('[data-properties]');
     var fields = Array.from(document.querySelectorAll('[data-field]'));
     var pieces = read(form.elements.content.value);
+    var styles = Array.from(document.querySelectorAll('[data-style]'));
+    var textField = document.querySelector('[data-text]');
+    var imageFile = document.querySelector('[data-image-file]');
+    var imagePlace = null;
+    var writing = false;
     var saved = JSON.stringify(pieces);
     var restored = document.querySelector('[data-layout-error]') !== null;
     var history = [];
@@ -55,8 +64,41 @@
         return PAGE.width / sheet.getBoundingClientRect().width;
     }
 
+    function isFixed(piece) {
+        return FIXED.indexOf(piece.type) >= 0;
+    }
+
+    function isShape(piece) {
+        return piece.type === 'LINE' || piece.type === 'BOX';
+    }
+
+    function styleOf(piece) {
+        return piece.style || {};
+    }
+
+    function accepts(piece, name) {
+        var type = piece.type;
+        return {
+            text: type === 'TEXT',
+            size: !isShape(piece) && type !== 'IMAGE',
+            bold: !isShape(piece) && type !== 'IMAGE',
+            align: !isShape(piece),
+            color: type !== 'IMAGE',
+            background: type !== 'LINE',
+            border: true,
+            label: !isFixed(piece) && type !== 'LIST_NAME'
+        }[name];
+    }
+
+    function largestLetter(piece) {
+        return styleOf(piece).size || (piece.type === 'LIST_NAME' ? LETTER.heading : LETTER.normal);
+    }
+
     function partOf(piece) {
         return parts.find(function (part) {
+            if (isFixed(piece)) {
+                return part.dataset.type === piece.type;
+            }
             return part.dataset.type === piece.type
                 && (part.dataset.phase || null) === (piece.phase || null)
                 && (part.dataset.code || null) === (piece.code || null);
@@ -83,7 +125,10 @@
 
     function letterOf(node, piece) {
         var body = node.querySelector('.layout-body');
-        var size = piece.type === 'LIST_NAME' ? LETTER.heading : LETTER.normal;
+        var size = largestLetter(piece);
+        if (isShape(piece) || piece.type === 'IMAGE') {
+            return;
+        }
         node.style.fontSize = size * CQW_PER_POINT + 'cqw';
         while (size > LETTER.min && body.scrollHeight > body.clientHeight + 1) {
             size -= LETTER.step;
@@ -112,7 +157,7 @@
 
     function isCovered(piece) {
         return pieces.some(function (other) {
-            return other !== piece && overlaps(piece, other);
+            return other !== piece && !isShape(piece) && !isShape(other) && overlaps(piece, other);
         });
     }
 
@@ -128,6 +173,56 @@
         node.className = className;
         node.textContent = text;
         return node;
+    }
+
+    function stroke(piece) {
+        var node = line('layout-stroke', '');
+        var horizontal = piece.width >= piece.height;
+        var points = styleOf(piece).border === undefined ? 1 : styleOf(piece).border;
+        var thickness = Math.max(points * CQW_PER_POINT, 0.12) + 'cqw';
+        node.style.backgroundColor = points ? styleOf(piece).color || DEFAULT_COLOR : 'transparent';
+        node.style.left = horizontal ? 0 : '50%';
+        node.style.top = horizontal ? '50%' : 0;
+        node.style.width = horizontal ? '100%' : thickness;
+        node.style.height = horizontal ? thickness : '100%';
+        node.style.transform = horizontal ? 'translateY(-50%)' : 'translateX(-50%)';
+        return node;
+    }
+
+    function dress(node, piece) {
+        var style = styleOf(piece);
+        var points = style.border === undefined ? (piece.type === 'BOX' ? 1 : 0) : style.border;
+        node.classList.toggle('colored', Boolean(style.color));
+        node.classList.toggle('plain', piece.type === 'TEXT' || piece.type === 'LIST_NAME' || style.label === false);
+        node.classList.toggle('box', piece.type === 'BOX');
+        node.classList.toggle('line', piece.type === 'LINE');
+        node.classList.toggle('image', piece.type === 'IMAGE');
+        var heading = piece.type === 'LIST_NAME';
+        node.style.color = style.color || (heading ? DEFAULT_COLOR : '');
+        node.style.fontWeight = (style.bold === undefined ? heading : style.bold) ? 'bold' : 'normal';
+        node.style.textAlign = style.align ? style.align.toLowerCase() : 'left';
+        if (piece.type !== 'LINE') {
+            node.style.backgroundColor = style.background || '';
+            node.style.border = points ? points * CQW_PER_POINT + 'cqw solid ' + (style.color || DEFAULT_COLOR) : '';
+        }
+    }
+
+    function fixedBody(piece) {
+        if (piece.type === 'LINE') {
+            return stroke(piece);
+        }
+        var body = document.createElement('div');
+        body.className = 'layout-body';
+        if (piece.type === 'TEXT') {
+            body.appendChild(line('layout-tag', piece.text || ''));
+        } else if (piece.type === 'IMAGE') {
+            var image = document.createElement('img');
+            image.src = imageFile.dataset.url + '/' + encodeURIComponent(piece.code);
+            image.alt = 'Imagen';
+            image.style.objectPosition = { CENTER: 'center top', RIGHT: 'right top' }[styleOf(piece).align] || 'left top';
+            body.appendChild(image);
+        }
+        return body;
     }
 
     function tableRow(values) {
@@ -162,7 +257,8 @@
             row.classList.toggle('image', images.indexOf(i) >= 0);
             body.appendChild(row);
         });
-        node.appendChild(body);
+        node.appendChild(isFixed(piece) ? fixedBody(piece) : body);
+        dress(node, piece);
         ['nw', 'ne', 'sw', 'se'].forEach(function (corner) {
             var handle = document.createElement('span');
             handle.className = 'layout-corner';
@@ -182,14 +278,67 @@
             fields.forEach(function (field) {
                 field.value = piece[field.dataset.field];
             });
+            showStyle(piece);
             var node = sheet.children[selected];
             var cramped = node.classList.contains('cramped');
             var letter = document.querySelector('[data-letter]');
-            letter.textContent = cramped ? 'No cabe entera: agrande la pieza.'
+            letter.textContent = isShape(piece) || piece.type === 'IMAGE' ? '' : cramped ? 'No cabe entera: agrande la pieza.'
                 : 'Letra aproximada: ' + node.dataset.points.replace('.', ',') + ' puntos';
             letter.classList.toggle('text-danger', cramped);
             letter.classList.toggle('text-muted', !cramped);
         }
+    }
+
+    function showStyle(piece) {
+        var style = styleOf(piece);
+        document.querySelectorAll('[data-only]').forEach(function (group) {
+            group.classList.toggle('d-none', !accepts(piece, group.dataset.only));
+        });
+        document.querySelector('[data-border-name]').textContent = piece.type === 'LINE' ? 'Grosor' : 'Borde';
+        if (document.activeElement !== textField) {
+            textField.value = piece.text || '';
+        }
+        styles.forEach(function (field) {
+            var name = field.dataset.style;
+            if (name === 'bold') {
+                field.checked = style.bold === undefined ? piece.type === 'LIST_NAME' : style.bold;
+            } else if (name === 'label') {
+                field.checked = style.label !== false;
+            } else if (name === 'color') {
+                field.value = style.color || (isShape(piece) || piece.type === 'LIST_NAME' ? DEFAULT_COLOR : TEXT_COLOR);
+            } else if (name === 'background') {
+                field.value = style.background || '#ffffff';
+            } else if (name === 'border') {
+                field.value = String(style.border === undefined ? (isShape(piece) ? 1 : 0) : style.border);
+            } else if (name === 'size') {
+                field.value = largestLetter(piece);
+            } else {
+                field.value = style.align || '';
+            }
+        });
+        document.querySelectorAll('[data-reset]').forEach(function (button) {
+            button.disabled = !style[button.dataset.reset];
+        });
+    }
+
+    function setStyle(name, value) {
+        var piece = pieces[selected];
+        if (!piece) {
+            return;
+        }
+        remember();
+        var style = Object.assign({}, piece.style);
+        if (value === null) {
+            delete style[name];
+        } else {
+            style[name] = value;
+        }
+        if (Object.keys(style).length) {
+            piece.style = style;
+        } else {
+            delete piece.style;
+        }
+        render();
     }
 
     function render() {
@@ -199,7 +348,7 @@
         });
         parts.forEach(function (part) {
             part.classList.toggle('placed', pieces.some(function (piece) {
-                return partOf(piece) === part;
+                return !isFixed(piece) && partOf(piece) === part;
             }));
         });
         undo.disabled = history.length === 0;
@@ -222,7 +371,7 @@
     }
 
     function pieceFrom(part, x, y, width, height) {
-        return {
+        var piece = {
             type: part.dataset.type,
             phase: part.dataset.phase || null,
             code: part.dataset.code || null,
@@ -232,15 +381,26 @@
             width: width || Number(part.dataset.width),
             height: height || Number(part.dataset.height)
         };
+        if (piece.type === 'TEXT') {
+            piece.text = NEW_TEXT;
+        }
+        return piece;
     }
 
-    function add(part, x, y, width, height) {
+    function add(part, x, y, width, height, image) {
+        if (part.dataset.type === 'IMAGE' && !image) {
+            imagePlace = { part: part, x: x, y: y, width: width, height: height };
+            imageFile.value = '';
+            imageFile.click();
+            return true;
+        }
         if (pieces.length >= MAX_PIECES) {
             say('La hoja no admite más de ' + MAX_PIECES + ' piezas.', true);
             return false;
         }
         remember();
         var piece = pieceFrom(part, x, y, width, height);
+        piece.code = image ? String(image) : piece.code;
         piece.x = clamp(piece.x, 0, PAGE.width - piece.width);
         piece.y = clamp(piece.y, 0, PAGE.height - piece.height);
         pieces.push(piece);
@@ -337,18 +497,28 @@
         return { x: round(left), y: round(top), width: round(right - left), height: round(bottom - top) };
     }
 
+    function leaveFields() {
+        if (properties.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+    }
+
     sheet.addEventListener('pointerdown', function (event) {
         if (event.button !== 0) {
             return;
         }
         var node = event.target.closest('.layout-piece');
         if (!node) {
+            leaveFields();
             select(-1);
             return;
         }
         var corner = event.target.dataset.corner;
         event.preventDefault();
-        select(Number(node.dataset.index));
+        var index = Number(node.dataset.index);
+        leaveFields();
+        node = sheet.children[index];
+        select(index);
         node.focus({ preventScroll: true });
         var piece = pieces[selected];
         var origin = Object.assign({}, piece);
@@ -464,6 +634,93 @@
         });
     });
 
+    function upload(file) {
+        var place = imagePlace;
+        var data = new FormData();
+        data.append('file', file);
+        say('Subiendo la imagen…');
+        fetch(imageFile.dataset.url, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': form.elements._csrf.value },
+            body: data
+        }).then(function (response) {
+            var type = response.headers.get('content-type') || '';
+            if (type.indexOf('application/json') < 0) {
+                throw new Error('No se ha podido subir la imagen. Recargue la página y pruebe otra vez.');
+            }
+            return response.json();
+        }).then(function (image) {
+            if (!image.id) {
+                throw new Error(image.error);
+            }
+            var width = place.width || Number(place.part.dataset.width);
+            var height = place.height || Number(place.part.dataset.height);
+            var scale = Math.min(width / image.width, height / image.height);
+            add(place.part, place.x, place.y, Math.max(MIN, round(image.width * scale + 2.4)),
+                Math.max(MIN, round(image.height * scale + 2.4)), image.id);
+        }).catch(function (error) {
+            say(error instanceof TypeError ? 'No hay conexión: la imagen no se ha subido.' : error.message, true);
+        });
+    }
+
+    imageFile.addEventListener('change', function () {
+        var file = imageFile.files[0];
+        if (!file) {
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            say('La imagen no puede ocupar más de 5 MB.', true);
+            return;
+        }
+        upload(file);
+    });
+
+    styles.forEach(function (field) {
+        field.addEventListener('change', function () {
+            var name = field.dataset.style;
+            if (name === 'bold') {
+                setStyle(name, field.checked);
+            } else if (name === 'label') {
+                setStyle(name, field.checked ? null : false);
+            } else if (name === 'size') {
+                var size = parseFloat(field.value);
+                setStyle(name, isNaN(size) ? null : clamp(Math.round(size * 2) / 2, LETTER.min, 40));
+            } else if (name === 'border') {
+                setStyle(name, parseFloat(field.value));
+            } else {
+                setStyle(name, field.value || null);
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-reset]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            setStyle(button.dataset.reset, null);
+        });
+    });
+
+    textField.addEventListener('focus', function () {
+        writing = false;
+        if (textField.value === NEW_TEXT) {
+            textField.select();
+        }
+    });
+
+    textField.addEventListener('input', function () {
+        var node = sheet.children[selected];
+        var piece = pieces[selected];
+        if (node && piece.type === 'TEXT') {
+            if (!writing) {
+                remember();
+                undo.disabled = false;
+                writing = true;
+            }
+            piece.text = textField.value;
+            node.querySelector('.layout-tag').textContent = textField.value;
+            letterOf(node, piece);
+        }
+    });
+
     function ofTypes(types) {
         return parts.filter(function (part) {
             return types.indexOf(part.dataset.type) >= 0;
@@ -548,7 +805,7 @@
     }
 
     document.querySelector('[data-auto]').addEventListener('click', function () {
-        if (pieces.length && !window.confirm('Se sustituirá todo lo que hay en la hoja. ¿Continuar?')) {
+        if (pieces.length && !window.confirm('Se sustituirá todo lo que hay en la hoja, también los textos y las imágenes. ¿Continuar?')) {
             return;
         }
         remember();

@@ -4,11 +4,12 @@
     <title>Medidas</title>
     <style type="text/css" th:replace="~{piece :: styles}"></style>
     <style type="text/css">
+        .sample { text-align: left; }
         @page { size: 210mm 5000000mm; margin: 0; }
     </style>
 </head>
 <body>
-    <div th:each="sample : ${samples}" th:id="${sample.id()}" th:style="${sample.box()}">
+    <div class="sample" th:each="sample : ${samples}" th:id="${sample.id()}" th:style="${sample.box()}">
         <th:block th:if="${sample.block().table() == null}"><th:block th:replace="~{piece :: text(${sample.block()})}"></th:block></th:block>
         <th:block th:if="${sample.block().table() != null}"><table th:replace="~{piece :: table(${sample.block()}, ${#lists.size(sample.block().table().rows())}, ${sample.width()}, ${sample.fontSize()}, ${sample.rowId()})}"></table></th:block>
     </div>

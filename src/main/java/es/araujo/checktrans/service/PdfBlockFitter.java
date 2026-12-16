@@ -39,14 +39,18 @@ class PdfBlockFitter {
 
         double height() {
             double height = PdfPlacedBlockDTO.innerHeight(piece);
+            if (block.hasImage() && block.value().text() == null && block.label() == null
+                    && block.observations() == null) {
+                return height;
+            }
             return block.hasImage() ? height * IMAGE_TEXT_SHARE : height;
         }
     }
 
-    record Sample(String id, PdfBlockDTO block, double fontSize, double width, String rowId) {
+    record Sample(String id, PdfBlockDTO block, double fontSize, double width, String look, String rowId) {
 
         public String box() {
-            return String.format(Locale.ROOT, "width: %.2fmm; font-size: %.1fpt", width, fontSize);
+            return String.format(Locale.ROOT, "width: %.2fmm; font-size: %.1fpt", width, fontSize) + look;
         }
     }
 
@@ -56,7 +60,8 @@ class PdfBlockFitter {
             Candidate candidate = candidates.get(i);
             for (double size = firstSize(candidate); size >= MIN_SIZE; size -= STEP) {
                 samples.add(new Sample(id(i, size), candidate.block(), size,
-                        PdfPlacedBlockDTO.innerWidth(candidate.piece()), size == MIN_SIZE ? "row-" + i + "-" : null));
+                        PdfPlacedBlockDTO.innerWidth(candidate.piece()),
+                        candidate.piece().look().text(candidate.block().heading()), size == MIN_SIZE ? "row-" + i + "-" : null));
             }
         }
         Context context = new Context(Locale.forLanguageTag("es"));
@@ -104,6 +109,10 @@ class PdfBlockFitter {
     }
 
     private static double firstSize(Candidate candidate) {
+        Double chosen = candidate.piece().look().size();
+        if (chosen != null) {
+            return chosen;
+        }
         return candidate.block().heading() ? HEADING_SIZE : TEXT_SIZE;
     }
 

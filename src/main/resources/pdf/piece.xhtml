@@ -5,7 +5,8 @@
         body { font-family: "Liberation Sans", sans-serif; font-size: 9.5pt; color: #222222; margin: 0; line-height: 1.35; }
         .text { white-space: pre-wrap; word-wrap: break-word; }
         .label { font-weight: bold; color: #1e3c78; }
-        .heading { font-weight: bold; color: #1e3c78; }
+        .heading { color: #1e3c78; }
+        .colored .label, .colored .heading { color: inherit; }
         .si { color: #15803d; font-weight: bold; }
         .no { color: #b91c1c; font-weight: bold; }
         .na { color: #555555; font-weight: bold; }
@@ -13,7 +14,7 @@
         .credit { color: #555555; font-size: 0.7em; line-height: 1.2; }
         a { color: #1e3c78; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        th, td { border: 0.5pt solid #c3c9d4; padding: 0.21em 0.36em; text-align: left; vertical-align: top;
+        th, td { border: 0.5pt solid #c3c9d4; padding: 0.21em 0.36em; text-align: inherit; vertical-align: top;
             word-wrap: break-word; }
         th { background-color: #e8ecf4; color: #1e3c78; }
         th.name { background-color: #1e3c78; color: #ffffff; }
@@ -25,7 +26,7 @@
     <table th:fragment="table(block, rows, width, size, rowId)">
         <colgroup><col th:each="column : ${block.table().columns()}" th:style="${column.width() != null ? 'width: ' + column.width() + '%' : null}" /></colgroup>
         <thead>
-            <tr><th class="name" th:colspan="${#lists.size(block.table().columns())}" th:text="${block.label()}">Nombre</th></tr>
+            <tr th:if="${block.label() != null}"><th class="name" th:colspan="${#lists.size(block.table().columns())}" th:text="${block.label()}">Nombre</th></tr>
             <tr><th th:each="column : ${block.table().columns()}" th:text="${column.name()}">Columna</th></tr>
         </thead>
         <tbody>

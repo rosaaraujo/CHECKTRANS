@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.araujo.checktrans.domain.PdfLayout;
+import es.araujo.checktrans.domain.PdfLayoutImage;
 import es.araujo.checktrans.domain.enums.PdfPieceType;
 import es.araujo.checktrans.dto.ChecklistEditDTO;
 import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
@@ -11,18 +12,24 @@ import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ElementDTO;
 import es.araujo.checktrans.dto.PdfLayoutDTO;
+import es.araujo.checktrans.dto.PdfLayoutImageDTO;
 import es.araujo.checktrans.dto.PdfPartDTO;
 import es.araujo.checktrans.dto.PdfPartGroupDTO;
 import es.araujo.checktrans.dto.PdfPieceDTO;
+import es.araujo.checktrans.dto.PdfPieceStyleDTO;
 import es.araujo.checktrans.exception.PdfLayoutException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistRepository;
+import es.araujo.checktrans.repository.PdfLayoutImageRepository;
 import es.araujo.checktrans.repository.PdfLayoutRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -42,7 +49,25 @@ public class PdfLayoutService {
 
     static final int MAX_PAGES = 1;
 
+    static final int MAX_TEXT = 2000;
+
+    static final int MAX_IMAGES = 20;
+
+    private static final double MIN_LETTER = 4;
+
+    private static final double MAX_LETTER = 40;
+
+    private static final double MAX_BORDER = 5;
+
+    private static final Set<String> ALIGNMENTS = Set.of("LEFT", "CENTER", "RIGHT");
+
+    private static final Pattern COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
+
+    private static final Pattern IMAGE_ID = Pattern.compile("\\d{1,18}");
+
     private static final int MAX_NAME = 200;
+
+    private static final long NO_IMAGE = -1L;
 
     private static final double TOLERANCE = 0.05;
 
@@ -56,15 +81,18 @@ public class PdfLayoutService {
 
     private final PdfLayoutRepository layoutRepository;
 
+    private final PdfLayoutImageRepository imageRepository;
+
     private final ChecklistRepository checklistRepository;
 
     private final ChecklistService checklistService;
 
     private final ObjectMapper objectMapper;
 
-    public PdfLayoutService(PdfLayoutRepository layoutRepository, ChecklistRepository checklistRepository,
-                            ChecklistService checklistService, ObjectMapper objectMapper) {
+    public PdfLayoutService(PdfLayoutRepository layoutRepository, PdfLayoutImageRepository imageRepository,
+                            ChecklistRepository checklistRepository, ChecklistService checklistService, ObjectMapper objectMapper) {
         this.layoutRepository = layoutRepository;
+        this.imageRepository = imageRepository;
         this.checklistRepository = checklistRepository;
         this.checklistService = checklistService;
         this.objectMapper = objectMapper;
@@ -87,12 +115,47 @@ public class PdfLayoutService {
         return checklistIds.isEmpty() ? Set.of() : new HashSet<>(layoutRepository.findDesigned(checklistIds));
     }
 
+    public PdfLayoutImageDTO addImage(Long checklistId, byte[] content) {
+        if (!checklistRepository.existsById(checklistId)) {
+            throw new ResourceNotFoundException("Checklist", checklistId);
+        }
+        if (imageRepository.countByChecklistId(checklistId) >= MAX_IMAGES) {
+            throw new PdfLayoutException("No se admiten más de " + MAX_IMAGES
+                    + " imágenes por lista. Guarde el diseño para descartar las que ya no usa.");
+        }
+        LayoutImageReducer.Reduced image = LayoutImageReducer.reduce(content);
+        PdfLayoutImage saved = imageRepository.save(new PdfLayoutImage(checklistId, image.content()));
+        return new PdfLayoutImageDTO(saved.getId(), image.width(), image.height());
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] findImage(Long checklistId, Long imageId) {
+        return imageRepository.findByIdAndChecklistId(imageId, checklistId)
+                .map(PdfLayoutImage::getContent)
+                .orElseThrow(() -> new ResourceNotFoundException("PdfLayoutImage", imageId));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, byte[]> findImages(Long checklistId, List<PdfPieceDTO> pieces) {
+        return imageRepository.findByChecklistIdAndIdIn(checklistId, usedImages(pieces)).stream()
+                .collect(Collectors.toMap(image -> image.getId().toString(), PdfLayoutImage::getContent));
+    }
+
+    private static Set<Long> usedImages(List<PdfPieceDTO> pieces) {
+        Set<Long> used = new HashSet<>(Set.of(NO_IMAGE));
+        pieces.stream()
+                .filter(piece -> piece.type() == PdfPieceType.IMAGE)
+                .forEach(piece -> used.add(Long.valueOf(piece.code())));
+        return used;
+    }
+
     public void save(Long checklistId, PdfLayoutDTO dto) {
         List<PdfPieceDTO> pieces = read(dto.content());
         PdfLayout layout = layoutRepository.findByChecklistId(checklistId).orElse(null);
         if ((layout == null ? 0 : layout.getRevision()) != dto.revision()) {
             throw new PdfLayoutException(CHANGED);
         }
+        imageRepository.deleteUnused(checklistId, usedImages(pieces));
         if (pieces.isEmpty()) {
             if (layout != null) {
                 layoutRepository.delete(layout);
@@ -124,6 +187,11 @@ public class PdfLayoutService {
                 part(PdfPieceType.EXECUTION_STATUS, "Estado", "fa-flag", 50, 8),
                 part(PdfPieceType.EXECUTION_START, "Inicio", "fa-calendar", 50, 8),
                 part(PdfPieceType.EXECUTION_END, "Fin", "fa-calendar-check", 50, 8))));
+        groups.add(new PdfPartGroupDTO("Elementos fijos", List.of(
+                part(PdfPieceType.TEXT, "Texto", "fa-font", 60, 10),
+                part(PdfPieceType.LINE, "Línea", "fa-minus", 190, 5),
+                part(PdfPieceType.BOX, "Recuadro", "fa-square", 90, 40),
+                part(PdfPieceType.IMAGE, "Imagen o logotipo", "fa-image", 50, 30))));
         if (!content.getHeaders().isEmpty()) {
             groups.add(new PdfPartGroupDTO("Cabeceras", content.getHeaders().stream()
                     .map(PdfLayoutService::headerPart)
@@ -206,9 +274,33 @@ public class PdfLayoutService {
         return piece != null && piece.type() != null
                 && isReference(piece.phase(), piece.type().needsPhase())
                 && isReference(piece.code(), piece.type().needsCode())
+                && (piece.type() != PdfPieceType.IMAGE || IMAGE_ID.matcher(piece.code()).matches())
+                && isText(piece)
+                && isStyle(piece.look())
                 && piece.page() >= 1 && piece.page() <= MAX_PAGES
                 && isInside(piece.x(), piece.width(), PAGE_WIDTH)
                 && isInside(piece.y(), piece.height(), PAGE_HEIGHT);
+    }
+
+    private static boolean isText(PdfPieceDTO piece) {
+        return piece.type() == PdfPieceType.TEXT
+                ? piece.text() != null && piece.text().length() <= MAX_TEXT : piece.text() == null;
+    }
+
+    private static boolean isStyle(PdfPieceStyleDTO style) {
+        return isBetween(style.size(), MIN_LETTER, MAX_LETTER)
+                && (style.size() == null || style.size() * 2 == Math.rint(style.size() * 2))
+                && isBetween(style.border(), 0, MAX_BORDER)
+                && (style.align() == null || ALIGNMENTS.contains(style.align()))
+                && isColor(style.color()) && isColor(style.background());
+    }
+
+    private static boolean isBetween(Double value, double min, double max) {
+        return value == null || value >= min && value <= max;
+    }
+
+    private static boolean isColor(String value) {
+        return value == null || COLOR.matcher(value).matches();
     }
 
     private static boolean isReference(String value, boolean needed) {

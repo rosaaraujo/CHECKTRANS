@@ -8,7 +8,7 @@ Mismo ciclo de trabajo: cada punto se explica aquí con detalle cuando se pide y
 |---|---|---|---|---|---|
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones | Hecho | 16/12/2026 | 308 en verde | Probado también con PostgreSQL |
 | H2 | PDF básico de cualquier ejecución | Hecho | 16/12/2026 | 326 en verde | Probado en la imagen de producción |
-| H3 | PDF avanzado con diseño visual por lista | En curso (H3.1 y H3.2 hechos) | 16/12/2026 | 345 en verde | Script Flyway V12 |
+| H3 | PDF avanzado con diseño visual por lista | En curso (H3.1 a H3.3 hechos) | 16/12/2026 | 350 en verde | Scripts Flyway V12 y V13 |
 | H4 | Excel (XLSX) de una ejecución | Pendiente | | | |
 | H5 | Dashboard de indicadores con filtros | Pendiente | | | |
 
@@ -128,7 +128,7 @@ Cada una se pide, se prueba y se confirma por separado.
 |---|---|---|
 | H3.1 | Diseñador: hoja A4, paleta con las partes de la lista, arrastrar, mover, cambiar de tamaño, borrar y guardar | Hecho, 16/12/2026 |
 | H3.2 | Generar el "PDF avanzado" con el diseño guardado y vista previa desde el diseñador | Hecho, 16/12/2026 |
-| H3.3 | Propiedades de cada pieza y textos e imágenes fijos | Pendiente |
+| H3.3 | Propiedades de cada pieza y textos e imágenes fijos | Hecho, 16/12/2026 |
 | H3.4 | Copiar el diseño a otra lista y avisos al cambiar la versión de la lista | Pendiente |
 
 ### El diseñador
@@ -189,6 +189,16 @@ Alto. Lo más delicado es que lo que se ve en la pantalla coincida con el PDF: l
 - Solo se leen las fotos y los mapas que usa el diseño.
 - `PdfRenderer` reúne la creación del PDF, común al básico y al avanzado.
 
+### Notas de H3.3
+
+- Cada pieza guarda su aspecto en `style`, dentro del JSON del diseño: letra máxima (4 a 40 puntos), negrita, color, alineación, borde, fondo y etiqueta visible. Los diseños anteriores siguen valiendo.
+- La letra elegida es un máximo: si el contenido no cabe, se reduce igual que antes, porque el PDF tiene siempre una hoja.
+- El borde usa el color de la pieza. Los resultados SI, NO y NA conservan sus colores.
+- Piezas fijas: texto (hasta 2000 caracteres), línea, recuadro e imagen. Las líneas y los recuadros se pintan debajo de las demás y no cuentan como solape.
+- Imágenes: PNG o JPG de hasta 5 MB y 20 por lista, en la tabla nueva `pdf_layout_images` (script Flyway V13). Se reducen a 1600 píxeles y conservan la transparencia. Al guardar el diseño se borran las que ya no usa.
+- El servidor valida colores, tamaños y textos, y no admite HTML.
+- El diseño automático sustituye toda la hoja, también los textos y las imágenes; lo avisa antes y se puede deshacer.
+
 ### Fuera de H3
 
 Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tamaños; varios diseños por lista; fórmulas o condiciones; diseñar desde el móvil.
@@ -198,6 +208,12 @@ Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tama
 Guardar y validar el diseño, permisos, piezas en su posición exacta dentro del PDF, contenido largo, partes borradas, copia entre listas y el PDF básico sin cambios. A mano: diseñar una hoja completa y comparar la pantalla con el PDF, en la imagen de producción.
 
 ## Comprobaciones
+
+H3.3, 16/12/2026, en la misma imagen, con la lista de 34 items:
+
+- Hoja con logotipo transparente sobre un recuadro de color, título a la derecha, texto de dos líneas, línea de color, cabeceras con borde y observaciones con fondo y sin etiqueta: el PDF coincide con el diseñador, en 1 hoja y 3,5 s.
+- Escribir un valor y pulsar otra pieza aplica el cambio a la primera, y "Deshacer" lo devuelve.
+- Sin comprobar a mano: la ventana de elegir el archivo, que en la prueba se sustituyó por una imagen creada en la página.
 
 Cambio a una sola hoja, 16/12/2026, en la misma imagen:
 

@@ -92,8 +92,10 @@ public class ExecutionPdfService {
         Map<Long, byte[]> maps = mapService.thumbnails(locations(items));
         synchronized (renderLock) {
             Map<String, PdfPhotoDTO> photos = photos(items);
+            Map<String, PdfPhotoDTO> fixedImages = fixedImages(execution.getChecklistId(), pieces);
             Map<String, byte[]> images = images(photos, maps);
-            PdfBlockFactory factory = new PdfBlockFactory(execution, phases, photos, maps);
+            fixedImages.forEach((id, image) -> images.put(PdfBlockFactory.FIXED_IMAGE + id, image.content()));
+            PdfBlockFactory factory = new PdfBlockFactory(execution, phases, photos, maps, fixedImages);
             List<PdfBlockFitter.Candidate> candidates = new ArrayList<>();
             for (PdfPieceDTO piece : pieces) {
                 factory.create(piece)
@@ -103,9 +105,23 @@ public class ExecutionPdfService {
             Context context = new Context(Locale.forLanguageTag("es"));
             context.setVariable("title", execution.getChecklistCode() + " - " + execution.getChecklistName());
             context.setVariable("inProgress", execution.getStatus() == ExecutionStatus.IN_PROGRESS);
+            context.setVariable("shapes", pieces.stream().filter(PdfPieceDTO::drawnAsShape).toList());
             context.setVariable("pieces", placed);
             return new PdfFileDTO(fileName(execution), renderer.render("advanced", context, images));
         }
+    }
+
+    private Map<String, PdfPhotoDTO> fixedImages(Long checklistId, List<PdfPieceDTO> pieces) {
+        Map<String, PdfPhotoDTO> fixed = new HashMap<>();
+        layoutService.findImages(checklistId, pieces).forEach((id, content) -> {
+            try {
+                Image image = Image.getInstance(content);
+                fixed.put(id, new PdfPhotoDTO(id, null, image.getWidth(), image.getHeight(), content));
+            } catch (IOException | RuntimeException e) {
+                fixed.remove(id);
+            }
+        });
+        return fixed;
     }
 
     private static List<ChecklistExecutionItemDTO> usedItems(Map<String, ChecklistExecutionPhaseDTO> phases,

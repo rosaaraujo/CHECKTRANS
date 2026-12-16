@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import es.araujo.checktrans.config.ApiKeyFilter;
 import es.araujo.checktrans.domain.ChecklistExecution;
 import es.araujo.checktrans.domain.ChecklistExecutionItem;
@@ -208,6 +209,48 @@ class AdvancedPdfTest {
     }
 
     @Test
+    void shouldApplyTheLookOfEachPiece() throws Exception {
+        design(styled(piece("HEADER", null, "M", 10, 10, 90, 12), "{\"size\":16,\"bold\":true,\"color\":\"#ff0000\","
+                        + "\"align\":\"RIGHT\",\"border\":2,\"background\":\"#00ff00\",\"label\":false}"),
+                styled(piece("PHASE_TABLE", "F", null, 10, 40, 190, 60), "{\"label\":false}"));
+
+        PdfReader reader = new PdfReader(pdf());
+        String drawing = new String(reader.getPageContent(1), StandardCharsets.ISO_8859_1);
+        String text = text(reader);
+
+        assertTrue(text.contains("1234 \u00d1BC"));
+        assertFalse(text.contains("Matr\u00edcula"));
+        assertTrue(text.contains("Cinturones"));
+        assertFalse(text.contains("Cabina"));
+        assertTrue(Pattern.compile("(?m)^1 0 0 rg").matcher(drawing).find(), drawing);
+        assertTrue(Pattern.compile("(?m)^0 1 0 rg").matcher(drawing).find(), drawing);
+        assertTrue(Pattern.compile(" (16|16.0\\d|15.9\\d) Tf").matcher(drawing).find(), drawing);
+    }
+
+    @Test
+    void shouldDrawTextsLinesBoxesAndImages() throws Exception {
+        Long imageId = layoutService.addImage(checklistId, jpeg()).id();
+        design(text("Transportes <Ejemplo> & hijos\nSegunda l\u00ednea"), piece("BOX", null, null, 10, 40, 90, 40),
+                styled(piece("LINE", null, null, 10, 90, 190, 5), "{\"color\":\"#0000ff\"}"),
+                piece("IMAGE", null, imageId.toString(), 100, 150, 60, 45),
+                piece("IMAGE", null, "999999", 10, 200, 60, 45));
+
+        PdfReader reader = new PdfReader(pdf());
+        String drawing = new String(reader.getPageContent(1), StandardCharsets.ISO_8859_1);
+        Matcher image = IMAGE.matcher(drawing);
+
+        assertEquals(1, reader.getNumberOfPages());
+        assertTrue(text(reader).contains("Transportes <Ejemplo> & hijos"));
+        assertTrue(text(reader).contains("Segunda l\u00ednea"));
+        assertTrue(Pattern.compile("(?m)^0 0 1 rg").matcher(drawing).find(), drawing);
+        assertTrue(image.find());
+        double width = millimetres(image.group(1));
+        assertEquals(2, width / millimetres(image.group(2)), 0.02);
+        assertTrue(width > 55 && width <= 60, String.valueOf(width));
+        assertFalse(image.find());
+    }
+
+    @Test
     void shouldLeaveBlankThePartsThatNoLongerExist() throws Exception {
         design(piece("HEADER", null, "BORRADA", 10, 10, 90, 8), piece("ITEM", "X", "A", 10, 30, 90, 8),
                 piece("LIST_CODE", null, null, 10, 280, 60, 15));
@@ -322,6 +365,16 @@ class AdvancedPdfTest {
     private static String piece(String type, String phase, String code, int x, int y, int width, int height) {
         return "{\"type\":\"%s\",\"phase\":%s,\"code\":%s,\"page\":1,\"x\":%d,\"y\":%d,\"width\":%d,\"height\":%d}"
                 .formatted(type, quoted(phase), quoted(code), x, y, width, height);
+    }
+
+    private static String styled(String piece, String style) {
+        return piece.substring(0, piece.length() - 1) + ",\"style\":" + style + "}";
+    }
+
+    private static String text(String value) throws Exception {
+        String piece = piece("TEXT", null, null, 10, 10, 90, 20);
+        return piece.substring(0, piece.length() - 1) + ",\"text\":"
+                + new ObjectMapper().writeValueAsString(value) + "}";
     }
 
     private static String quoted(String value) {

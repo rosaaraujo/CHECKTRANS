@@ -14,7 +14,11 @@ public enum PdfPieceType {
     PHASE_OBSERVATIONS,
     PHASE_TABLE,
     ITEM,
-    ELEMENT_TABLE;
+    ELEMENT_TABLE,
+    TEXT,
+    LINE,
+    BOX,
+    IMAGE;
 
     public boolean needsPhase() {
         return switch (this) {
@@ -24,6 +28,6 @@ public enum PdfPieceType {
     }
 
     public boolean needsCode() {
-        return this == HEADER || this == ITEM || this == ELEMENT_TABLE;
+        return this == HEADER || this == ITEM || this == ELEMENT_TABLE || this == IMAGE;
     }
 }
