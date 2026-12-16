@@ -29,6 +29,9 @@ import es.araujo.checktrans.dto.ChecklistPhaseCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistVersionDTO;
+import es.araujo.checktrans.dto.ChecklistViewDTO;
+import es.araujo.checktrans.dto.ContentViewDTO;
+import es.araujo.checktrans.repository.SearchText;
 import es.araujo.checktrans.exception.ConcurrentChecklistChangeException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -412,6 +415,19 @@ public class ChecklistService {
         return checklistRepository
                 .findByCodeContainingIgnoreCaseOrNameContainingIgnoreCase(text, text, pageable)
                 .map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ChecklistDTO> searchIgnoringAccents(String text, Pageable pageable) {
+        return checklistRepository.searchByPattern(SearchText.pattern(text), pageable).map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public ChecklistViewDTO findView(Long id) {
+        Checklist checklist = checklistRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna lista con el id " + id));
+        return ChecklistViewDTO.detail(toDTO(checklist),
+                ContentViewDTO.from(toContent(checklist, checklist.getCurrentVersion().orElse(null))));
     }
 
     private ChecklistDTO toDTO(Checklist checklist) {

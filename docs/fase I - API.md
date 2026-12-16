@@ -7,7 +7,7 @@ Permite que otras aplicaciones (un ERP, un programa de flotas, n8n, una app prop
 | Tarea | Contenido | Estado | Fecha | Tests | Notas |
 |---|---|---|---|---|---|
 | I1 | Consultar y listar plantillas | Hecho | 16/12/2026 | 377 en verde | Probado en la imagen de producción |
-| I2 | Consultar y listar listas | Pendiente | | | |
+| I2 | Consultar y listar listas | Hecho | 16/12/2026 | 384 en verde | Probado en la imagen de producción |
 | I3 | Buscar ejecuciones y descargar sus informes | Pendiente | | | Informes incluidos el 16/12/2026 |
 | I4 | Rellenar y completar inspecciones | Pendiente | | | |
 | I5 | Documentación OpenAPI/Swagger | Pendiente | | | |
@@ -150,7 +150,81 @@ Versiones anteriores de una plantilla, modificar o desactivar por API y buscar p
 
 Listado, páginas, límites, texto con acentos, activas y desactivadas, plantilla con varias versiones, contenido completo, errores y clave. Además, leer una plantilla, cambiarle el código y enviarla: la copia debe ser igual. A mano, en la imagen Docker de producción con PostgreSQL.
 
+## I2 en detalle: consultar y listar listas
+
+Objetivo: que otra aplicación encuentre una lista y sepa qué tiene que enviar para iniciar su ejecución y, con I4, rellenarla. Solo lectura.
+
+### `GET /api/checklists`: listado
+
+| Parámetro | Por defecto | Qué hace |
+|---|---|---|
+| `text` | vacío | Busca en código y nombre, sin distinguir mayúsculas ni acentos |
+| `page` | 0 | Página, empezando por 0 |
+| `size` | 20 | Listas por página, de 1 a 100 |
+
+Sin filtro `active`: las listas no se desactivan, se borran si no tienen ejecuciones.
+
+```json
+{
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1,
+  "items": [
+    {
+      "id": 2, "code": "LST-001", "name": "Camión 12", "version": 3,
+      "headerCount": 4, "phaseCount": 2, "itemCount": 18,
+      "template": { "id": 3, "name": "Revisión de camión", "version": 2 },
+      "createdAt": "2026-12-13T10:00:00", "updatedAt": "2026-12-14T09:30:00",
+      "url": "/checklists/2"
+    }
+  ]
+}
+```
+
+Orden por código. `template` solo aparece si la lista se creó desde una plantilla; su versión es la que se copió, aunque la plantilla haya cambiado después. `color` e `icon`, si los tiene.
+
+### `GET /api/checklists/{id}`: una lista
+
+Los mismos datos más `content`, con las cabeceras, fases, items y elementos de la versión actual, en su orden. Es el formato de `POST /api/checklists` con contenido propio: cambiando el código se puede enviar para crear una copia. La copia no queda vinculada a la plantilla.
+
+Es la versión que usará `crearEjecucion`. De `content` sale lo necesario para llamarlo:
+
+| Dato de `headers` | Para qué |
+|---|---|
+| `code` | La clave que se envía en `headers` de `crearEjecucion` |
+| `headerType` | `TEXT`, `NUMBER`, `DATE` (`aaaa-mm-dd`) o `SELECT` |
+| `options` | Los valores admitidos en `SELECT`, uno por línea |
+| `required` | Si hay que enviarlo obligatoriamente |
+
+Si la lista cambia entre la consulta y `crearEjecucion`, la ejecución usa la versión nueva. `verEjecucion` indica en `checklist.version` cuál se usó.
+
+### Errores
+
+Como en I1: `400` con parámetros no válidos, `401` sin clave o con una incorrecta y `404` si la lista no existe.
+
+### Código
+
+- `ChecklistApiController` con las dos rutas; `ChecklistViewDTO` para el resumen y el detalle.
+- Se reutilizan `ApiPageDTO` y `ContentViewDTO` de I1.
+- `ChecklistService` y `ChecklistRepository`: búsqueda sin distinguir acentos y vista de una lista. La búsqueda de la pantalla "Listas" no cambia.
+- `ApiExceptionHandler`: incluir el controlador nuevo.
+- Sin cambios en pantallas ni en la base de datos.
+
+### Fuera de I2
+
+Versiones anteriores, modificar o borrar listas por API, los diseños de PDF y las ejecuciones de la lista (I3).
+
+### Tests y comprobación
+
+Listado, páginas, límites, texto con acentos, lista con y sin plantilla, varias versiones, lista sin contenido, errores y clave. Además, leer una lista, cambiarle el código y enviarla: la copia debe ser igual; y usar solo los datos leídos para iniciar una ejecución con `crearEjecucion`. A mano, en la imagen Docker de producción con PostgreSQL y listas grandes, para medir el tiempo del listado.
+
 ## Comprobaciones
+
+I2, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y 153 listas, 150 de ellas con 100 items:
+
+- Con solo los datos leídos de una lista creada desde plantilla (códigos, tipos y opciones), `crearEjecucion` inicia la ejecución y completa las cabeceras.
+- La lista de `docs/ejemplos/lista.json`, leída, con otro código y enviada de nuevo, crea una copia con el mismo contenido.
+- Recorrer las 8 páginas devuelve las 153 listas en orden, sin repetir ni saltar ninguna.
+- Tiempos: 0,1 s con 20 listas y entre 0,5 y 0,8 s con 100.
+- `400`, `401` y `404` en JSON y con el mensaje en español. Ningún error en el registro.
 
 I1, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y 152 plantillas:
 

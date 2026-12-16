@@ -1,6 +1,7 @@
 package es.araujo.checktrans.exception;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
+import es.araujo.checktrans.controller.ChecklistApiController;
 import es.araujo.checktrans.controller.ExecutionApiController;
 import es.araujo.checktrans.controller.ImportController;
 import es.araujo.checktrans.controller.TemplateApiController;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice(assignableTypes = {ImportController.class, ExecutionApiController.class,
-        TemplateApiController.class})
+        TemplateApiController.class, ChecklistApiController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class ApiExceptionHandler {
 
