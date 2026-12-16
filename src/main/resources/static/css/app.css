@@ -987,10 +987,23 @@ body {
 }
 
 .layout-piece .layout-row {
+    display: grid;
+    grid-template-columns: 7% 42% 24% 27%;
+    padding: .21em 0;
     border-top: 1px solid var(--color-border);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+.layout-piece .layout-row div {
+    padding: 0 .36em;
+    overflow-wrap: anywhere;
+}
+
+.layout-piece .layout-row.image {
+    min-height: 13.5em;
+}
+
+.layout-piece.cramped {
+    outline: 2px dashed var(--color-no);
 }
 
 .layout-piece.overlapping {

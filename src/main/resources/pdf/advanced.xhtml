@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <title th:text="${title}">Ejecución</title>
+    <style type="text/css" th:replace="~{piece :: styles}"></style>
+    <style type="text/css">
+        @page { size: A4 portrait; margin: 0; }
+        .sheet { position: relative; height: 200mm; }
+        .piece { position: absolute; overflow: hidden; padding: 0.6mm 1.2mm; }
+        .image { display: block; margin-top: 1mm; }
+        .more { position: absolute; right: 0; bottom: 0; padding: 0 1mm; background-color: #ffffff; color: #b45309;
+            font-size: 6pt; font-weight: bold; }
+        .notice { position: absolute; left: 10mm; top: 1.5mm; width: 190mm; text-align: center; font-size: 8pt;
+            font-weight: bold; color: #92400e; background-color: #fef3c7; }
+    </style>
+</head>
+<body>
+    <div class="sheet">
+        <div class="piece" th:each="placed : ${pieces}" th:style="${placed.position()}">
+            <th:block th:if="${placed.block().table() == null}"><div th:style="${placed.textBox()}"><th:block th:replace="~{piece :: text(${placed.block()})}"></th:block></div></th:block>
+            <th:block th:if="${placed.block().hasImage()}"><img class="image" th:style="${placed.block().value().fit(placed.contentWidth(), placed.imageHeight())}" th:src="${placed.block().value().image()}" alt="Imagen" /><div class="credit" th:if="${placed.block().value().credit() != null}" th:text="${placed.block().value().credit()}">Autor</div></th:block>
+            <th:block th:if="${placed.block().table() != null}"><table th:replace="~{piece :: table(${placed.block()}, ${placed.rows()}, ${placed.contentWidth()}, ${placed.fontSize()}, ${null})}"></table></th:block>
+            <div class="more" th:if="${placed.cut()}">(completo en el PDF básico)</div>
+        </div>
+        <div class="notice" th:if="${inProgress}">EN CURSO: este documento no es definitivo</div>
+    </div>
+</body>
+</html>

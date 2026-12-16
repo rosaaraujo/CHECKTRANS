@@ -29,6 +29,7 @@ import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.service.ExecutionPdfService;
+import es.araujo.checktrans.service.PdfLayoutService;
 import es.araujo.checktrans.service.UserService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -65,6 +66,9 @@ class ChecklistExecutionControllerTest {
     @MockitoBean
     private UserService userService;
 
+    @MockitoBean
+    private PdfLayoutService layoutService;
+
     @Test
     void shouldShowListPage() throws Exception {
         Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 1);
@@ -74,7 +78,8 @@ class ChecklistExecutionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("execution/list"))
                 .andExpect(content().string(containsString("href=\"/executions/1/pdf\"")))
-                .andExpect(content().string(containsString("I-02 - Remolque")));
+                .andExpect(content().string(containsString("I-02 - Remolque")))
+                .andExpect(content().string(not(containsString("/pdf/advanced"))));
     }
 
     @Test

@@ -1,9 +1,17 @@
 package es.araujo.checktrans.controller;
 
+import es.araujo.checktrans.dto.PdfFileDTO;
 import es.araujo.checktrans.dto.PdfLayoutDTO;
+import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.PdfLayoutException;
 import es.araujo.checktrans.service.ChecklistService;
+import es.araujo.checktrans.service.ExecutionPdfService;
 import es.araujo.checktrans.service.PdfLayoutService;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +31,13 @@ public class PdfLayoutController {
 
     private final ChecklistService checklistService;
 
-    public PdfLayoutController(PdfLayoutService layoutService, ChecklistService checklistService) {
+    private final ExecutionPdfService pdfService;
+
+    public PdfLayoutController(PdfLayoutService layoutService, ChecklistService checklistService,
+                               ExecutionPdfService pdfService) {
         this.layoutService = layoutService;
         this.checklistService = checklistService;
+        this.pdfService = pdfService;
     }
 
     @GetMapping
@@ -45,6 +57,22 @@ public class PdfLayoutController {
         }
         redirectAttributes.addFlashAttribute("success", "Diseño del PDF guardado");
         return "redirect:/checklists/" + id + "/pdf-layout";
+    }
+
+    @PostMapping("/preview")
+    public ResponseEntity<byte[]> preview(@PathVariable Long id, @RequestParam String content) {
+        try {
+            PdfFileDTO pdf = pdfService.preview(id, content);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            ContentDisposition.inline().filename("vista-previa.pdf").build().toString())
+                    .body(pdf.content());
+        } catch (PdfLayoutException | InspectionRejectedException e) {
+            return ResponseEntity.badRequest()
+                    .contentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8))
+                    .body(e.getMessage().getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private String form(Long id, PdfLayoutDTO layout, Model model) {

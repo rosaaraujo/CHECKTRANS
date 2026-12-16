@@ -125,6 +125,10 @@
                                        class="btn btn-sm btn-outline-secondary">
                                         <i class="fas fa-file-pdf"></i><span class="d-md-none ms-1">PDF básico</span>
                                     </a>
+                                    <a th:if="${designed.contains(exec.checklistId)}" th:href="@{/executions/{id}/pdf/advanced(id=${exec.id})}"
+                                       title="PDF avanzado" aria-label="PDF avanzado" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-file-pdf"></i><span class="d-md-none ms-1">PDF avanzado</span>
+                                    </a>
                                 </td>
                             </tr>
                         </tbody>

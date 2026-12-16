@@ -9,6 +9,12 @@
     var GRID = 5;
     var MARGIN = 10;
     var MAX_PIECES = 300;
+    var LETTER = { normal: 9.5, heading: 14, min: 4, step: 0.5 };
+    var CQW_PER_POINT = 25.4 / 72 / PAGE.width * 100;
+    var LINE = 4.53;
+    var ROW_PADDING = 1.5;
+    var IMAGE_ROW = 46;
+    var CHARACTER = 1.7;
     var parts = Array.from(document.querySelectorAll('[data-part]'));
     var message = document.querySelector('[data-layout-message]');
     var snap = document.querySelector('[data-snap]');
@@ -71,6 +77,22 @@
         return part && part.dataset.rows ? part.dataset.rows.split('\n') : [];
     }
 
+    function imagesOf(part) {
+        return part && part.dataset.images ? part.dataset.images.split(',').map(Number) : [];
+    }
+
+    function letterOf(node, piece) {
+        var body = node.querySelector('.layout-body');
+        var size = piece.type === 'LIST_NAME' ? LETTER.heading : LETTER.normal;
+        node.style.fontSize = size * CQW_PER_POINT + 'cqw';
+        while (size > LETTER.min && body.scrollHeight > body.clientHeight + 1) {
+            size -= LETTER.step;
+            node.style.fontSize = size * CQW_PER_POINT + 'cqw';
+        }
+        node.dataset.points = size;
+        node.classList.toggle('cramped', body.scrollHeight > body.clientHeight + 1);
+    }
+
     function remember() {
         history.push(JSON.stringify(pieces));
         if (history.length > 100) {
@@ -108,6 +130,14 @@
         return node;
     }
 
+    function tableRow(values) {
+        var row = line('layout-row', '');
+        values.forEach(function (value) {
+            row.appendChild(line('', value));
+        });
+        return row;
+    }
+
     function draw(piece, index) {
         var part = partOf(piece);
         var node = document.createElement('div');
@@ -122,8 +152,15 @@
         var body = document.createElement('div');
         body.className = 'layout-body';
         body.appendChild(line('layout-tag', nameOf(piece)));
-        rowsOf(part).forEach(function (text) {
-            body.appendChild(line('layout-row', text));
+        var images = imagesOf(part);
+        var rows = rowsOf(part);
+        if (rows.length) {
+            body.appendChild(tableRow(['N.º', 'Descripción', 'Resultado', 'Observaciones']));
+        }
+        rows.forEach(function (text, i) {
+            var row = tableRow([String(i + 1), text]);
+            row.classList.toggle('image', images.indexOf(i) >= 0);
+            body.appendChild(row);
         });
         node.appendChild(body);
         ['nw', 'ne', 'sw', 'se'].forEach(function (corner) {
@@ -145,11 +182,21 @@
             fields.forEach(function (field) {
                 field.value = piece[field.dataset.field];
             });
+            var node = sheet.children[selected];
+            var cramped = node.classList.contains('cramped');
+            var letter = document.querySelector('[data-letter]');
+            letter.textContent = cramped ? 'No cabe entera: agrande la pieza.'
+                : 'Letra aproximada: ' + node.dataset.points.replace('.', ',') + ' puntos';
+            letter.classList.toggle('text-danger', cramped);
+            letter.classList.toggle('text-muted', !cramped);
         }
     }
 
     function render() {
         sheet.replaceChildren.apply(sheet, pieces.map(draw));
+        pieces.forEach(function (piece, index) {
+            letterOf(sheet.children[index], piece);
+        });
         parts.forEach(function (part) {
             part.classList.toggle('placed', pieces.some(function (piece) {
                 return partOf(piece) === part;
@@ -187,13 +234,13 @@
         };
     }
 
-    function add(part, x, y) {
+    function add(part, x, y, width, height) {
         if (pieces.length >= MAX_PIECES) {
             say('La hoja no admite más de ' + MAX_PIECES + ' piezas.', true);
             return false;
         }
         remember();
-        var piece = pieceFrom(part, x, y);
+        var piece = pieceFrom(part, x, y, width, height);
         piece.x = clamp(piece.x, 0, PAGE.width - piece.width);
         piece.y = clamp(piece.y, 0, PAGE.height - piece.height);
         pieces.push(piece);
@@ -204,20 +251,30 @@
         return true;
     }
 
-    function addInFreePlace(part) {
+    function freePlace(part, scale) {
         var piece = pieceFrom(part, 0, 0);
+        piece.width = Math.max(MIN, Math.floor(piece.width * scale / GRID) * GRID);
+        piece.height = scale === 1 ? piece.height : Math.max(MIN, Math.floor(piece.height * scale / GRID) * GRID);
         for (var y = MARGIN; y + piece.height <= PAGE.height - MARGIN; y += GRID) {
             for (var x = MARGIN; x + piece.width <= PAGE.width - MARGIN; x += GRID) {
                 piece.x = x;
                 piece.y = y;
                 if (!isCovered(piece)) {
-                    add(part, x, y);
-                    return;
+                    return piece;
                 }
             }
         }
-        if (add(part, MARGIN, MARGIN)) {
-            say('No queda un hueco libre: la pieza se ha puesto arriba, encima de otras.', true);
+        return null;
+    }
+
+    function addInFreePlace(part) {
+        var place = [1, 0.75, 0.5, 0.35, 0.25].reduce(function (found, scale) {
+            return found || freePlace(part, scale);
+        }, null);
+        if (place) {
+            add(part, place.x, place.y, place.width, place.height);
+        } else {
+            say('No queda un hueco libre. Reduzca o quite otra pieza, o use el diseño automático.', true);
         }
     }
 
@@ -303,6 +360,7 @@
             var dy = (moveEvent.clientY + window.scrollY - startY) * scale;
             Object.assign(piece, corner ? resized(origin, corner, dx, dy) : moved(origin, dx, dy));
             place(node, piece);
+            letterOf(node, piece);
             showProperties();
         }, function () {
             if (JSON.stringify(pieces) !== before) {
@@ -412,51 +470,81 @@
         });
     }
 
-    function neededHeight(part) {
+    function neededHeight(part, width, size) {
+        var scale = size / LETTER.normal;
+        var row = (LINE + ROW_PADDING) * scale;
         if (part.dataset.type === 'PHASE_TABLE') {
-            return 15 + 8 * rowsOf(part).length;
+            var images = imagesOf(part);
+            var perLine = Math.max(1, width * 0.42 / (CHARACTER * scale));
+            return rowsOf(part).reduce(function (sum, text, i) {
+                return sum + (images.indexOf(i) >= 0 ? IMAGE_ROW * scale
+                    : row + LINE * scale * (Math.ceil(text.length / perLine) - 1));
+            }, 2 * row + 3);
         }
-        return part.dataset.type === 'ELEMENT_TABLE' ? 30 : 15;
+        return Math.max(MIN, part.dataset.type === 'ELEMENT_TABLE' ? 6 * row + 3 : 2 * LINE * scale + 2);
+    }
+
+    function neededHeights(blocks, width, available) {
+        for (var size = LETTER.normal; size > LETTER.min; size -= LETTER.step) {
+            var needs = blocks.map(function (part) {
+                return neededHeight(part, width, size);
+            });
+            if (sum(needs) <= available) {
+                return needs;
+            }
+        }
+        return blocks.map(function (part) {
+            return neededHeight(part, width, LETTER.min);
+        });
+    }
+
+    function sum(values) {
+        return values.reduce(function (total, value) {
+            return total + value;
+        }, 0);
+    }
+
+    function down(value) {
+        return Math.floor(value * 10) / 10;
     }
 
     function automatic() {
         var usable = PAGE.width - 2 * MARGIN;
         var bottom = PAGE.height - MARGIN;
         var result = [];
-        var left = 0;
         var y = MARGIN;
         ofTypes(['LIST_NAME']).forEach(function (part) {
             result.push(pieceFrom(part, MARGIN, y, usable, 10));
-            y += 15;
+            y += 12;
         });
         var headers = ofTypes(['HEADER']);
-        headers.forEach(function (part, index) {
-            if (y + 10 > bottom) {
-                left++;
-                return;
-            }
-            result.push(pieceFrom(part, index % 2 ? 110 : MARGIN, y, 90, 10));
-            if (index % 2 || index === headers.length - 1) {
-                y += 10;
-            }
-        });
-        y += headers.length ? GRID : 0;
-
+        if (headers.length) {
+            var columns = headers.length > 24 ? 4 : headers.length > 12 ? 3 : 2;
+            var lines = Math.ceil(headers.length / columns);
+            var lineHeight = down(Math.min(8, Math.max(MIN, 80 / lines)));
+            headers.forEach(function (part, index) {
+                result.push(pieceFrom(part, round(MARGIN + index % columns * usable / columns),
+                    round(y + Math.floor(index / columns) * lineHeight), down(usable / columns), lineHeight));
+            });
+            y = round(y + lines * lineHeight + 2);
+        }
         var blocks = ofTypes(['PHASE_TABLE', 'ELEMENT_TABLE', 'PHASE_OBSERVATIONS']);
-        var total = blocks.reduce(function (sum, part) {
-            return sum + neededHeight(part) + GRID;
-        }, 0);
-        var scale = Math.min(1, (bottom - y) / total);
-        blocks.forEach(function (part) {
-            var height = Math.max(10, Math.floor(neededHeight(part) * scale / GRID) * GRID);
-            if (y + height > bottom || result.length >= MAX_PIECES) {
-                left++;
-                return;
-            }
-            result.push(pieceFrom(part, MARGIN, y, usable, height));
-            y += height + (scale < 1 ? 0 : GRID);
-        });
-        return { pieces: result, left: left };
+        if (blocks.length) {
+            var available = bottom - y;
+            var needs = neededHeights(blocks, usable, available);
+            var total = sum(needs);
+            var free = available - blocks.length * MIN;
+            blocks.forEach(function (part, index) {
+                var share = total <= available ? needs[index] * available / total
+                    : MIN + Math.max(0, free) * needs[index] / total;
+                result.push(pieceFrom(part, MARGIN, round(y), usable, down(Math.max(MIN, share - 0.5))));
+                y += share;
+            });
+        }
+        var fitting = result.filter(function (piece) {
+            return piece.height >= MIN && piece.y + piece.height <= bottom + 0.1;
+        }).slice(0, MAX_PIECES);
+        return { pieces: fitting, left: result.length - fitting.length };
     }
 
     document.querySelector('[data-auto]').addEventListener('click', function () {
@@ -467,9 +555,15 @@
         var design = automatic();
         pieces = design.pieces;
         selected = -1;
-        say(design.left ? 'No han cabido ' + design.left + ' partes: siguen en la paleta, sin marcar.'
-            : 'Diseño creado. Mueva o quite lo que necesite.', design.left > 0);
         render();
+        var cramped = sheet.querySelectorAll('.cramped').length;
+        if (design.left) {
+            say('No han cabido ' + design.left + ' partes: siguen en la paleta, sin marcar.', true);
+        } else if (cramped) {
+            say(cramped + ' partes no caben enteras (en rojo). Quite alguna para dejarles sitio.', true);
+        } else {
+            say('Cada parte ocupa el mayor tamaño que cabe en la hoja.');
+        }
     });
 
     document.querySelector('[data-clear]').addEventListener('click', function () {
@@ -498,9 +592,15 @@
         sheet.classList.toggle('snapping', snap.checked);
     });
 
-    form.addEventListener('submit', function () {
+    form.addEventListener('submit', function (event) {
+        var preview = event.submitter !== null && event.submitter.hasAttribute('data-preview');
+        if (preview && !pieces.length) {
+            event.preventDefault();
+            say('Añada alguna pieza para ver la vista previa.', true);
+            return;
+        }
         form.elements.content.value = JSON.stringify(pieces);
-        sending = true;
+        sending = !preview;
     });
 
     window.addEventListener('pageshow', function () {

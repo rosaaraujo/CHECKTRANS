@@ -92,6 +92,7 @@ class PdfLayoutServiceTest {
                 PdfPieceType.ITEM, PdfPieceType.PHASE_INSPECTOR, PdfPieceType.PHASE_DATE,
                 PdfPieceType.PHASE_OBSERVATIONS), phase.stream().map(PdfPartDTO::type).toList());
         assertEquals(2, phase.get(0).rows().size());
+        assertEquals(List.of(1), phase.get(0).imageRows());
         assertTrue(phase.stream().allMatch(part -> "F".equals(part.phase())));
     }
 

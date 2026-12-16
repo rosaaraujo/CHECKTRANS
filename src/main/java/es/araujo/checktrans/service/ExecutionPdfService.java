@@ -1,13 +1,19 @@
 package es.araujo.checktrans.service;
 
+import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import es.araujo.checktrans.domain.enums.PdfPieceType;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.PdfFileDTO;
 import es.araujo.checktrans.dto.PdfPhotoDTO;
-import java.io.ByteArrayOutputStream;
+import es.araujo.checktrans.dto.PdfPieceDTO;
+import es.araujo.checktrans.dto.PdfPlacedBlockDTO;
+import es.araujo.checktrans.exception.PdfLayoutException;
+import es.araujo.checktrans.exception.ResourceNotFoundException;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,38 +22,28 @@ import java.util.Map;
 import java.util.Optional;
 import javax.imageio.ImageIO;
 import org.openpdf.text.Image;
-import org.openpdf.text.pdf.BaseFont;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
-import org.thymeleaf.spring6.SpringTemplateEngine;
-import org.thymeleaf.templatemode.TemplateMode;
-import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-import org.xhtmlrenderer.pdf.ITextOutputDevice;
-import org.xhtmlrenderer.pdf.ITextRenderer;
 
 @Service
 public class ExecutionPdfService {
 
-    private static final float DOTS_PER_POINT = ITextRenderer.DEFAULT_DOTS_PER_POINT;
-
-    private static final int DOTS_PER_PIXEL = ITextRenderer.DEFAULT_DOTS_PER_PIXEL;
-
-    private static final List<String> FONTS =
-            List.of("liberation/LiberationSans-Regular.ttf", "liberation/LiberationSans-Bold.ttf");
-
     private final ChecklistExecutionService executionService;
 
-    private final SpringTemplateEngine templateEngine;
+    private final PdfLayoutService layoutService;
+
+    private final PdfRenderer renderer = new PdfRenderer();
 
     private final MapThumbnailService mapService;
 
     private final Object renderLock = new Object();
 
-    public ExecutionPdfService(ChecklistExecutionService executionService, MapThumbnailService mapService) {
+    public ExecutionPdfService(ChecklistExecutionService executionService, MapThumbnailService mapService,
+                               PdfLayoutService layoutService) {
         ImageIO.setUseCache(false);
         this.executionService = executionService;
         this.mapService = mapService;
-        this.templateEngine = xmlTemplateEngine();
+        this.layoutService = layoutService;
     }
 
     public PdfFileDTO basic(Long executionId) {
@@ -63,12 +59,73 @@ public class ExecutionPdfService {
         synchronized (renderLock) {
             Map<String, PdfPhotoDTO> photos = photos(items);
             context.setVariable("photos", photos);
-            Map<String, byte[]> images = new HashMap<>();
-            photos.forEach((id, photo) -> images.put("photo:" + id, photo.content()));
-            maps.forEach((id, map) -> images.put("map:" + id, map));
-            return new PdfFileDTO(fileName(execution),
-                    render(printable(templateEngine.process("basic", context)), images));
+            return new PdfFileDTO(fileName(execution), renderer.render("basic", context, images(photos, maps)));
         }
+    }
+
+    public PdfFileDTO advanced(Long executionId) {
+        ChecklistExecutionDTO execution = executionService.findById(executionId);
+        List<PdfPieceDTO> pieces = layoutService.findPieces(execution.getChecklistId());
+        if (pieces.isEmpty()) {
+            throw new ResourceNotFoundException("PdfLayout", execution.getChecklistId());
+        }
+        return advanced(execution, executionService.findInspectionsByListPhase(executionId), pieces);
+    }
+
+    public PdfFileDTO preview(Long checklistId, String content) {
+        List<PdfPieceDTO> pieces = layoutService.read(content);
+        if (pieces.isEmpty()) {
+            throw new PdfLayoutException("La hoja est\u00e1 vac\u00eda");
+        }
+        Optional<Long> example = executionService.findExample(checklistId);
+        if (example.isPresent()) {
+            return advanced(executionService.findById(example.get()),
+                    executionService.findInspectionsByListPhase(example.get()), pieces);
+        }
+        ChecklistExecutionService.BlankExecution blank = executionService.blank(checklistId);
+        return advanced(blank.execution(), blank.phases(), pieces);
+    }
+
+    private PdfFileDTO advanced(ChecklistExecutionDTO execution, Map<String, ChecklistExecutionPhaseDTO> phases,
+                                List<PdfPieceDTO> pieces) {
+        List<ChecklistExecutionItemDTO> items = usedItems(phases, pieces);
+        Map<Long, byte[]> maps = mapService.thumbnails(locations(items));
+        synchronized (renderLock) {
+            Map<String, PdfPhotoDTO> photos = photos(items);
+            Map<String, byte[]> images = images(photos, maps);
+            PdfBlockFactory factory = new PdfBlockFactory(execution, phases, photos, maps);
+            List<PdfBlockFitter.Candidate> candidates = new ArrayList<>();
+            for (PdfPieceDTO piece : pieces) {
+                factory.create(piece)
+                        .ifPresent(block -> candidates.add(new PdfBlockFitter.Candidate(piece, block)));
+            }
+            List<PdfPlacedBlockDTO> placed = new PdfBlockFitter(renderer).fit(candidates, images);
+            Context context = new Context(Locale.forLanguageTag("es"));
+            context.setVariable("title", execution.getChecklistCode() + " - " + execution.getChecklistName());
+            context.setVariable("inProgress", execution.getStatus() == ExecutionStatus.IN_PROGRESS);
+            context.setVariable("pieces", placed);
+            return new PdfFileDTO(fileName(execution), renderer.render("advanced", context, images));
+        }
+    }
+
+    private static List<ChecklistExecutionItemDTO> usedItems(Map<String, ChecklistExecutionPhaseDTO> phases,
+                                                             List<PdfPieceDTO> pieces) {
+        List<ChecklistExecutionItemDTO> items = new ArrayList<>();
+        phases.forEach((code, phase) -> {
+            List<PdfPieceDTO> used = pieces.stream().filter(piece -> code.equals(piece.phase())).toList();
+            phase.getItems().stream()
+                    .filter(item -> used.stream().anyMatch(piece -> piece.type() == PdfPieceType.PHASE_TABLE
+                            || piece.type() == PdfPieceType.ITEM && piece.code().equals(item.getCode())))
+                    .forEach(items::add);
+        });
+        return items;
+    }
+
+    private static Map<String, byte[]> images(Map<String, PdfPhotoDTO> photos, Map<Long, byte[]> maps) {
+        Map<String, byte[]> images = new HashMap<>();
+        photos.forEach((id, photo) -> images.put("photo:" + id, photo.content()));
+        maps.forEach((id, map) -> images.put("map:" + id, map));
+        return images;
     }
 
     private static Map<Long, String> locations(List<ChecklistExecutionItemDTO> items) {
@@ -79,23 +136,6 @@ public class ExecutionPdfService {
             }
         }
         return locations;
-    }
-
-    private byte[] render(String document, Map<String, byte[]> images) {
-        ITextOutputDevice outputDevice = new ITextOutputDevice(DOTS_PER_POINT);
-        ITextRenderer renderer = new ITextRenderer(DOTS_PER_POINT, DOTS_PER_PIXEL, outputDevice,
-                new PdfImageUserAgent(outputDevice, DOTS_PER_PIXEL, images));
-        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            for (String font : FONTS) {
-                renderer.getFontResolver().addFont(font, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-            }
-            renderer.setDocumentFromString(document);
-            renderer.layout();
-            renderer.createPDF(output);
-            return output.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private Map<String, PdfPhotoDTO> photos(List<ChecklistExecutionItemDTO> items) {
@@ -119,26 +159,10 @@ public class ExecutionPdfService {
         }
     }
 
-    private static String printable(String document) {
-        return document.replaceAll("[^\\t\\n\\r\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]", "");
-    }
-
     private static String fileName(ChecklistExecutionDTO execution) {
         return execution.getChecklistCode().replaceAll("[^A-Za-z0-9-]", "_")
-                + "_" + execution.getId()
+                + "_" + (execution.getId() == null ? "muestra" : execution.getId())
                 + "_" + execution.getStartDateTime().toLocalDate()
                 + ".pdf";
-    }
-
-    private static SpringTemplateEngine xmlTemplateEngine() {
-        ClassLoaderTemplateResolver resolver =
-                new ClassLoaderTemplateResolver(ExecutionPdfService.class.getClassLoader());
-        resolver.setPrefix("pdf/");
-        resolver.setSuffix(".xhtml");
-        resolver.setTemplateMode(TemplateMode.XML);
-        resolver.setCharacterEncoding("UTF-8");
-        SpringTemplateEngine engine = new SpringTemplateEngine();
-        engine.setTemplateResolver(resolver);
-        return engine;
     }
 }

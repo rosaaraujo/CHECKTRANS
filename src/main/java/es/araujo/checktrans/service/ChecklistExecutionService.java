@@ -131,6 +131,47 @@ public class ChecklistExecutionService {
         return toDTO(execution);
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, ChecklistExecutionPhaseDTO> findInspectionsByListPhase(Long id) {
+        ChecklistExecution execution = executionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", id));
+        return byListPhase(execution);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Long> findExample(Long checklistId) {
+        return findChecklist(checklistId).getCurrentVersion()
+                .flatMap(version -> executionRepository.findTopByVersionIdAndStatusNotOrderByCreatedAtDescIdDesc(
+                        version.getId(), ExecutionStatus.IN_PROGRESS))
+                .map(ChecklistExecution::getId);
+    }
+
+    @Transactional(readOnly = true)
+    public BlankExecution blank(Long checklistId) {
+        ChecklistExecution execution = newExecution(findChecklist(checklistId));
+        return new BlankExecution(toDTO(execution), byListPhase(execution));
+    }
+
+    public record BlankExecution(ChecklistExecutionDTO execution, Map<String, ChecklistExecutionPhaseDTO> phases) {
+    }
+
+    private Checklist findChecklist(Long checklistId) {
+        return checklistRepository.findById(checklistId)
+                .orElseThrow(() -> new ResourceNotFoundException("Checklist", checklistId));
+    }
+
+    private Map<String, ChecklistExecutionPhaseDTO> byListPhase(ChecklistExecution execution) {
+        Map<String, ChecklistExecutionPhaseDTO> phases = new LinkedHashMap<>();
+        List<ChecklistListPhase> listPhases = execution.getVersion().getPhases();
+        for (ChecklistExecutionPhase phase : execution.getPhases()) {
+            int position = phase.getPhaseOrder() - 1;
+            if (position >= 0 && position < listPhases.size()) {
+                phases.put(listPhases.get(position).getCode(), toPhaseDTO(phase));
+            }
+        }
+        return phases;
+    }
+
     public ChecklistExecutionDTO startExecution(Long checklistId) {
         Checklist checklist = checklistRepository.findById(checklistId)
                 .orElseThrow(() -> new ResourceNotFoundException("Checklist", checklistId));

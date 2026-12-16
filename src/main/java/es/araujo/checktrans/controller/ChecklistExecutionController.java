@@ -20,7 +20,9 @@ import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.service.ExecutionPdfService;
+import es.araujo.checktrans.service.PdfLayoutService;
 import es.araujo.checktrans.service.UserService;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -50,11 +52,14 @@ public class ChecklistExecutionController {
 
     private final UserService userService;
 
+    private final PdfLayoutService layoutService;
+
     public ChecklistExecutionController(ChecklistExecutionService executionService, ExecutionPdfService pdfService,
-                                        UserService userService) {
+                                        UserService userService, PdfLayoutService layoutService) {
         this.executionService = executionService;
         this.pdfService = pdfService;
         this.userService = userService;
+        this.layoutService = layoutService;
     }
 
     @GetMapping
@@ -71,6 +76,10 @@ public class ChecklistExecutionController {
         model.addAttribute("executions", executions);
         model.addAttribute("filter", filter);
         model.addAttribute("statuses", ExecutionStatus.values());
+        model.addAttribute("designed", layoutService.findDesigned(executions.stream()
+                .map(ChecklistExecutionDTO::getChecklistId)
+                .distinct()
+                .toList()));
         return "execution/list";
     }
 
@@ -78,6 +87,7 @@ public class ChecklistExecutionController {
     public String detail(@PathVariable Long id, Model model) {
         ChecklistExecutionDTO execution = executionService.findById(id);
         model.addAttribute("execution", execution);
+        model.addAttribute("designed", !layoutService.findDesigned(List.of(execution.getChecklistId())).isEmpty());
         if (hasRole("ADMIN") || hasRole("INSPECTOR")) {
             model.addAttribute("userName", currentUserName());
             model.addAttribute("inspectorLocked", hasRole("INSPECTOR"));
@@ -87,7 +97,15 @@ public class ChecklistExecutionController {
 
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
-        PdfFileDTO pdf = pdfService.basic(id);
+        return download(pdfService.basic(id));
+    }
+
+    @GetMapping("/{id}/pdf/advanced")
+    public ResponseEntity<byte[]> advancedPdf(@PathVariable Long id) {
+        return download(pdfService.advanced(id));
+    }
+
+    private static ResponseEntity<byte[]> download(PdfFileDTO pdf) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,

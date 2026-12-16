@@ -28,6 +28,10 @@
                 <a th:href="@{/checklists/{id}(id=${checklist.id})}" class="btn btn-outline-secondary">
                     <i class="fas fa-arrow-left me-1"></i>Volver
                 </a>
+                <button type="submit" class="btn btn-outline-primary" formtarget="_blank" data-preview
+                        th:formaction="@{/checklists/{id}/pdf-layout/preview(id=${checklist.id})}">
+                    <i class="fas fa-eye me-1"></i>Vista previa
+                </button>
                 <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Guardar</button>
             </form>
         </div>
@@ -47,7 +51,7 @@
                                         th:data-type="${part.type}" th:data-phase="${part.phase}" th:data-code="${part.code}"
                                         th:data-label="${part.label}" th:data-group="${part.phase != null ? group.name : null}"
                                         th:data-width="${part.width}" th:data-height="${part.height}"
-                                        th:data-rows="${#strings.listJoin(part.rows, '&#10;')}" th:title="${part.label}">
+                                        th:data-rows="${#strings.listJoin(part.rows, '&#10;')}" th:data-images="${#strings.listJoin(part.imageRows, ',')}" th:title="${part.label}">
                                     <i class="fas" th:classappend="${part.icon}"></i>
                                     <span th:text="${part.label}">Parte</span>
                                     <i class="fas fa-check layout-placed" title="Ya est&aacute; en la hoja"></i>
@@ -102,6 +106,7 @@
                                     <input type="number" class="form-control" id="pieceHeight" step="0.1" min="5" max="297" data-field="height">
                                 </div>
                             </div>
+                            <p class="small mt-2 mb-0" data-letter></p>
                             <p class="text-muted small mt-2 mb-2">Con las flechas del teclado se mueve 1 mm; con May&uacute;s, 5 mm.</p>
                             <button type="button" class="btn btn-outline-danger w-100" data-remove>
                                 <i class="fas fa-trash me-1"></i>Quitar de la hoja

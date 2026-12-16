@@ -19,7 +19,11 @@ import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistRepository;
 import es.araujo.checktrans.repository.PdfLayoutRepository;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,6 +75,16 @@ public class PdfLayoutService {
         return layoutRepository.findByChecklistId(checklistId)
                 .map(layout -> new PdfLayoutDTO(layout.getRevision(), layout.getContent()))
                 .orElseGet(() -> new PdfLayoutDTO(0, EMPTY));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PdfPieceDTO> findPieces(Long checklistId) {
+        return read(find(checklistId).content());
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> findDesigned(Collection<Long> checklistIds) {
+        return checklistIds.isEmpty() ? Set.of() : new HashSet<>(layoutRepository.findDesigned(checklistIds));
     }
 
     public void save(Long checklistId, PdfLayoutDTO dto) {
@@ -129,7 +143,11 @@ public class PdfLayoutService {
         List<PdfPartDTO> parts = new ArrayList<>();
         if (!phase.getItems().isEmpty()) {
             parts.add(new PdfPartDTO(PdfPieceType.PHASE_TABLE, code, null, "Tabla de " + phase.getName(), "fa-table",
-                    190, 60, phase.getItems().stream().map(ChecklistTemplateItemCreateDTO::getDescription).toList()));
+                    190, 60, phase.getItems().stream().map(ChecklistTemplateItemCreateDTO::getDescription).toList(),
+                    IntStream.range(0, phase.getItems().size())
+                            .filter(i -> isImage(phase.getItems().get(i)))
+                            .boxed()
+                            .toList()));
         }
         for (ElementDTO element : phase.getElements()) {
             parts.add(new PdfPartDTO(PdfPieceType.ELEMENT_TABLE, code, element.getName(),
@@ -147,7 +165,7 @@ public class PdfLayoutService {
     }
 
     private static PdfPartDTO itemPart(String phase, ChecklistTemplateItemCreateDTO item) {
-        boolean image = "PHOTO".equals(item.getItemType()) || "GPS".equals(item.getItemType());
+        boolean image = isImage(item);
         String icon = switch (item.getItemType() == null ? "" : item.getItemType()) {
             case "PHOTO" -> "fa-camera";
             case "GPS" -> "fa-location-dot";
@@ -157,11 +175,15 @@ public class PdfLayoutService {
                 image ? 60 : 90, image ? 45 : 8, List.of());
     }
 
+    private static boolean isImage(ChecklistTemplateItemCreateDTO item) {
+        return "PHOTO".equals(item.getItemType()) || "GPS".equals(item.getItemType());
+    }
+
     private static PdfPartDTO part(PdfPieceType type, String label, String icon, int width, int height) {
         return new PdfPartDTO(type, null, null, label, icon, width, height, List.of());
     }
 
-    private List<PdfPieceDTO> read(String content) {
+    List<PdfPieceDTO> read(String content) {
         List<PdfPieceDTO> pieces;
         try {
             pieces = objectMapper.readValue(content == null ? "" : content, PIECES);

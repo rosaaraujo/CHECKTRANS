@@ -8,7 +8,7 @@ Mismo ciclo de trabajo: cada punto se explica aquí con detalle cuando se pide y
 |---|---|---|---|---|---|
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones | Hecho | 16/12/2026 | 308 en verde | Probado también con PostgreSQL |
 | H2 | PDF básico de cualquier ejecución | Hecho | 16/12/2026 | 326 en verde | Probado en la imagen de producción |
-| H3 | PDF avanzado con diseño visual por lista | En curso (H3.1 hecho) | 16/12/2026 | 334 en verde | Script Flyway V12 |
+| H3 | PDF avanzado con diseño visual por lista | En curso (H3.1 y H3.2 hechos) | 16/12/2026 | 345 en verde | Script Flyway V12 |
 | H4 | Excel (XLSX) de una ejecución | Pendiente | | | |
 | H5 | Dashboard de indicadores con filtros | Pendiente | | | |
 
@@ -127,8 +127,8 @@ Cada una se pide, se prueba y se confirma por separado.
 | Subfase | Contenido | Estado |
 |---|---|---|
 | H3.1 | Diseñador: hoja A4, paleta con las partes de la lista, arrastrar, mover, cambiar de tamaño, borrar y guardar | Hecho, 16/12/2026 |
-| H3.2 | Generar el "PDF avanzado" con el diseño guardado y vista previa desde el diseñador | Pendiente |
-| H3.3 | Propiedades de cada pieza, varias páginas y textos e imágenes fijos | Pendiente |
+| H3.2 | Generar el "PDF avanzado" con el diseño guardado y vista previa desde el diseñador | Hecho, 16/12/2026 |
+| H3.3 | Propiedades de cada pieza y textos e imágenes fijos | Pendiente |
 | H3.4 | Copiar el diseño a otra lista y avisos al cambiar la versión de la lista | Pendiente |
 
 ### El diseñador
@@ -144,7 +144,7 @@ Cada una se pide, se prueba y se confirma por separado.
 - **Datos sueltos:** nombre y código de la lista, versión, número, estado, inicio y fin de la ejecución, cada cabecera, el inspector, la fecha y las observaciones de cada fase.
 - **Items sueltos:** la respuesta de un item, con o sin su descripción y sus observaciones. Las fotos y los mapas ocupan el hueco que se les dé, sin deformarse.
 - **Bloques:** la tabla completa de una fase o la de un elemento.
-- **Fijas:** texto, línea, recuadro e imagen. El número de página va en el pie.
+- **Fijas:** texto, línea, recuadro e imagen.
 
 ### Propiedades
 
@@ -152,8 +152,8 @@ Tamaño de letra, negrita, color, alineación, borde, fondo y si se muestra la e
 
 ### Decisiones propuestas
 
-1. **Contenido que no cabe:** se reduce la letra hasta 7 puntos. Si aun así no cabe, el hueco muestra el principio y "(sigue)", y el contenido completo va en hojas añadidas al final. No se pierde nada ni se tapan otras piezas.
-2. **Páginas:** hasta 10 por diseño.
+1. **Contenido que no cabe:** se reducen a la vez la letra, las filas y las fotos, hasta 4 puntos. Si aun así no cabe, el hueco muestra el principio y "(completo en el PDF básico)".
+2. **Páginas:** siempre una sola hoja (cambio pedido el 16/12/2026; antes, hasta 10 y hojas añadidas).
 3. **Versiones:** el diseño es de la lista, no de una versión. Reconoce cada parte por su código. Una parte que ya no existe queda en blanco en el PDF y marcada en el diseñador; una parte nueva aparece en la paleta como "sin colocar".
 4. **Copiar:** desde otra lista, conservando las piezas cuyos códigos coinciden. Las plantillas no llevan diseño.
 5. **Ejecuciones en curso:** también se descargan, con el aviso de que no son definitivas en todas las páginas.
@@ -174,10 +174,20 @@ Alto. Lo más delicado es que lo que se ve en la pantalla coincida con el PDF: l
 ### Notas de H3.1
 
 - El diseño se guarda en `pdf_layouts`, pero todavía no genera ningún PDF: eso es H3.2.
-- De momento, una sola página (`MAX_PAGES = 1`) y hasta 300 piezas. El diseño automático reduce la altura de las tablas para que quepan y avisa de las partes que se quedan fuera.
+- Una sola página (`MAX_PAGES = 1`) y hasta 300 piezas. El diseño automático busca la letra más grande que sirve para todas las tablas y reparte entre ellas toda la altura de la hoja.
 - Las piezas que se solapan se marcan en naranja y las que ya no existen en la lista, en rojo.
 - Guardar la hoja vacía deja la lista sin diseño. Si dos personas editan a la vez, la segunda recibe un aviso al guardar.
 - Añadido sobre lo explicado: botones "Deshacer" y "Vaciar", y aviso al salir con cambios sin guardar.
+
+### Notas de H3.2
+
+- `GET /executions/{id}/pdf/advanced`, para cualquier usuario. El botón "PDF avanzado" solo sale si la lista tiene diseño; sin diseño, la dirección responde 404.
+- `POST /checklists/{id}/pdf-layout/preview`, solo para administradores: abre el PDF de la hoja tal como está en pantalla, sin guardarla. Usa la última ejecución terminada de la versión actual; si no hay ninguna, una de muestra sin respuestas.
+- Cada pieza se mide antes de colocarla: 9,5 puntos (14 el nombre de la lista), bajando de medio en medio hasta 4. El PDF tiene siempre una hoja.
+- Las fases de la ejecución se emparejan con las de la lista por su orden, porque sus códigos son distintos (`I-01`).
+- El diseñador muestra la letra aproximada de cada pieza y marca en rojo las que no caben enteras. Al pulsar una parte de la paleta, se reduce si hace falta para entrar en el hueco libre.
+- Solo se leen las fotos y los mapas que usa el diseño.
+- `PdfRenderer` reúne la creación del PDF, común al básico y al avanzado.
 
 ### Fuera de H3
 
@@ -185,9 +195,24 @@ Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tama
 
 ### Tests y comprobación
 
-Guardar y validar el diseño, permisos, piezas en su posición exacta dentro del PDF, contenido largo, partes borradas, varias páginas, copia entre listas y el PDF básico sin cambios. A mano: diseñar una hoja completa y comparar la pantalla con el PDF, en la imagen de producción.
+Guardar y validar el diseño, permisos, piezas en su posición exacta dentro del PDF, contenido largo, partes borradas, copia entre listas y el PDF básico sin cambios. A mano: diseñar una hoja completa y comparar la pantalla con el PDF, en la imagen de producción.
 
 ## Comprobaciones
+
+Cambio a una sola hoja, 16/12/2026, en la misma imagen:
+
+- Lista de 34 items, con foto, mapa y 3 unidades: de 3 páginas pasa a 1, con las tablas a 6 y 7 puntos y todo su contenido.
+- Lista de 128 items en 10 fases y 40 cabeceras: 1 página en 2,8 s. Diez tablas no caben enteras; el diseñador lo avisa y el PDF remite al básico.
+- 20 descargas en tandas de 10, sin errores; la más lenta, 6,5 s.
+
+H3.2, primera versión con hojas añadidas, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16:
+
+- Diseño de 11 piezas con foto de 12 megapíxeles, mapa real y una tabla de 30 items: 3 páginas en 3,7 s, contando la consulta del mapa. Las piezas salen en la posición del diseñador, y las fotos y los mapas no se deforman.
+- 20 descargas en tandas de 10, sin errores; la más lenta, 7 s. No quedan archivos PDF en el servidor.
+- Ejecución en curso: lleva el aviso y las fases siguientes salen como pendientes.
+- Corregido durante la prueba: error al poner una foto dentro de la tabla de una fase, columnas de igual ancho, hojas añadidas cortadas por la derecha, imágenes pegadas al texto y falta del número de página.
+- A 390 px, los botones miden 44 px y no hay desplazamiento horizontal.
+- Sin comprobar: que la vista previa se abra en otra pestaña, porque el navegador de pruebas las bloquea. Su respuesta sí está comprobada.
 
 H3.1, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y una lista de 37 items:
 
