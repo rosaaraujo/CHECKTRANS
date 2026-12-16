@@ -21,6 +21,7 @@ import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionHeaderDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
+import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.dto.ExecutionCreateDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
@@ -30,6 +31,7 @@ import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.repository.ChecklistExecutionPhotoRepository;
 import es.araujo.checktrans.repository.ChecklistExecutionRepository;
 import es.araujo.checktrans.repository.ChecklistRepository;
+import es.araujo.checktrans.repository.SearchText;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,6 +55,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class ChecklistExecutionService {
+
+    private static final LocalDateTime FIRST_DATE = LocalDateTime.of(1900, 1, 1, 0, 0);
+
+    private static final LocalDateTime LAST_DATE = LocalDateTime.of(9999, 12, 31, 0, 0);
 
     private static final Logger log = LoggerFactory.getLogger(ChecklistExecutionService.class);
 
@@ -80,10 +86,14 @@ public class ChecklistExecutionService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ChecklistExecutionDTO> search(String inspector, ExecutionStatus status, Pageable pageable) {
-        List<ExecutionStatus> statuses = status != null ? List.of(status) : List.of(ExecutionStatus.values());
-        String name = inspector != null ? inspector.trim() : "";
-        return executionRepository.search(name, statuses, pageable)
+    public Page<ChecklistExecutionDTO> search(ExecutionFilterDTO filter, Pageable pageable) {
+        List<ExecutionStatus> statuses = filter.status() != null
+                ? List.of(filter.status())
+                : List.of(ExecutionStatus.values());
+        LocalDateTime from = filter.from() != null ? filter.from().atStartOfDay() : FIRST_DATE;
+        LocalDateTime until = filter.to() != null ? filter.to().plusDays(1).atStartOfDay() : LAST_DATE;
+        return executionRepository.search(SearchText.pattern(filter.text()), SearchText.pattern(filter.inspector()),
+                        statuses, from, until, pageable)
                 .map(this::toDTO);
     }
 

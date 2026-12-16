@@ -22,28 +22,41 @@
 
         <button type="button" class="btn btn-outline-primary w-100 mb-3 d-md-none" data-bs-toggle="collapse"
                 data-bs-target="#executionFilters" aria-controls="executionFilters"
-                th:attr="aria-expanded=${(inspector != null and !inspector.isEmpty()) or status != null}">
+                th:attr="aria-expanded=${filter.active}">
             <i class="fas fa-filter me-1"></i>Filtros
         </button>
         <div id="executionFilters" class="card card-checktrans mb-4 collapse d-md-block"
-             th:classappend="${(inspector != null and !inspector.isEmpty()) or status != null} ? 'show'">
+             th:classappend="${filter.active} ? 'show'">
             <div class="card-body">
                 <form th:action="@{/executions}" method="get" class="row g-3 align-items-end">
-                    <div class="col-md-5">
-                        <label for="inspector" class="form-label">Inspector</label>
-                        <input type="text" id="inspector" name="inspector" th:value="${inspector}"
-                               class="form-control" placeholder="Nombre del inspector...">
+                    <div class="col-12 col-md-6">
+                        <label for="text" class="form-label">Texto</label>
+                        <input type="text" id="text" name="text" th:value="${filter.text}" class="form-control"
+                               maxlength="100" placeholder="Lista, matrícula, respuesta, observaciones...">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-12 col-md-6">
+                        <label for="inspector" class="form-label">Inspector</label>
+                        <input type="text" id="inspector" name="inspector" th:value="${filter.inspector}"
+                               class="form-control" maxlength="100" placeholder="Nombre del inspector...">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="from" class="form-label">Desde</label>
+                        <input type="date" id="from" name="from" th:value="${filter.from}" class="form-control">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="to" class="form-label">Hasta</label>
+                        <input type="date" id="to" name="to" th:value="${filter.to}" class="form-control">
+                    </div>
+                    <div class="col-12 col-md-3">
                         <label for="status" class="form-label">Estado</label>
                         <select id="status" name="status" class="form-select">
                             <option value="">Todos</option>
                             <option th:each="option : ${statuses}" th:value="${option}"
-                                    th:selected="${option == status}"
+                                    th:selected="${option == filter.status}"
                                     th:text="${option.name() == 'IN_PROGRESS' ? 'En curso' : (option.name() == 'COMPLETED' ? 'Completada' : (option.name() == 'APPROVED' ? 'Aprobada' : 'Rechazada'))}">En curso</option>
                         </select>
                     </div>
-                    <div class="col-md-3 d-flex gap-2">
+                    <div class="col-12 col-md-3 d-flex gap-2">
                         <button type="submit" class="btn btn-primary flex-fill">
                             <i class="fas fa-search me-1"></i>Buscar
                         </button>
@@ -59,7 +72,7 @@
                     <div class="empty-state">
                         <i class="fas fa-play-circle"></i>
                         <h5>No hay ejecuciones</h5>
-                        <p th:text="${(inspector != null and !inspector.isEmpty()) or status != null} ? 'Ninguna ejecución coincide con la búsqueda' : 'Seleccione una lista de chequeo para iniciar una ejecución'">Seleccione una lista</p>
+                        <p th:text="${filter.active} ? (${filter.dateRangeInverted} ? 'La fecha «Desde» es posterior a «Hasta»' : 'Ninguna ejecución coincide con la búsqueda') : 'Seleccione una lista de chequeo para iniciar una ejecución'">Seleccione una lista</p>
                         <a th:href="@{/checklists}" class="btn btn-accent mt-2">
                             <i class="fas fa-list me-1"></i>Ir a Listas
                         </a>
@@ -119,27 +132,27 @@
                 <nav>
                     <ul class="pagination">
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=0)}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=0)}">
                                 <i class="fas fa-angle-double-left"></i>
                             </a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${executions.number - 1})}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${executions.number - 1})}">
                                 <i class="fas fa-angle-left"></i>
                             </a>
                         </li>
                         <li class="page-item" th:each="i : ${#numbers.sequence(0, executions.totalPages - 1)}"
                             th:classappend="${i == executions.number} ? 'active'">
-                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${i})}"
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${i})}"
                                th:text="${i + 1}">1</a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == executions.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${executions.number + 1})}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${executions.number + 1})}">
                                 <i class="fas fa-angle-right"></i>
                             </a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == executions.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(inspector=${inspector},status=${status},page=${executions.totalPages - 1})}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${executions.totalPages - 1})}">
                                 <i class="fas fa-angle-double-right"></i>
                             </a>
                         </li>

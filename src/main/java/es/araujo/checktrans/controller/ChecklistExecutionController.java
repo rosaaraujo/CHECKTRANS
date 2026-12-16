@@ -1,13 +1,16 @@
 package es.araujo.checktrans.controller;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Map;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
+import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
@@ -48,14 +51,17 @@ public class ChecklistExecutionController {
 
     @GetMapping
     public String list(@RequestParam(defaultValue = "0") int page,
+                       @RequestParam(required = false) String text,
                        @RequestParam(required = false) String inspector,
                        @RequestParam(required = false) ExecutionStatus status,
+                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        Model model) {
-        Page<ChecklistExecutionDTO> executions = executionService.search(inspector, status,
+        ExecutionFilterDTO filter = new ExecutionFilterDTO(text, inspector, status, from, to);
+        Page<ChecklistExecutionDTO> executions = executionService.search(filter,
                 PageRequest.of(page, 10, Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("executions", executions);
-        model.addAttribute("inspector", inspector);
-        model.addAttribute("status", status);
+        model.addAttribute("filter", filter);
         model.addAttribute("statuses", ExecutionStatus.values());
         return "execution/list";
     }
