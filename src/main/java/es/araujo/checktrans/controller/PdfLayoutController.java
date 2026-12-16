@@ -1,12 +1,15 @@
 package es.araujo.checktrans.controller;
 
 import es.araujo.checktrans.dto.PdfFileDTO;
+import es.araujo.checktrans.dto.PdfLayoutCopyDTO;
 import es.araujo.checktrans.dto.PdfLayoutDTO;
 import es.araujo.checktrans.dto.PdfLayoutImageDTO;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.PdfLayoutException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ExecutionPdfService;
+import es.araujo.checktrans.service.PdfLayoutChangeService;
+import es.araujo.checktrans.service.PdfLayoutCopyService;
 import es.araujo.checktrans.service.PdfLayoutService;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -39,11 +42,18 @@ public class PdfLayoutController {
 
     private final ExecutionPdfService pdfService;
 
+    private final PdfLayoutCopyService copyService;
+
+    private final PdfLayoutChangeService changeService;
+
     public PdfLayoutController(PdfLayoutService layoutService, ChecklistService checklistService,
-                               ExecutionPdfService pdfService) {
+                               ExecutionPdfService pdfService, PdfLayoutCopyService copyService,
+                               PdfLayoutChangeService changeService) {
         this.layoutService = layoutService;
         this.checklistService = checklistService;
         this.pdfService = pdfService;
+        this.copyService = copyService;
+        this.changeService = changeService;
     }
 
     @GetMapping
@@ -63,6 +73,18 @@ public class PdfLayoutController {
         }
         redirectAttributes.addFlashAttribute("success", "Diseño del PDF guardado");
         return "redirect:/checklists/" + id + "/pdf-layout";
+    }
+
+    @PostMapping("/copy")
+    public String copy(@PathVariable Long id, @RequestParam Long sourceId, Model model) {
+        try {
+            PdfLayoutCopyDTO copy = copyService.copy(id, sourceId);
+            model.addAttribute("copy", copy);
+            return form(id, copy.layout(), model);
+        } catch (PdfLayoutException e) {
+            model.addAttribute("copyError", e.getMessage());
+            return form(id, layoutService.find(id), model);
+        }
     }
 
     @PostMapping("/preview")
@@ -104,6 +126,8 @@ public class PdfLayoutController {
         model.addAttribute("checklist", checklistService.findById(id));
         model.addAttribute("pdfLayout", layout);
         model.addAttribute("groups", layoutService.findParts(id));
+        model.addAttribute("changes", changeService.find(id).orElse(null));
+        model.addAttribute("sources", copyService.findSources(id));
         return VIEW;
     }
 }

@@ -15,6 +15,10 @@ public record PdfPieceDTO(PdfPieceType type, String phase, String code, int page
         return style == null ? PdfPieceStyleDTO.NONE : style;
     }
 
+    public PdfPieceDTO withCode(String newCode) {
+        return new PdfPieceDTO(type, phase, newCode, page, x, y, width, height, text, style);
+    }
+
     public boolean drawnAsShape() {
         return type == PdfPieceType.LINE || type == PdfPieceType.BOX;
     }

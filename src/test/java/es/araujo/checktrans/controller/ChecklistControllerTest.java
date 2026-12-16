@@ -20,6 +20,7 @@ import es.araujo.checktrans.exception.ChecklistInUseException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
+import es.araujo.checktrans.service.PdfLayoutChangeService;
 import java.time.LocalDateTime;
 import java.util.List;
 import es.araujo.checktrans.dto.PhaseGroupDTO;
@@ -56,6 +57,9 @@ class ChecklistControllerTest {
 
     @MockitoBean
     private ChecklistService checklistService;
+
+    @MockitoBean
+    private PdfLayoutChangeService layoutChangeService;
 
     @MockitoBean
     private ChecklistTemplateService templateService;

@@ -37,6 +37,19 @@
         </div>
 
         <div class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}" data-layout-error></div>
+        <div class="alert alert-danger" role="alert" th:if="${copyError}" th:text="${copyError}"></div>
+        <div class="alert alert-success" role="status" th:if="${copy}" data-layout-unsaved>
+            Se ha copiado el dise&ntilde;o de <strong th:text="${copy.source}">Lista</strong>. Piezas copiadas: <span th:text="${copy.copied}">0</span>.
+            <span th:if="${copy.discarded > 0}">Descartadas, porque no existen en esta lista: <span th:text="${copy.discarded}">0</span>.</span>
+            Todav&iacute;a no est&aacute; guardado: rev&iacute;selo y pulse &laquo;Guardar&raquo;.
+        </div>
+        <div class="alert alert-warning" role="alert" th:if="${changes != null and copy == null}">
+            El dise&ntilde;o del PDF se hizo con la versi&oacute;n <span th:text="${changes.designedVersion}">1</span> de la lista y ahora est&aacute; en la <span th:text="${changes.currentVersion}">2</span>.
+            <div th:unless="${changes.newNames.isEmpty()}"><strong>Partes nuevas sin colocar:</strong> <span th:text="${#strings.listJoin(changes.newNames, '; ')}">Parte</span>.</div>
+            <div th:unless="${changes.missingNames.isEmpty()}"><strong>Partes que ya no existen:</strong> <span th:text="${#strings.listJoin(changes.missingNames, '; ')}">Parte</span>.</div>
+            Al guardar el dise&ntilde;o, este aviso desaparece.
+        </div>
+
         <div class="alert alert-info d-lg-none">El dise&ntilde;ador est&aacute; pensado para la pantalla de un ordenador.</div>
 
         <div class="row g-3">
@@ -54,6 +67,7 @@
                                         th:data-rows="${#strings.listJoin(part.rows, '&#10;')}" th:data-images="${#strings.listJoin(part.imageRows, ',')}" th:title="${part.label}">
                                     <i class="fas" th:classappend="${part.icon}"></i>
                                     <span th:text="${part.label}">Parte</span>
+                                    <span class="badge text-bg-warning layout-new" th:if="${changes != null and changes.newParts.contains(part)}">Nueva</span>
                                     <i class="fas fa-check layout-placed" title="Ya est&aacute; en la hoja"></i>
                                 </button>
                             </div>
@@ -163,6 +177,19 @@
                                 <i class="fas fa-trash me-1"></i>Quitar de la hoja
                             </button>
                         </div>
+                    </div>
+                </div>
+                <div class="card card-checktrans mt-3" th:unless="${sources.isEmpty()}">
+                    <div class="card-body p-3">
+                        <form th:action="@{/checklists/{id}/pdf-layout/copy(id=${checklist.id})}" method="post">
+                            <label class="form-label fw-bold mb-1" for="sourceId">Copiar el dise&ntilde;o de otra lista</label>
+                            <select class="form-select mb-2" id="sourceId" name="sourceId" required autocomplete="off">
+                                <option value="">Elija una lista</option>
+                                <option th:each="source : ${sources}" th:value="${source.checklistId}" th:text="|${source.code} - ${source.name}|">Lista</option>
+                            </select>
+                            <p class="text-muted small mb-2">Se copian las partes con el mismo c&oacute;digo, los textos y las im&aacute;genes. Sustituye lo que hay en la hoja, sin guardarlo.</p>
+                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-copy me-1"></i>Copiar</button>
+                        </form>
                     </div>
                 </div>
             </aside>

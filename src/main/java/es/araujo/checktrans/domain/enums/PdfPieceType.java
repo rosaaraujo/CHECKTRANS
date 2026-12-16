@@ -27,6 +27,10 @@ public enum PdfPieceType {
         };
     }
 
+    public boolean isFixed() {
+        return this == TEXT || this == LINE || this == BOX || this == IMAGE;
+    }
+
     public boolean needsCode() {
         return this == HEADER || this == ITEM || this == ELEMENT_TABLE || this == IMAGE;
     }

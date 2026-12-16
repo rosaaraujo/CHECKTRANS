@@ -32,7 +32,7 @@
     var imagePlace = null;
     var writing = false;
     var saved = JSON.stringify(pieces);
-    var restored = document.querySelector('[data-layout-error]') !== null;
+    var restored = document.querySelector('[data-layout-error], [data-layout-unsaved]') !== null;
     var history = [];
     var selected = -1;
     var sending = false;

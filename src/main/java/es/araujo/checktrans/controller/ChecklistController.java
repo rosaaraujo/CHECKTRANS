@@ -16,6 +16,7 @@ import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.service.ChecklistService;
 import es.araujo.checktrans.service.ChecklistTemplateService;
+import es.araujo.checktrans.service.PdfLayoutChangeService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -49,12 +50,16 @@ public class ChecklistController {
 
     private final ChecklistExecutionService executionService;
 
+    private final PdfLayoutChangeService layoutChangeService;
+
     public ChecklistController(ChecklistService checklistService,
                                 ChecklistTemplateService templateService,
-                                ChecklistExecutionService executionService) {
+                                ChecklistExecutionService executionService,
+                                PdfLayoutChangeService layoutChangeService) {
         this.checklistService = checklistService;
         this.templateService = templateService;
         this.executionService = executionService;
+        this.layoutChangeService = layoutChangeService;
     }
 
     @InitBinder("checklist")
@@ -146,6 +151,7 @@ public class ChecklistController {
         ChecklistDTO checklist = checklistService.findById(id);
         model.addAttribute("checklist", checklist);
         model.addAttribute("executions", executionService.findByChecklist(id));
+        model.addAttribute("layoutChanges", layoutChangeService.find(id).orElse(null));
 
         return VIEW_DETAIL;
     }

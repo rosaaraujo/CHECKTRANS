@@ -922,6 +922,14 @@ body {
     white-space: nowrap;
 }
 
+.layout-parts button .layout-new {
+    flex: none;
+}
+
+.layout-parts .placed .layout-new {
+    display: none;
+}
+
 .layout-parts button > i:first-child {
     width: 1rem;
     color: var(--color-primary);

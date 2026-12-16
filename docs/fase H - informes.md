@@ -8,7 +8,7 @@ Mismo ciclo de trabajo: cada punto se explica aquí con detalle cuando se pide y
 |---|---|---|---|---|---|
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones | Hecho | 16/12/2026 | 308 en verde | Probado también con PostgreSQL |
 | H2 | PDF básico de cualquier ejecución | Hecho | 16/12/2026 | 326 en verde | Probado en la imagen de producción |
-| H3 | PDF avanzado con diseño visual por lista | En curso (H3.1 a H3.3 hechos) | 16/12/2026 | 350 en verde | Scripts Flyway V12 y V13 |
+| H3 | PDF avanzado con diseño visual por lista | Hecho (H3.1 a H3.4) | 16/12/2026 | 356 en verde | Scripts Flyway V12 a V14 |
 | H4 | Excel (XLSX) de una ejecución | Pendiente | | | |
 | H5 | Dashboard de indicadores con filtros | Pendiente | | | |
 
@@ -129,7 +129,7 @@ Cada una se pide, se prueba y se confirma por separado.
 | H3.1 | Diseñador: hoja A4, paleta con las partes de la lista, arrastrar, mover, cambiar de tamaño, borrar y guardar | Hecho, 16/12/2026 |
 | H3.2 | Generar el "PDF avanzado" con el diseño guardado y vista previa desde el diseñador | Hecho, 16/12/2026 |
 | H3.3 | Propiedades de cada pieza y textos e imágenes fijos | Hecho, 16/12/2026 |
-| H3.4 | Copiar el diseño a otra lista y avisos al cambiar la versión de la lista | Pendiente |
+| H3.4 | Copiar el diseño a otra lista y avisos al cambiar la versión de la lista | Hecho, 16/12/2026 |
 
 ### El diseñador
 
@@ -199,6 +199,15 @@ Alto. Lo más delicado es que lo que se ve en la pantalla coincida con el PDF: l
 - El servidor valida colores, tamaños y textos, y no admite HTML.
 - El diseño automático sustituye toda la hoja, también los textos y las imágenes; lo avisa antes y se puede deshacer.
 
+### Notas de H3.4
+
+- La copia se pide desde la lista que recibe el diseño: se elige otra lista que ya tenga uno. Solo administradores.
+- Se copian las partes con el mismo código (fase e item, cabecera o elemento), con su posición y su aspecto, y todas las piezas fijas. Las demás se descartan y se dice cuántas.
+- La copia sustituye lo que hay en la hoja, pero no se guarda hasta pulsar "Guardar". Las imágenes se duplican: cada lista tiene las suyas.
+- Cada diseño recuerda la versión de la lista con la que se guardó (script Flyway V14). Los diseños anteriores toman la versión que tenga la lista al aplicar el script.
+- Si la lista cambia de versión y hay partes nuevas sin colocar o piezas que ya no existen, se avisa en el detalle de la lista (solo a administradores) y en el diseñador, donde las partes nuevas llevan la marca "Nueva". Al guardar el diseño, el aviso desaparece.
+- No se avisa de un item nuevo si la tabla de su fase ya está en la hoja, porque sale solo. Una fase nueva se nombra una vez.
+
 ### Fuera de H3
 
 Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tamaños; varios diseños por lista; fórmulas o condiciones; diseñar desde el móvil.
@@ -208,6 +217,12 @@ Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tama
 Guardar y validar el diseño, permisos, piezas en su posición exacta dentro del PDF, contenido largo, partes borradas, copia entre listas y el PDF básico sin cambios. A mano: diseñar una hoja completa y comparar la pantalla con el PDF, en la imagen de producción.
 
 ## Comprobaciones
+
+H3.4, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y dos listas:
+
+- Copiar el diseño de una lista con logotipo a otra más corta: 6 piezas copiadas y 2 descartadas, con su propia copia de la imagen, y se guarda bien.
+- Cambiar una cabecera crea la versión 2: el aviso sale en el detalle y en el diseñador, con la parte nueva marcada y la antigua como "Ya no existe". Al guardar, desaparece.
+- El script V14 rellena la versión de un diseño que ya existía.
 
 H3.3, 16/12/2026, en la misma imagen, con la lista de 34 items:
 

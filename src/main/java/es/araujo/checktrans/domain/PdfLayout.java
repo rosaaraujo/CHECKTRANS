@@ -24,6 +24,9 @@ public class PdfLayout extends AuthoredEntity {
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
+    @Column(name = "version_number")
+    private Integer versionNumber;
+
     public PdfLayout() {
     }
 
@@ -41,6 +44,14 @@ public class PdfLayout extends AuthoredEntity {
 
     public void setRevision(int revision) {
         this.revision = revision;
+    }
+
+    public Integer getVersionNumber() {
+        return versionNumber;
+    }
+
+    public void setVersionNumber(Integer versionNumber) {
+        this.versionNumber = versionNumber;
     }
 
     public String getContent() {

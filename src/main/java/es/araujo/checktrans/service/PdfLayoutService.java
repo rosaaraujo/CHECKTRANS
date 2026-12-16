@@ -3,6 +3,7 @@ package es.araujo.checktrans.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import es.araujo.checktrans.domain.ChecklistVersion;
 import es.araujo.checktrans.domain.PdfLayout;
 import es.araujo.checktrans.domain.PdfLayoutImage;
 import es.araujo.checktrans.domain.enums.PdfPieceType;
@@ -24,6 +25,7 @@ import es.araujo.checktrans.repository.PdfLayoutImageRepository;
 import es.araujo.checktrans.repository.PdfLayoutRepository;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -141,6 +143,14 @@ public class PdfLayoutService {
                 .collect(Collectors.toMap(image -> image.getId().toString(), PdfLayoutImage::getContent));
     }
 
+    Map<String, String> copyImages(Long sourceId, Long checklistId, List<PdfPieceDTO> pieces) {
+        imageRepository.deleteUnused(checklistId, usedImages(findPieces(checklistId)));
+        Map<String, String> copies = new HashMap<>();
+        findImages(sourceId, pieces).forEach((id, content) -> copies.put(id,
+                imageRepository.save(new PdfLayoutImage(checklistId, content)).getId().toString()));
+        return copies;
+    }
+
     private static Set<Long> usedImages(List<PdfPieceDTO> pieces) {
         Set<Long> used = new HashSet<>(Set.of(NO_IMAGE));
         pieces.stream()
@@ -168,6 +178,9 @@ public class PdfLayoutService {
         }
         layout.setRevision(dto.revision() + 1);
         layout.setContent(write(pieces));
+        layout.setVersionNumber(layout.getChecklist().getCurrentVersion()
+                .map(ChecklistVersion::getVersionNumber)
+                .orElse(null));
         try {
             layoutRepository.saveAndFlush(layout);
         } catch (DataIntegrityViolationException e) {
@@ -177,7 +190,10 @@ public class PdfLayoutService {
 
     @Transactional(readOnly = true)
     public List<PdfPartGroupDTO> findParts(Long checklistId) {
-        ChecklistEditDTO content = checklistService.findContent(checklistId);
+        return parts(checklistService.findContent(checklistId));
+    }
+
+    static List<PdfPartGroupDTO> parts(ChecklistEditDTO content) {
         List<PdfPartGroupDTO> groups = new ArrayList<>();
         groups.add(new PdfPartGroupDTO("Lista y ejecución", List.of(
                 part(PdfPieceType.LIST_NAME, "Nombre de la lista", "fa-heading", 190, 10),
@@ -311,7 +327,7 @@ public class PdfLayoutService {
         return start >= 0 && size >= MIN_SIZE && start + size <= limit + TOLERANCE;
     }
 
-    private String write(List<PdfPieceDTO> pieces) {
+    String write(List<PdfPieceDTO> pieces) {
         try {
             return objectMapper.writerFor(PIECES).writeValueAsString(pieces);
         } catch (JsonProcessingException e) {

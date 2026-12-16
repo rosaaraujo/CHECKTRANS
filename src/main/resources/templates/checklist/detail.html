@@ -38,6 +38,13 @@
             Hay una ejecuci&oacute;n en curso con una versi&oacute;n anterior. &laquo;Ejecutar Lista&raquo; abre esa ejecuci&oacute;n.
         </div>
 
+        <div class="alert alert-warning" role="alert" th:if="${layoutChanges}" sec:authorize="hasRole('ADMIN')">
+            El dise&ntilde;o del PDF se hizo con la versi&oacute;n <span th:text="${layoutChanges.designedVersion}">1</span> de la lista y ahora est&aacute; en la <span th:text="${layoutChanges.currentVersion}">2</span>.
+            <div th:unless="${layoutChanges.newNames.isEmpty()}"><strong>Partes nuevas sin colocar:</strong> <span th:text="${#strings.listJoin(layoutChanges.newNames, '; ')}">Parte</span>.</div>
+            <div th:unless="${layoutChanges.missingNames.isEmpty()}"><strong>Partes que ya no existen:</strong> <span th:text="${#strings.listJoin(layoutChanges.missingNames, '; ')}">Parte</span>.</div>
+            <a class="alert-link" th:href="@{/checklists/{id}/pdf-layout(id=${checklist.id})}">Revisar el dise&ntilde;o del PDF</a>
+        </div>
+
         <div class="row">
             <div class="col-md-8">
                 <div class="card card-checktrans mb-4">
