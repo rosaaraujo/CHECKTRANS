@@ -29,12 +29,20 @@
              th:classappend="${filter.active} ? 'show'">
             <div class="card-body">
                 <form th:action="@{/executions}" method="get" class="row g-3 align-items-end">
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-4">
                         <label for="text" class="form-label">Texto</label>
                         <input type="text" id="text" name="text" th:value="${filter.text}" class="form-control"
                                maxlength="100" placeholder="Lista, matrícula, respuesta, observaciones...">
                     </div>
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-4">
+                        <label for="checklistId" class="form-label">Lista</label>
+                        <select id="checklistId" name="checklistId" class="form-select">
+                            <option value="">Todas</option>
+                            <option th:each="list : ${lists}" th:value="${list.id}" th:selected="${list.id == filter.checklistId}"
+                                    th:text="|${list.code} - ${list.name}|">Lista</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
                         <label for="inspector" class="form-label">Inspector</label>
                         <input type="text" id="inspector" name="inspector" th:value="${filter.inspector}"
                                class="form-control" maxlength="100" placeholder="Nombre del inspector...">
@@ -73,7 +81,7 @@
                     <i class="fas fa-check-square me-1"></i><span>Marcar esta p&aacute;gina</span>
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-primary" data-all th:if="${executions.totalPages > 1}"
-                        th:data-url="@{/executions/ids(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to})}">
+                        th:data-url="@{/executions/ids(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},checklistId=${filter.checklistId})}">
                     <i class="fas fa-list-check me-1"></i><span th:text="${filter.active} ? |Marcar las ${executions.totalElements} filtradas| : |Marcar las ${executions.totalElements}|">Marcar todas</span>
                 </button>
                 <strong class="ms-md-auto" data-count role="status">0 marcadas</strong>
@@ -165,27 +173,27 @@
                 <nav>
                     <ul class="pagination flex-wrap justify-content-center">
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=0)}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},checklistId=${filter.checklistId},page=0)}">
                                 <i class="fas fa-angle-double-left"></i>
                             </a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${executions.number - 1})}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},checklistId=${filter.checklistId},page=${executions.number - 1})}">
                                 <i class="fas fa-angle-left"></i>
                             </a>
                         </li>
                         <li class="page-item" th:each="i : ${#numbers.sequence(0, executions.totalPages - 1)}"
                             th:classappend="${i == executions.number} ? 'active'">
-                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${i})}"
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},checklistId=${filter.checklistId},page=${i})}"
                                th:text="${i + 1}">1</a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == executions.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${executions.number + 1})}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},checklistId=${filter.checklistId},page=${executions.number + 1})}">
                                 <i class="fas fa-angle-right"></i>
                             </a>
                         </li>
                         <li class="page-item" th:classappend="${executions.number == executions.totalPages - 1} ? 'disabled'">
-                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=${executions.totalPages - 1})}">
+                            <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},checklistId=${filter.checklistId},page=${executions.totalPages - 1})}">
                                 <i class="fas fa-angle-double-right"></i>
                             </a>
                         </li>

@@ -78,13 +78,15 @@ public class ChecklistExecutionController {
                        @RequestParam(required = false) ExecutionStatus status,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                       @RequestParam(required = false) Long checklistId,
                        Model model) {
-        ExecutionFilterDTO filter = new ExecutionFilterDTO(text, inspector, status, from, to);
+        ExecutionFilterDTO filter = new ExecutionFilterDTO(text, inspector, status, from, to, checklistId);
         Page<ChecklistExecutionDTO> executions = executionService.search(filter,
                 PageRequest.of(page, 10, Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("executions", executions);
         model.addAttribute("filter", filter);
         model.addAttribute("statuses", ExecutionStatus.values());
+        model.addAttribute("lists", executionService.findLists());
         model.addAttribute("maxExcel", ExecutionExcelService.MAX_EXECUTIONS);
         model.addAttribute("designed", layoutService.findDesigned(executions.stream()
                 .map(ChecklistExecutionDTO::getChecklistId)
@@ -99,8 +101,9 @@ public class ChecklistExecutionController {
                           @RequestParam(required = false) String inspector,
                           @RequestParam(required = false) ExecutionStatus status,
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return executionService.findIds(new ExecutionFilterDTO(text, inspector, status, from, to),
+                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                          @RequestParam(required = false) Long checklistId) {
+        return executionService.findIds(new ExecutionFilterDTO(text, inspector, status, from, to, checklistId),
                 ExecutionExcelService.MAX_EXECUTIONS);
     }
 

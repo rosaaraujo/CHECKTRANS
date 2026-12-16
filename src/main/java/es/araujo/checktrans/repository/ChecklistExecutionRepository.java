@@ -21,7 +21,7 @@ public interface ChecklistExecutionRepository extends JpaRepository<ChecklistExe
     String INSPECTOR_MATCH = SearchText.LIKE + ":inspector" + SearchText.ESCAPE;
 
     @Query("select e from ChecklistExecution e join e.checklist c"
-            + " where e.status in :statuses"
+            + " where e.status in :statuses and (:checklistId = 0L or c.id = :checklistId)"
             + " and e.startDateTime >= :from and e.startDateTime < :until"
             + " and (:inspector = '' or exists (select p.id from ChecklistExecutionPhase p"
             + " where p.execution = e and " + SearchText.FOLD + "p.inspectorName" + INSPECTOR_MATCH + "))"
@@ -41,6 +41,7 @@ public interface ChecklistExecutionRepository extends JpaRepository<ChecklistExe
                                     @Param("statuses") Collection<ExecutionStatus> statuses,
                                     @Param("from") LocalDateTime from,
                                     @Param("until") LocalDateTime until,
+                                    @Param("checklistId") Long checklistId,
                                     Pageable pageable);
 
     List<ChecklistExecution> findByChecklistIdOrderByCreatedAtDescIdDesc(Long checklistId);
