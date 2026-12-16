@@ -143,7 +143,7 @@
 ### Fase 8 — Cabeceras de plantilla (Completada en parte)
 
 - Cabeceras de plantilla, creación de listas desde plantilla y relleno de cabeceras (Fase B)
-- Lo que quedaba pendiente (firma, PDF, Excel, filtro y dashboard) pasa a la Fase H
+- Lo que quedaba pendiente (firma, PDF, Excel, filtro y dashboard) pasa a las Fases K (firma) y H (el resto)
 
 ---
 
@@ -222,12 +222,13 @@ Detalle en `docs/despliegue.md`. G1 a G3 hechos: la aplicación está en el VPS 
 | Tarea | Contenido |
 |---|---|
 | H1 | Filtro por texto en el histórico de ejecuciones |
-| H2 | Firma digital en pantalla (antes del PDF, que la incluye) |
-| H3 | PDF de una ejecución |
-| H4 | Excel (XLSX) de una ejecución |
-| H5 | Dashboard de indicadores con filtros |
+| H2 | PDF de una ejecución |
+| H3 | Excel (XLSX) de una ejecución |
+| H4 | Dashboard de indicadores con filtros |
 
-Apache POI (Excel); iText o Flying Saucer (PDF). PDF con logo, tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), firma, números de página y versión y fecha al pie. La firma usa HTML5 Canvas y se guarda en Base64. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
+Apache POI (Excel); iText o Flying Saucer (PDF). PDF con tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), fotos y ubicaciones por decidir, números de página y versión y fecha al pie. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
+
+La firma, el logo y los demás tipos nuevos se añaden al PDF y al Excel en la Fase K.
 
 ## Fase I — Resto de la API (antes 10)
 | Tarea | Contenido |
@@ -245,6 +246,17 @@ Apache POI (Excel); iText o Flying Saucer (PDF). PDF con logo, tabla de cabecera
 | J2 | Alertas por email |
 | J3 | Webhooks |
 | J4 | Suscripciones por usuario |
+
+## Fase K — Nuevos tipos de items y cabeceras (nueva)
+| Tarea | Contenido |
+|---|---|
+| K1 | Items de tipo hora |
+| K2 | Items de tipo marcado (casilla) |
+| K3 | Items de tipo firma: se firma en pantalla con el dedo o el ratón |
+| K4 | Cabeceras de tipo cliente |
+| K5 | Cabeceras de tipo logo |
+
+Cada tipo se puede añadir al crear y al modificar plantillas y listas, en el editor clásico y en el constructor visual, y sale en los informes (H2 y H3) y en la API (Fase I). Detalle y seguimiento en `docs/fase K - nuevos tipos.md`.
 
 ---
 

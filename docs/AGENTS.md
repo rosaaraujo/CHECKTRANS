@@ -275,9 +275,10 @@ Detalle y tareas en `docs/roadmap.md`, en este orden:
 - **Fase E**: autenticación y autorización (E1-E6)
 - **Fase F**: cambios de diseño (F1-F4)
 - **Fase G**: despliegue en OVH con Easypanel (G1-G5)
-- **Fase H**: informes y dashboard (H1-H5)
+- **Fase H**: informes y dashboard (H1-H4)
 - **Fase I**: resto de la API (I1-I5)
 - **Fase J**: notificaciones y alertas (J1-J4)
+- **Fase K**: nuevos tipos de items y cabeceras (K1-K5)
 
 ## Diseño de UI (Implementado)
 - Server-side rendering con Thymeleaf, sin frameworks SPA
@@ -291,7 +292,7 @@ Detalle y tareas en `docs/roadmap.md`, en este orden:
 ## Fase Actual
 
 Fase E en curso: E1 (usuarios y roles), E2 (login), E3 (permisos), E4 (clave de la API), E5 (inspector conectado) y E6 (autoría) hechos; `docs/fase E - autenticacion.md`.
-**Después**: resto de la Fase E y Fases F a J
+**Después**: resto de la Fase E y Fases F a K
 
 ## Archivos Creados en Fase 4
 
