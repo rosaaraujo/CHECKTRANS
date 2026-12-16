@@ -21,7 +21,7 @@ Van de menor a mayor dificultad, y los items antes que las cabeceras. Cada punto
 - Rellenarlo al ejecutar, también en el móvil, y verlo en la inspección completada.
 - Si es obligatorio, no se puede completar la inspección sin él. En el logo no se aplica.
 - JSON de importación, `GET /api/verEjecucion` y el resto de la API (Fase I).
-- PDF (H2) y Excel (H3) de la ejecución, que se hacen antes, en la Fase H, sin estos tipos.
+- PDF básico (H2), PDF avanzado (H3) y Excel (H4) de la ejecución, que se hacen antes, en la Fase H, sin estos tipos.
 - Tests y, si cambia la base de datos, su script Flyway.
 
 ## Punto de partida

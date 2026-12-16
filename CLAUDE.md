@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Fase actual: Fase G (G1 a G3 hechos) y Fase H (H1 hecho)
+## Fase actual: Fase G (G1 a G3 hechos) y Fase H (H1 y H2 hechos)
 
 Detalle y seguimiento en `docs/fase G - despliegue.md` y `docs/fase H - informes.md`, con el mismo ciclo de trabajo.
 

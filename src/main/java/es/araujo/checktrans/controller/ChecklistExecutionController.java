@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -12,10 +14,12 @@ import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
+import es.araujo.checktrans.dto.PdfFileDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.exception.InvalidStatusTransitionException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.service.ExecutionPdfService;
 import es.araujo.checktrans.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,10 +46,14 @@ public class ChecklistExecutionController {
 
     private final ChecklistExecutionService executionService;
 
+    private final ExecutionPdfService pdfService;
+
     private final UserService userService;
 
-    public ChecklistExecutionController(ChecklistExecutionService executionService, UserService userService) {
+    public ChecklistExecutionController(ChecklistExecutionService executionService, ExecutionPdfService pdfService,
+                                        UserService userService) {
         this.executionService = executionService;
+        this.pdfService = pdfService;
         this.userService = userService;
     }
 
@@ -75,6 +83,16 @@ public class ChecklistExecutionController {
             model.addAttribute("inspectorLocked", hasRole("INSPECTOR"));
         }
         return "execution/detail";
+    }
+
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+        PdfFileDTO pdf = pdfService.basic(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(pdf.name()).build().toString())
+                .body(pdf.content());
     }
 
     @PostMapping("/start/{checklistId}")

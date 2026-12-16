@@ -121,6 +121,10 @@
                                        class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-eye"></i><span class="d-md-none ms-1">Abrir</span>
                                     </a>
+                                    <a th:href="@{/executions/{id}/pdf(id=${exec.id})}" title="PDF básico" aria-label="PDF básico"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-file-pdf"></i><span class="d-md-none ms-1">PDF básico</span>
+                                    </a>
                                 </td>
                             </tr>
                         </tbody>

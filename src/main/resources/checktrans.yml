@@ -17,3 +17,6 @@ checktrans:
     max-items: 50
     max-observations-length: 2000
     allowed-status: DRAFT, COMPLETED, APPROVED, REJECTED
+  map:
+    tile-url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+    user-agent: inspection-checklist-pdf/1.0
