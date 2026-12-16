@@ -67,7 +67,7 @@ public class ExecutionPdfService {
         ChecklistExecutionDTO execution = executionService.findById(executionId);
         List<PdfPieceDTO> pieces = layoutService.findPieces(execution.getChecklistId());
         if (pieces.isEmpty()) {
-            throw new ResourceNotFoundException("PdfLayout", execution.getChecklistId());
+            throw new ResourceNotFoundException("La lista no tiene dise\u00f1o de PDF avanzado");
         }
         return advanced(execution, executionService.findInspectionsByListPhase(executionId), pieces);
     }

@@ -4,18 +4,14 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
-import es.araujo.checktrans.dto.ExcelFileDTO;
 import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
-import es.araujo.checktrans.dto.PdfFileDTO;
 import es.araujo.checktrans.exception.ExcelExportException;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
@@ -48,9 +44,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ChecklistExecutionController {
 
     private static final Logger log = LoggerFactory.getLogger(ChecklistExecutionController.class);
-
-    private static final MediaType XLSX = MediaType.parseMediaType(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     private final ChecklistExecutionService executionService;
 
@@ -110,8 +103,7 @@ public class ChecklistExecutionController {
     @GetMapping("/excel")
     public Object excel(@RequestParam(defaultValue = "") List<Long> ids, RedirectAttributes redirectAttributes) {
         try {
-            ExcelFileDTO excel = excelService.export(ids);
-            return download(excel.name(), excel.content(), XLSX);
+            return FileResponse.of(excelService.export(ids));
         } catch (ExcelExportException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/executions";
@@ -132,24 +124,12 @@ public class ChecklistExecutionController {
 
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
-        return download(pdfService.basic(id));
+        return FileResponse.of(pdfService.basic(id));
     }
 
     @GetMapping("/{id}/pdf/advanced")
     public ResponseEntity<byte[]> advancedPdf(@PathVariable Long id) {
-        return download(pdfService.advanced(id));
-    }
-
-    private static ResponseEntity<byte[]> download(PdfFileDTO pdf) {
-        return download(pdf.name(), pdf.content(), MediaType.APPLICATION_PDF);
-    }
-
-    private static ResponseEntity<byte[]> download(String name, byte[] content, MediaType type) {
-        return ResponseEntity.ok()
-                .contentType(type)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(name).build().toString())
-                .body(content);
+        return FileResponse.of(pdfService.advanced(id));
     }
 
     @PostMapping("/start/{checklistId}")
