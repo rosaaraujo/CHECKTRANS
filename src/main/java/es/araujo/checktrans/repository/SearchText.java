@@ -12,11 +12,11 @@ public final class SearchText {
 
     static final String PLAIN = "AAAAEEEEIIIIOOOOUUUUaaaaeeeeiiiioooouuuu";
 
-    static final String FOLD = "lower(translate(";
+    public static final String FOLD = "lower(translate(";
 
-    static final String LIKE = ", '" + ACCENTED + "', '" + PLAIN + "')) like ";
+    public static final String LIKE = ", '" + ACCENTED + "', '" + PLAIN + "')) like ";
 
-    static final String ESCAPE = " escape '!' ";
+    public static final String ESCAPE = " escape '!' ";
 
     private SearchText() {
     }

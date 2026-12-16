@@ -15,6 +15,9 @@ import es.araujo.checktrans.dto.ChecklistTemplateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateHeaderCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateItemCreateDTO;
 import es.araujo.checktrans.dto.ChecklistTemplateVersionDTO;
+import es.araujo.checktrans.dto.ContentViewDTO;
+import es.araujo.checktrans.dto.TemplateViewDTO;
+import es.araujo.checktrans.repository.SearchText;
 import es.araujo.checktrans.exception.ConcurrentTemplateChangeException;
 import es.araujo.checktrans.exception.DuplicateCodeException;
 import es.araujo.checktrans.exception.ResourceNotFoundException;
@@ -24,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import org.slf4j.Logger;
@@ -161,6 +165,19 @@ public class ChecklistTemplateService {
         return templateRepository
                 .findByNameContainingIgnoreCase(name, pageable)
                 .map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ChecklistTemplateDTO> search(String text, Collection<Boolean> states, Pageable pageable) {
+        return templateRepository.search(SearchText.pattern(text), states, pageable).map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public TemplateViewDTO findView(Long id) {
+        ChecklistTemplate template = templateRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna plantilla con el id " + id));
+        return TemplateViewDTO.detail(toDTO(template),
+                ContentViewDTO.from(toContent(template, findActiveVersion(template))));
     }
 
     @Transactional(readOnly = true)

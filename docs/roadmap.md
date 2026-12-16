@@ -236,9 +236,11 @@ La firma, el logo y los demás tipos nuevos se añaden al PDF y al Excel en la F
 |---|---|
 | I1 | Consultar y listar plantillas |
 | I2 | Consultar y listar listas |
-| I3 | Buscar ejecuciones |
+| I3 | Buscar ejecuciones y descargar sus informes (PDF y Excel) |
 | I4 | Rellenar y completar inspecciones |
 | I5 | Documentación OpenAPI/Swagger |
+
+Detalle y seguimiento en `docs/fase I - API.md`.
 
 ## Fase J — Notificaciones y alertas (antes 11)
 | Tarea | Contenido |
@@ -283,7 +285,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G3 hechos) y H (H1 a H5, completada)
+**Fase activa:** G (G1 a G3 hechos) e I (I1 hecho)
 **Siguiente tarea:** cerrar G4 (falta comprobar la copia nocturna); después, H2
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 308 tests, BUILD SUCCESS
