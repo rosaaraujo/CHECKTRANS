@@ -549,6 +549,47 @@ body {
     }
 }
 
+.selection-bar {
+    position: sticky;
+    top: .5rem;
+    z-index: 5;
+}
+
+@media (max-width: 767.98px) {
+    .selection-bar .card-body {
+        display: grid !important;
+        grid-template-columns: 1fr auto auto;
+        padding: .5rem;
+    }
+
+    .selection-bar [data-page],
+    .selection-bar [data-message] {
+        grid-column: 1 / -1;
+    }
+
+    .selection-bar [data-page]:has(+ [data-all]) {
+        grid-column: 1;
+    }
+
+    .selection-bar [data-all] {
+        grid-column: 2 / -1;
+    }
+}
+
+.execution-select {
+    display: flex;
+    gap: .75rem;
+    cursor: pointer;
+}
+
+.execution-select .form-check-input {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: .1rem;
+    border-color: var(--color-muted);
+}
+
 .builder-pieces {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

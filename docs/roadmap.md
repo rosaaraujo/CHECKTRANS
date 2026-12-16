@@ -224,10 +224,10 @@ Detalle en `docs/despliegue.md`. G1 a G3 hechos: la aplicación está en el VPS 
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones (hecho) |
 | H2 | PDF básico de cualquier ejecución, con un diseño fijo (hecho) |
 | H3 | PDF avanzado: el administrador diseña el formato de una lista arrastrando sus partes a una hoja A4 |
-| H4 | Excel (XLSX) de una ejecución |
+| H4 | Excel (XLSX) con las ejecuciones marcadas en el histórico |
 | H5 | Dashboard de indicadores con filtros |
 
-Apache POI (Excel); Flying Saucer con OpenPDF (PDF). PDF con tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), fotos y ubicaciones, números de página y versión y fecha al pie. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
+fastexcel (Excel); Flying Saucer con OpenPDF (PDF). PDF con tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), fotos y ubicaciones, números de página y versión y fecha al pie. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
 
 La firma, el logo y los demás tipos nuevos se añaden al PDF y al Excel en la Fase K.
 
@@ -283,7 +283,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G3 hechos) y H (H1 a H3 hechos)
+**Fase activa:** G (G1 a G3 hechos) y H (H1 a H4 hechos)
 **Siguiente tarea:** cerrar G4 (falta comprobar la copia nocturna); después, H2
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 308 tests, BUILD SUCCESS

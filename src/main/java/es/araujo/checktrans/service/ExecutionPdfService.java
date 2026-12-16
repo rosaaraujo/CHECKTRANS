@@ -59,7 +59,7 @@ public class ExecutionPdfService {
         synchronized (renderLock) {
             Map<String, PdfPhotoDTO> photos = photos(items);
             context.setVariable("photos", photos);
-            return new PdfFileDTO(fileName(execution), renderer.render("basic", context, images(photos, maps)));
+            return new PdfFileDTO(ExecutionFileName.of(execution, ".pdf"), renderer.render("basic", context, images(photos, maps)));
         }
     }
 
@@ -107,7 +107,7 @@ public class ExecutionPdfService {
             context.setVariable("inProgress", execution.getStatus() == ExecutionStatus.IN_PROGRESS);
             context.setVariable("shapes", pieces.stream().filter(PdfPieceDTO::drawnAsShape).toList());
             context.setVariable("pieces", placed);
-            return new PdfFileDTO(fileName(execution), renderer.render("advanced", context, images));
+            return new PdfFileDTO(ExecutionFileName.of(execution, ".pdf"), renderer.render("advanced", context, images));
         }
     }
 
@@ -173,12 +173,5 @@ public class ExecutionPdfService {
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
-    }
-
-    private static String fileName(ChecklistExecutionDTO execution) {
-        return execution.getChecklistCode().replaceAll("[^A-Za-z0-9-]", "_")
-                + "_" + (execution.getId() == null ? "muestra" : execution.getId())
-                + "_" + execution.getStartDateTime().toLocalDate()
-                + ".pdf";
     }
 }
