@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - Dise&ntilde;o del PDF</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists}">Listas</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists/{id}(id=${checklist.id})}" th:text="${checklist.code}">CT-001</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Dise&ntilde;o del PDF</li>
+                    </ol>
+                </nav>
+                <h1>Dise&ntilde;o del PDF</h1>
+                <p class="text-muted mb-0" th:text="${checklist.name}">Lista</p>
+            </div>
+            <form th:action="@{/checklists/{id}/pdf-layout(id=${checklist.id})}" method="post" data-layout-form
+                  class="page-actions d-flex gap-2">
+                <input type="hidden" name="revision" th:value="${pdfLayout.revision}" autocomplete="off">
+                <input type="hidden" name="content" th:value="${pdfLayout.content}" autocomplete="off">
+                <a th:href="@{/checklists/{id}(id=${checklist.id})}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Volver
+                </a>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Guardar</button>
+            </form>
+        </div>
+
+        <div class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}" data-layout-error></div>
+        <div class="alert alert-info d-lg-none">El dise&ntilde;ador est&aacute; pensado para la pantalla de un ordenador.</div>
+
+        <div class="row g-3">
+            <aside class="col-lg-3">
+                <div class="card card-checktrans layout-panel">
+                    <div class="card-body p-3">
+                        <p class="small text-muted mb-2">Arrastre una parte a la hoja, o p&uacute;lsela para a&ntilde;adirla.</p>
+                        <details class="mb-2" th:each="group, g : ${groups}" th:attr="open=${g.index lt 2 ? 'open' : null}">
+                            <summary class="fw-bold" th:text="${group.name}">Grupo</summary>
+                            <div class="layout-parts">
+                                <button type="button" th:each="part : ${group.parts}" data-part
+                                        th:data-type="${part.type}" th:data-phase="${part.phase}" th:data-code="${part.code}"
+                                        th:data-label="${part.label}" th:data-group="${part.phase != null ? group.name : null}"
+                                        th:data-width="${part.width}" th:data-height="${part.height}"
+                                        th:data-rows="${#strings.listJoin(part.rows, '&#10;')}" th:title="${part.label}">
+                                    <i class="fas" th:classappend="${part.icon}"></i>
+                                    <span th:text="${part.label}">Parte</span>
+                                    <i class="fas fa-check layout-placed" title="Ya est&aacute; en la hoja"></i>
+                                </button>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="col-lg-6">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-auto>
+                        <i class="fas fa-wand-magic-sparkles me-1"></i>Dise&ntilde;o autom&aacute;tico
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-undo disabled>
+                        <i class="fas fa-undo me-1"></i>Deshacer
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-clear>
+                        <i class="fas fa-eraser me-1"></i>Vaciar
+                    </button>
+                    <div class="form-check ms-auto mb-0">
+                        <input type="checkbox" class="form-check-input" id="snap" checked data-snap autocomplete="off">
+                        <label class="form-check-label small" for="snap">Ajustar a la cuadr&iacute;cula</label>
+                    </div>
+                </div>
+                <div class="small mb-2 layout-message" role="status" data-layout-message></div>
+                <div class="layout-sheet snapping" data-sheet role="group" aria-label="Hoja A4"></div>
+            </div>
+
+            <aside class="col-lg-3">
+                <div class="card card-checktrans layout-panel">
+                    <div class="card-body p-3">
+                        <p class="text-muted small mb-0" data-nothing>Elija una pieza de la hoja para ver su posici&oacute;n y su tama&ntilde;o.</p>
+                        <div class="d-none" data-properties>
+                            <p class="fw-bold mb-2" data-name></p>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceX">Izquierda (mm)</label>
+                                    <input type="number" class="form-control" id="pieceX" step="0.1" min="0" max="205" data-field="x">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceY">Arriba (mm)</label>
+                                    <input type="number" class="form-control" id="pieceY" step="0.1" min="0" max="292" data-field="y">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceWidth">Ancho (mm)</label>
+                                    <input type="number" class="form-control" id="pieceWidth" step="0.1" min="5" max="210" data-field="width">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceHeight">Alto (mm)</label>
+                                    <input type="number" class="form-control" id="pieceHeight" step="0.1" min="5" max="297" data-field="height">
+                                </div>
+                            </div>
+                            <p class="text-muted small mt-2 mb-2">Con las flechas del teclado se mueve 1 mm; con May&uacute;s, 5 mm.</p>
+                            <button type="button" class="btn btn-outline-danger w-100" data-remove>
+                                <i class="fas fa-trash me-1"></i>Quitar de la hoja
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <script th:src="@{/js/pdf-layout.js}"></script>
+    </div>
+</body>
+</html>

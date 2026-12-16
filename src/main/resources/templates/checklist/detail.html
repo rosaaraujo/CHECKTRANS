@@ -201,6 +201,9 @@
                         <a th:href="@{/checklists/{id}/edit(id=${checklist.id})}" sec:authorize="hasRole('ADMIN')" class="btn btn-primary w-100 mb-2">
                             <i class="fas fa-edit me-1"></i>Editar
                         </a>
+                        <a th:href="@{/checklists/{id}/pdf-layout(id=${checklist.id})}" sec:authorize="hasRole('ADMIN')" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="fas fa-file-pdf me-1"></i>Dise&ntilde;o del PDF
+                        </a>
                         <a th:href="@{/checklists/{id}/versions(id=${checklist.id})}" class="btn btn-outline-secondary w-100 mb-2">
                             <i class="fas fa-history me-1"></i>Versiones
                         </a>

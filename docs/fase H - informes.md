@@ -8,7 +8,7 @@ Mismo ciclo de trabajo: cada punto se explica aquí con detalle cuando se pide y
 |---|---|---|---|---|---|
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones | Hecho | 16/12/2026 | 308 en verde | Probado también con PostgreSQL |
 | H2 | PDF básico de cualquier ejecución | Hecho | 16/12/2026 | 326 en verde | Probado en la imagen de producción |
-| H3 | PDF avanzado con diseño visual por lista | Pendiente | | | |
+| H3 | PDF avanzado con diseño visual por lista | En curso (H3.1 hecho) | 16/12/2026 | 334 en verde | Script Flyway V12 |
 | H4 | Excel (XLSX) de una ejecución | Pendiente | | | |
 | H5 | Dashboard de indicadores con filtros | Pendiente | | | |
 
@@ -118,20 +118,84 @@ Contenido del PDF por texto (acentos, colores de resultado, sin respuesta, eleme
 
 ## H3: PDF avanzado
 
-Añadido el 16/12/2026. Se explicará con detalle cuando se pida.
+Objetivo: que el administrador decida cómo sale el PDF de cada lista, colocando sus partes sobre una hoja A4. El PDF básico sigue disponible para todas.
 
-El administrador diseña, para cada lista, cómo sale su PDF: arrastra las partes de la lista (título, cabeceras, fases, items, observaciones, fotos, textos fijos...) a una hoja que simula un A4 y coloca cada una en el punto que quiera. Las ejecuciones de una lista con diseño ofrecen "PDF avanzado" además del básico.
+### Subfases
 
-### Por decidir al explicarlo
+Cada una se pide, se prueba y se confirma por separado.
 
-- Qué pasa cuando el contenido no cabe en el hueco (observaciones largas, muchas unidades de un elemento): recortar, reducir la letra o seguir en otra página.
-- Cuántas páginas puede tener el diseño.
-- Qué ocurre con el diseño cuando la lista cambia de versión.
-- Si el diseño se puede copiar a otra lista o partir del de la plantilla.
+| Subfase | Contenido | Estado |
+|---|---|---|
+| H3.1 | Diseñador: hoja A4, paleta con las partes de la lista, arrastrar, mover, cambiar de tamaño, borrar y guardar | Hecho, 16/12/2026 |
+| H3.2 | Generar el "PDF avanzado" con el diseño guardado y vista previa desde el diseñador | Pendiente |
+| H3.3 | Propiedades de cada pieza, varias páginas y textos e imágenes fijos | Pendiente |
+| H3.4 | Copiar el diseño a otra lista y avisos al cambiar la versión de la lista | Pendiente |
 
-Es el punto más grande de la fase; al explicarlo se verá si conviene dividirlo.
+### El diseñador
+
+- Pantalla nueva, "Diseño del PDF", en cada lista. Solo para administradores.
+- A la izquierda, la paleta; en el centro, la hoja A4 a escala con cuadrícula; a la derecha, las propiedades de la pieza elegida.
+- Las piezas se arrastran a la hoja, se mueven y se estiran desde las esquinas. Se ajustan a una cuadrícula de 5 mm, que se puede desactivar. La posición y el tamaño también se pueden escribir en milímetros.
+- Botón "Empezar con un diseño automático", que coloca todas las partes en orden, para no partir de una hoja vacía.
+- Pensado para ordenador. Descargar el PDF funciona en cualquier dispositivo.
+
+### Piezas
+
+- **Datos sueltos:** nombre y código de la lista, versión, número, estado, inicio y fin de la ejecución, cada cabecera, el inspector, la fecha y las observaciones de cada fase.
+- **Items sueltos:** la respuesta de un item, con o sin su descripción y sus observaciones. Las fotos y los mapas ocupan el hueco que se les dé, sin deformarse.
+- **Bloques:** la tabla completa de una fase o la de un elemento.
+- **Fijas:** texto, línea, recuadro e imagen. El número de página va en el pie.
+
+### Propiedades
+
+Tamaño de letra, negrita, color, alineación, borde, fondo y si se muestra la etiqueta delante del valor.
+
+### Decisiones propuestas
+
+1. **Contenido que no cabe:** se reduce la letra hasta 7 puntos. Si aun así no cabe, el hueco muestra el principio y "(sigue)", y el contenido completo va en hojas añadidas al final. No se pierde nada ni se tapan otras piezas.
+2. **Páginas:** hasta 10 por diseño.
+3. **Versiones:** el diseño es de la lista, no de una versión. Reconoce cada parte por su código. Una parte que ya no existe queda en blanco en el PDF y marcada en el diseñador; una parte nueva aparece en la paleta como "sin colocar".
+4. **Copiar:** desde otra lista, conservando las piezas cuyos códigos coinciden. Las plantillas no llevan diseño.
+5. **Ejecuciones en curso:** también se descargan, con el aviso de que no son definitivas en todas las páginas.
+6. **Ejecuciones antiguas:** usan el diseño actual de la lista.
+
+### Código
+
+- Tabla `pdf_layouts`, una fila por lista, con el diseño en JSON (script Flyway V12), y su autoría.
+- `PdfLayoutService`, controlador en `/checklists/{id}/pdf-layout` y `GET /executions/{id}/pdf/advanced`.
+- Diseñador en Vanilla JS, sin librerías nuevas.
+- El servidor valida el diseño: tipos de pieza conocidos, dentro de la hoja y con un máximo de piezas. No se admite HTML escrito por el usuario.
+- Reutiliza del H2 la creación del PDF, las fotos, los mapas y los límites de memoria. El PDF tampoco se guarda.
+
+### Riesgos
+
+Alto. Lo más delicado es que lo que se ve en la pantalla coincida con el PDF: la letra será la misma en los dos y la vista previa generará el PDF real.
+
+### Notas de H3.1
+
+- El diseño se guarda en `pdf_layouts`, pero todavía no genera ningún PDF: eso es H3.2.
+- De momento, una sola página (`MAX_PAGES = 1`) y hasta 300 piezas. El diseño automático reduce la altura de las tablas para que quepan y avisa de las partes que se quedan fuera.
+- Las piezas que se solapan se marcan en naranja y las que ya no existen en la lista, en rojo.
+- Guardar la hoja vacía deja la lista sin diseño. Si dos personas editan a la vez, la segunda recibe un aviso al guardar.
+- Añadido sobre lo explicado: botones "Deshacer" y "Vaciar", y aviso al salir con cambios sin guardar.
+
+### Fuera de H3
+
+Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tamaños; varios diseños por lista; fórmulas o condiciones; diseñar desde el móvil.
+
+### Tests y comprobación
+
+Guardar y validar el diseño, permisos, piezas en su posición exacta dentro del PDF, contenido largo, partes borradas, varias páginas, copia entre listas y el PDF básico sin cambios. A mano: diseñar una hoja completa y comparar la pantalla con el PDF, en la imagen de producción.
 
 ## Comprobaciones
+
+H3.1, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y una lista de 37 items:
+
+- Las 12 migraciones se aplican. El diseño automático coloca 9 piezas sin solaparlas.
+- Con el ratón: arrastrar desde la paleta, mover y estirar, con ajuste a 5 mm. Con el teclado, 1 mm por pulsación. Deshacer devuelve cada paso.
+- Guardar y volver a abrir conserva las 11 piezas. Tras quitar una cabecera de la lista, su pieza sale como "Ya no existe".
+- Corregido durante la prueba: la hoja se desplazaba al desaparecer el mensaje superior.
+- A 390 px avisa de que está pensado para ordenador y no hay desplazamiento horizontal.
 
 H2, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16:
 
