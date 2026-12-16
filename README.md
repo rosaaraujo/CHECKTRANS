@@ -77,4 +77,15 @@ es.araujo.checktrans
 
 ## Licencia
 
-Uso interno corporativo.
+[MIT](LICENSE). Copyright (c) 2026 MARÍA ROSA ARAÚJO VICENTE.
+
+## Author
+
+Developed and maintained by MARÍA ROSA ARAÚJO VICENTE
+
+Original repository:
+https://github.com/rosaaraujo/CHECKTRANS
+
+If you use, modify or redistribute this software,
+please preserve the original copyright notice
+and MIT license.
