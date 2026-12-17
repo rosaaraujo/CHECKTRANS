@@ -7,7 +7,7 @@ Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
 | G1 | Configuración de producción: variables, contraseñas y zona horaria | Hecho | 14/12/2026 | 280 en verde | Probado con la imagen en contenedores aparte |
 | G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Hecho | 15/12/2026 | Sin cambios de código | Base vacía; en marcha sin dominio |
 | G3 | Dominio y HTTPS | Hecho | 15/12/2026 | Sin cambios de código | Subdominio de Easypanel con HTTPS; puerto de destino 8080 |
-| G4 | Copias de seguridad y prueba de restauración | En curso | 15/12/2026 | Sin cambios de código | Copia diaria en el VPS y restauración probada; falta la copia automática fuera del VPS |
+| G4 | Copias de seguridad y prueba de restauración | Hecho | 17/12/2026 | Sin cambios de código | Copia diaria en el VPS, descarga automática al equipo de la propietaria y restauración probada |
 | G5 | Despliegue automático desde `main` | Pendiente | | | |
 
 ## G1: configuración de producción
@@ -222,8 +222,9 @@ La dirección del VPS y la clave no se guardan en el repositorio.
 - Con el cron de Easypanel cada 5 minutos tampoco se hace ninguna copia: en esta instalación solo funciona el botón manual. No se ha confirmado la causa; su documentación indica que las programadas pueden exigir licencia.
 - Se sustituye por `scripts/copia-diaria.sh`, lanzado por `cron` en el VPS a las 02:00 UTC, en la misma carpeta y con 14 copias. Probado en el equipo con un `docker` simulado: copia idéntica, retención, y sin restos ni borrados si el volcado falla, sale vacío o la base está parada.
 - 16/12/2026, script instalado en el VPS y lanzado a mano: `OK`, 547.689 bytes. La tarea del equipo descarga esa misma copia nueva y la da por válida.
+- 17/12/2026, las dos copias se hacen solas: la del VPS a las 02:00 UTC (`OK`, 547.685 bytes) y la descarga, lanzada por el Programador de tareas, con el mismo tamaño. La descarga empezó a las 10:42 en vez de a las 09:00; no se ha averiguado la causa.
+- La copia descargada ese día se restaura sin errores en una base PostgreSQL 16 desechable: 1 plantilla, 1 lista, 3 ejecuciones, 3 fotos y 2 usuarios.
 
-### Pendiente
+### Sin probar
 
-- Comprobar el 17/12/2026 que la copia de la noche y la descarga de las 09:00 se han hecho solas.
 - La restauración en el propio VPS no se ha probado, ni el botón de restaurar de Easypanel.

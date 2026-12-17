@@ -216,7 +216,7 @@ Supuestos: el constructor es una pantalla nueva y el editor actual se mantiene; 
 | G4 | Copias de seguridad y prueba de restauración |
 | G5 | Despliegue automático desde `main` |
 
-Detalle en `docs/despliegue.md`. G1 a G3 hechos: la aplicación está en el VPS con HTTPS.
+Detalle en `docs/despliegue.md`. G1 a G4 hechos: la aplicación está en el VPS con HTTPS y copias de seguridad diarias.
 
 ## Fase H — Informes y dashboard (antes 8)
 | Tarea | Contenido |
