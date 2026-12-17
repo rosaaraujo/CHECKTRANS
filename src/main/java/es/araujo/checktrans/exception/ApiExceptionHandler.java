@@ -3,6 +3,7 @@ package es.araujo.checktrans.exception;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import es.araujo.checktrans.controller.ExecutionApiController;
 import es.araujo.checktrans.controller.ImportController;
+import es.araujo.checktrans.controller.TemplateApiController;
 import es.araujo.checktrans.dto.ApiErrorDTO;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -20,7 +21,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = {ImportController.class, ExecutionApiController.class})
+@RestControllerAdvice(assignableTypes = {ImportController.class, ExecutionApiController.class,
+        TemplateApiController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class ApiExceptionHandler {
 
@@ -68,6 +70,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorDTO> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return response(HttpStatus.BAD_REQUEST, "El valor de '" + ex.getName() + "' no es v\u00e1lido", Map.of());
+    }
+
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<ApiErrorDTO> handleInvalidParameter(InvalidParameterException ex) {
+        return response(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
