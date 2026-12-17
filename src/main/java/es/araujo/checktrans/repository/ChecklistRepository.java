@@ -17,5 +17,10 @@ public interface ChecklistRepository extends JpaRepository<Checklist, Long> {
     @Query("select new es.araujo.checktrans.dto.ChecklistOptionDTO(c.id, c.code, c.name) from Checklist c order by c.code")
     List<ChecklistOptionDTO> findOptions();
 
+    @Query("select c from Checklist c where :text = ''"
+            + " or " + SearchText.FOLD + "c.code" + SearchText.LIKE + ":text" + SearchText.ESCAPE
+            + " or " + SearchText.FOLD + "c.name" + SearchText.LIKE + ":text" + SearchText.ESCAPE)
+    Page<Checklist> searchByPattern(String text, Pageable pageable);
+
     Page<Checklist> findByCodeContainingIgnoreCaseOrNameContainingIgnoreCase(String code, String name, Pageable pageable);
 }

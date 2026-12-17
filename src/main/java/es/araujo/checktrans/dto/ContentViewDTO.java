@@ -28,8 +28,15 @@ public record ContentViewDTO(String code, String name, String description, Strin
     }
 
     public static ContentViewDTO from(ChecklistTemplateCreateDTO content) {
-        return new ContentViewDTO(content.getCode(), content.getName(), content.getDescription(),
-                content.getColor(), content.getIcon(),
+        return from(content.getCode(), content.getName(), content.getDescription(), content);
+    }
+
+    public static ContentViewDTO from(ChecklistEditDTO content) {
+        return from(content.getCode(), content.getName(), null, content);
+    }
+
+    private static ContentViewDTO from(String code, String name, String description, EditableContent content) {
+        return new ContentViewDTO(code, name, description, content.getColor(), content.getIcon(),
                 content.getHeaders().stream()
                         .map(h -> new HeaderView(h.getCode(), h.getLabel(), h.getHeaderType(), h.getOptions(),
                                 Boolean.TRUE.equals(h.getRequired())))
