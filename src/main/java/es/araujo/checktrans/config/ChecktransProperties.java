@@ -14,6 +14,7 @@ public class ChecktransProperties {
     private Admin admin = new Admin();
     private Api api = new Api();
     private Https https = new Https();
+    private Map map = new Map();
 
     public App getApp() {
         return app;
@@ -69,6 +70,24 @@ public class ChecktransProperties {
 
     public void setHttps(Https https) {
         this.https = https;
+    }
+
+    public Map getMap() {
+        return map;
+    }
+
+    public void setMap(Map map) {
+        this.map = map;
+    }
+
+    public static class Map {
+        private String tileUrl;
+        private String userAgent;
+
+        public String getTileUrl() { return tileUrl; }
+        public void setTileUrl(String tileUrl) { this.tileUrl = tileUrl; }
+        public String getUserAgent() { return userAgent; }
+        public void setUserAgent(String userAgent) { this.userAgent = userAgent; }
     }
 
     public static class Https {

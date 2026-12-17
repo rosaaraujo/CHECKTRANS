@@ -28,6 +28,7 @@ import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.service.ExecutionPdfService;
 import es.araujo.checktrans.service.UserService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -59,6 +60,9 @@ class ChecklistExecutionControllerTest {
     private ChecklistExecutionService executionService;
 
     @MockitoBean
+    private ExecutionPdfService pdfService;
+
+    @MockitoBean
     private UserService userService;
 
     @Test
@@ -69,6 +73,7 @@ class ChecklistExecutionControllerTest {
         mockMvc.perform(get("/executions"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("execution/list"))
+                .andExpect(content().string(containsString("href=\"/executions/1/pdf\"")))
                 .andExpect(content().string(containsString("I-02 - Remolque")));
     }
 

@@ -222,11 +222,12 @@ Detalle en `docs/despliegue.md`. G1 a G4 hechos: la aplicación está en el VPS 
 | Tarea | Contenido |
 |---|---|
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones (hecho) |
-| H2 | PDF de una ejecución |
-| H3 | Excel (XLSX) de una ejecución |
-| H4 | Dashboard de indicadores con filtros |
+| H2 | PDF básico de cualquier ejecución, con un diseño fijo (hecho) |
+| H3 | PDF avanzado: el administrador diseña el formato de una lista arrastrando sus partes a una hoja A4 |
+| H4 | Excel (XLSX) de una ejecución |
+| H5 | Dashboard de indicadores con filtros |
 
-Apache POI (Excel); iText o Flying Saucer (PDF). PDF con tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), fotos y ubicaciones por decidir, números de página y versión y fecha al pie. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
+Apache POI (Excel); Flying Saucer con OpenPDF (PDF). PDF con tabla de cabeceras, items por color (SI verde, NO rojo, NA gris), fotos y ubicaciones, números de página y versión y fecha al pie. El histórico da acceso a PDF y Excel. Dashboard por estado, inspector y tipo de transporte, con filtro por fechas.
 
 La firma, el logo y los demás tipos nuevos se añaden al PDF y al Excel en la Fase K.
 
@@ -256,7 +257,7 @@ La firma, el logo y los demás tipos nuevos se añaden al PDF y al Excel en la F
 | K4 | Cabeceras de tipo cliente |
 | K5 | Cabeceras de tipo logo |
 
-Cada tipo se puede añadir al crear y al modificar plantillas y listas, en el editor clásico y en el constructor visual, y sale en los informes (H2 y H3) y en la API (Fase I). Detalle y seguimiento en `docs/fase K - nuevos tipos.md`.
+Cada tipo se puede añadir al crear y al modificar plantillas y listas, en el editor clásico y en el constructor visual, y sale en los informes (H2 a H4) y en la API (Fase I). Detalle y seguimiento en `docs/fase K - nuevos tipos.md`.
 
 ---
 
@@ -282,7 +283,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G3 hechos) y H (H1 hecho)
+**Fase activa:** G (G1 a G3 hechos) y H (H1 y H2 hechos)
 **Siguiente tarea:** cerrar G4 (falta comprobar la copia nocturna); después, H2
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 308 tests, BUILD SUCCESS

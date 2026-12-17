@@ -28,3 +28,5 @@ checktrans:
     key: clave-de-pruebas-solo-para-tests-0000
   audit:
     enabled: false
+  map:
+    tile-url: ""

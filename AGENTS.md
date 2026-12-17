@@ -4,7 +4,7 @@
 
 **Fase G** (despliegue): G1 a G3 hechos; `docs/fase G - despliegue.md`.
 
-**Fase H** (informes y dashboard): H1 hecho; `docs/fase H - informes.md`.
+**Fase H** (informes y dashboard): H1 y H2 hechos; `docs/fase H - informes.md`.
 
 **Fase F** (cambios de diseño): completada (F1 a F6); `docs/fase F - diseño.md`.
 

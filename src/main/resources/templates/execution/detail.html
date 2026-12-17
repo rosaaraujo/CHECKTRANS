@@ -384,6 +384,9 @@
                                 <button type="submit" class="btn btn-danger w-100">Rechazar</button>
                             </form>
                         </div>
+                        <a th:href="@{/executions/{id}/pdf(id=${execution.id})}" class="btn btn-outline-primary w-100 mt-2">
+                            <i class="fas fa-file-pdf me-1"></i>PDF b&aacute;sico
+                        </a>
                         <a th:href="@{/checklists/{id}(id=${execution.checklistId})}" class="btn btn-outline-primary w-100 mt-2">
                             <i class="fas fa-list me-1"></i>Ver lista
                         </a>

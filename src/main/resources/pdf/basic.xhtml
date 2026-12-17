@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <title th:text="|${execution.checklistCode} - Ejecución ${execution.id}|">Ejecución</title>
+    <style type="text/css">
+        @page {
+            size: A4 portrait;
+            margin: 16mm 14mm 18mm 14mm;
+            @bottom-left { content: element(footer); width: 75%; }
+            @bottom-right { content: "Página " counter(page) " de " counter(pages); width: 25%;
+                font-family: "Liberation Sans"; font-size: 8pt; color: #555555; text-align: right; }
+        }
+        body { font-family: "Liberation Sans", sans-serif; font-size: 9.5pt; color: #222222; margin: 0; line-height: 1.35; }
+        .footer { position: running(footer); font-size: 8pt; color: #555555; }
+        h2 { font-size: 11.5pt; color: #ffffff; background-color: #1e3c78; margin: 6mm 0 2mm 0; padding: 1.5mm 2.5mm;
+            page-break-after: avoid; }
+        h2.first { margin-top: 0; }
+        h3 { font-size: 10pt; color: #1e3c78; margin: 3mm 0 1.5mm 0; page-break-after: avoid; }
+        p { margin: 0 0 1.5mm 0; }
+        .notice { border: 1pt solid #b45309; color: #92400e; background-color: #fef3c7; font-weight: bold;
+            padding: 2mm 3mm; margin: 3mm 0; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; -fs-table-paginate: paginate; }
+        th, td { border: 0.5pt solid #c3c9d4; padding: 1.4mm 1.8mm; text-align: left; vertical-align: top;
+            word-wrap: break-word; }
+        th { background-color: #e8ecf4; color: #1e3c78; font-size: 8.5pt; }
+        tr { page-break-inside: avoid; }
+        .data th { width: 22%; }
+        .number { width: 7%; }
+        .result { width: 24%; }
+        .notes { width: 27%; }
+        .text { white-space: pre-wrap; word-wrap: break-word; }
+        .si { color: #15803d; font-weight: bold; }
+        .no { color: #b91c1c; font-weight: bold; }
+        .na { color: #555555; font-weight: bold; }
+        .empty { color: #777777; }
+        .muted { color: #555555; font-size: 8.5pt; }
+        .credit { color: #555555; font-size: 6.5pt; }
+        .annex { page-break-before: always; }
+        .photo { page-break-inside: avoid; margin-bottom: 6mm; text-align: center; }
+        a { color: #1e3c78; }
+    </style>
+</head>
+<body>
+    <div class="footer"
+         th:text="|${execution.checklistCode} v${execution.versionNumber} · Ejecución ${execution.id} · Generado el ${#temporals.format(generatedAt, 'dd/MM/yyyy HH:mm')}|">Pie</div>
+
+    <h2 class="first text" th:text="${execution.checklistName}">Lista</h2>
+
+    <div class="notice" th:if="${execution.status.name() == 'IN_PROGRESS'}">EN CURSO: este documento no es definitivo. La inspección no está terminada.</div>
+
+    <th:block th:each="phase : ${execution.phases}">
+        <h2 th:if="${phase.phaseOrder != 0}" th:text="${phase.name}">Fase</h2>
+        <p class="empty" th:if="${not phase.completed and phase.id != execution.currentInspectionId}">Pendiente de rellenar.</p>
+        <th:block th:if="${phase.completed or phase.id == execution.currentInspectionId}">
+            <p class="muted">
+                <span th:text="|Inspector: ${phase.inspectorName ?: '-'}|">Inspector</span>
+                <span th:if="${phase.completed}"
+                      th:text="| · Fecha: ${#temporals.format(phase.inspectionDate, 'dd/MM/yyyy HH:mm')} · Completada por ${phase.completedByName ?: '-'}|">Fecha</span>
+                <span class="no" th:unless="${phase.completed}"> · Sin completar</span>
+            </p>
+
+            <table class="data" th:if="${not #lists.isEmpty(phase.headers)}">
+                <tr th:each="header : ${phase.headers}">
+                    <th th:text="${header.headerLabel}">Campo</th>
+                    <td class="text" th:text="${header.value != null ? header.displayValue : '-'}">Valor</td>
+                </tr>
+            </table>
+
+            <table th:if="${not #lists.isEmpty(phase.items)}">
+                <thead>
+                    <tr><th class="number">N.º</th><th>Descripción</th><th class="result">Resultado</th><th class="notes">Observaciones</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${phase.items}">
+                        <td th:text="${item.itemOrder}">1</td>
+                        <td class="text" th:text="${item.description}">Descripción</td>
+                        <td th:if="${item.value == null}" class="empty">Sin respuesta</td>
+                        <td th:if="${item.value != null and item.itemType == 'PHOTO'}"><img th:if="${photos.containsKey(item.value)}" th:style="${photos.get(item.value).fit(38, 38)}" th:src="|photo:${item.value}|" alt="Foto" /><span class="empty" th:unless="${photos.containsKey(item.value)}">Foto no disponible</span></td>
+                        <td th:if="${item.value != null and item.itemType == 'GPS'}"><th:block th:if="${maps.containsKey(item.id)}"><img style="width: 38mm; height: 28.5mm" th:src="|map:${item.id}|" alt="Mapa" /><br /><span class="credit">© OpenStreetMap contributors</span><br /></th:block><span th:text="${item.coordinates}">0, 0</span><br /><span class="muted" th:text="|Precisión: ${item.accuracy} m|">Precisión</span><br /><a th:href="${item.mapUrl}">Ver en el mapa</a></td>
+                        <td th:if="${item.value != null and item.yesNo}"
+                            th:class="${item.value == 'SI' ? 'si' : (item.value == 'NO' ? 'no' : 'na')}" th:text="${item.value}">SI</td>
+                        <td th:if="${item.value != null and not item.yesNo and item.itemType != 'PHOTO' and item.itemType != 'GPS'}"
+                            class="text" th:text="${item.displayValue}">Respuesta</td>
+                        <td class="text" th:text="${item.observations}">Observaciones</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <th:block th:each="element : ${phase.elements}">
+                <h3 th:text="|${element.name}: ${element.quantity ?: 'sin indicar'}|">Elemento</h3>
+                <table th:if="${element.quantity != null and element.quantity gt 0}">
+                    <thead>
+                        <tr><th class="number">N.º</th><th th:each="characteristic : ${element.characteristics}" th:text="${characteristic.name}">Característica</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="unit : ${#numbers.sequence(0, element.quantity - 1)}">
+                            <td th:text="${unit + 1}">1</td>
+                            <td class="text" th:each="characteristic, c : ${element.characteristics}"
+                                th:text="${element.value(unit, c.index) != null ? element.display(unit, c.index) : '-'}">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </th:block>
+
+            <th:block th:if="${phase.observations}">
+                <h3>Observaciones</h3>
+                <p class="text" th:text="${phase.observations}">Observaciones</p>
+            </th:block>
+        </th:block>
+    </th:block>
+
+    <div class="annex" th:if="${not photos.isEmpty()}">
+        <h2 class="first">Anexo: fotos</h2>
+        <div class="photo" th:each="photo : ${photos.values()}">
+            <h3 th:text="${photo.description}">Foto</h3>
+            <img th:style="${photo.fit(175, 105)}" th:src="|photo:${photo.id}|" alt="Foto" />
+        </div>
+    </div>
+</body>
+</html>
