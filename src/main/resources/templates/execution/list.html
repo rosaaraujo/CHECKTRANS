@@ -66,6 +66,25 @@
             </div>
         </div>
 
+        <div class="card card-checktrans mb-3 selection-bar" data-selection th:data-max="${maxExcel}"
+             th:data-total="${executions.totalElements}" th:if="${filter.active or !executions.content.isEmpty()}">
+            <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-page th:unless="${executions.content.isEmpty()}">
+                    <i class="fas fa-check-square me-1"></i><span>Marcar esta p&aacute;gina</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-all th:if="${executions.totalPages > 1}"
+                        th:data-url="@{/executions/ids(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to})}">
+                    <i class="fas fa-list-check me-1"></i><span th:text="${filter.active} ? |Marcar las ${executions.totalElements} filtradas| : |Marcar las ${executions.totalElements}|">Marcar todas</span>
+                </button>
+                <strong class="ms-md-auto" data-count role="status">0 marcadas</strong>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-clear-selection disabled>Quitar marcas</button>
+                <button type="button" class="btn btn-sm btn-success" data-download th:data-url="@{/executions/excel}" disabled>
+                    <i class="fas fa-file-excel me-1"></i>Descargar Excel
+                </button>
+                <div class="w-100 small text-danger d-none" data-message role="alert"></div>
+            </div>
+        </div>
+
         <div th:if="${#lists.isEmpty(executions.content)}">
             <div class="card card-checktrans">
                 <div class="card-body">
@@ -100,8 +119,14 @@
                         <tbody>
                             <tr th:each="exec : ${executions.content}">
                                 <td data-label="Checklist">
-                                    <strong th:text="${exec.checklistCode}">CT-001</strong>
-                                    <div class="small text-muted" th:text="${exec.checklistName}">Nombre</div>
+                                    <label class="execution-select">
+                                        <input type="checkbox" class="form-check-input" data-select th:value="${exec.id}" autocomplete="off"
+                                               th:aria-label="|Marcar la ejecución ${exec.id} de ${exec.checklistCode}|">
+                                        <span>
+                                            <strong th:text="${exec.checklistCode}">CT-001</strong>
+                                            <span class="d-block small text-muted" th:text="${exec.checklistName}">Nombre</span>
+                                        </span>
+                                    </label>
                                 </td>
                                 <td data-label="Avance"
                                     th:text="|${exec.completedCount} de ${exec.inspectionCount}|">0 de 0</td>
@@ -138,7 +163,7 @@
 
             <div th:if="${executions.totalPages > 1}" class="d-flex justify-content-center mt-4">
                 <nav>
-                    <ul class="pagination">
+                    <ul class="pagination flex-wrap justify-content-center">
                         <li class="page-item" th:classappend="${executions.number == 0} ? 'disabled'">
                             <a class="page-link" th:href="@{/executions(text=${filter.text},inspector=${filter.inspector},status=${filter.status},from=${filter.from},to=${filter.to},page=0)}">
                                 <i class="fas fa-angle-double-left"></i>
@@ -168,6 +193,7 @@
                 </nav>
             </div>
         </div>
+        <script th:src="@{/js/execution-selection.js}"></script>
     </div>
 </body>
 </html>

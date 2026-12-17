@@ -9,7 +9,7 @@ Mismo ciclo de trabajo: cada punto se explica aquí con detalle cuando se pide y
 | H1 | Filtro por texto y fechas en el histórico de ejecuciones | Hecho | 16/12/2026 | 308 en verde | Probado también con PostgreSQL |
 | H2 | PDF básico de cualquier ejecución | Hecho | 16/12/2026 | 326 en verde | Probado en la imagen de producción |
 | H3 | PDF avanzado con diseño visual por lista | Hecho (H3.1 a H3.4) | 16/12/2026 | 356 en verde | Scripts Flyway V12 a V14 |
-| H4 | Excel (XLSX) de una ejecución | Pendiente | | | |
+| H4 | Excel (XLSX) con las ejecuciones marcadas en el histórico | Hecho | 16/12/2026 | 362 en verde | Probado con 200 ejecuciones |
 | H5 | Dashboard de indicadores con filtros | Pendiente | | | |
 
 La firma, el logo y los demás tipos nuevos se añaden a estos informes en la Fase K.
@@ -216,7 +216,69 @@ Firma y logo como campos de la ejecución (Fase K); hoja horizontal u otros tama
 
 Guardar y validar el diseño, permisos, piezas en su posición exacta dentro del PDF, contenido largo, partes borradas, copia entre listas y el PDF básico sin cambios. A mano: diseñar una hoja completa y comparar la pantalla con el PDF, en la imagen de producción.
 
+## H4: Excel de varias ejecuciones
+
+Objetivo: llevarse los datos de varias ejecuciones a una hoja de cálculo para filtrar, ordenar, sumar o comparar. El PDF sirve para leer, imprimir y enviar; el Excel, para trabajar con los datos.
+
+Decisión del 16/12/2026: en el histórico, ya filtrado, se marcan las ejecuciones que se quieran y con todas se genera un único `.xlsx`.
+
+### Marcar ejecuciones
+
+- Casilla en cada fila del histórico y botón "Marcar esta página", que también las quita.
+- Con más de una página de resultados, "Marcar las N filtradas".
+- Barra con el número de marcadas, "Descargar Excel" y "Quitar marcas".
+- Las marcas se conservan al cambiar de página y de filtro, para juntar búsquedas distintas, y se guardan solo en la pestaña del navegador. Tras descargar siguen puestas.
+- Máximo de 200 ejecuciones por archivo. Si se supera, la pantalla lo dice y no genera nada.
+- En la página de una ejecución, botón "Excel" que descarga solo esa.
+- Para todos los roles que ya ven el histórico. En el móvil también.
+
+### Hojas
+
+1. **Ejecuciones:** una fila por ejecución, con número, lista, versión, estado, inicio, fin, total de SI, NO, NA y sin respuesta, y una columna por cada cabecera (matrícula, conductor...).
+2. **Fases:** una fila por fase, con inspector, fecha, quién la completó y observaciones.
+3. **Items:** una fila por item, con fase, código, descripción, resultado y observaciones.
+4. **Elementos:** una fila por característica, con fase, elemento, unidad y valor. Solo si alguna ejecución los tiene.
+
+Todas las filas llevan el número de ejecución y el código de la lista, para filtrar o cruzar las hojas. Filtros puestos y fila de títulos fija.
+
+### Comportamiento
+
+- Se pueden mezclar listas distintas. Las cabeceras con la misma etiqueta comparten columna; las que una lista no tiene quedan vacías.
+- En curso también se incluyen: la columna de estado lo dice.
+- Los números y las fechas se guardan como números y fechas de Excel, no como texto.
+- SI en verde, NO en rojo y NA en gris, siempre con el texto escrito.
+- Las fotos no se incluyen: el resultado dice "Foto adjunta". Para verlas están la pantalla y el PDF.
+- Las ubicaciones salen con sus coordenadas y un enlace al mapa. No se pide nada a OpenStreetMap.
+- Un texto que empieza por `=` se escribe como texto, nunca como fórmula.
+- Si una ejecución marcada ya no existe, se omite; si no queda ninguna, se avisa.
+- Se genera en memoria al pedirlo y no se guarda en el servidor.
+- Nombre: `ejecuciones_2026-12-16.xlsx`; con una sola, como su PDF.
+
+### Código
+
+- Librería fastexcel (licencia Apache 2.0). Sustituye a Apache POI, la prevista, porque gasta mucha menos memoria y no usa archivos temporales.
+- `ExecutionExcelService`, `ExcelSheet`, `GET /executions/excel?ids=` con los números marcados y `GET /executions/ids` para marcar todas las filtradas.
+- `static/js/execution-selection.js` para las marcas.
+- Los Excel se generan de uno en uno, para limitar la memoria.
+- Anchos de columna fijos, para no depender de las letras instaladas en el servidor.
+- No cambia la base de datos: no hay script Flyway.
+
+### Fuera de H4
+
+Fotos dentro del Excel, gráficos (H5), elegir columnas, importar desde Excel, descarga por API (Fase I) y tipos nuevos (Fase K).
+
+### Tests y comprobación
+
+Contenido de cada hoja con una y varias ejecuciones, listas mezcladas, números y fechas con su tipo, textos que parecen fórmulas, acentos, sin respuesta, en curso, ejecuciones inexistentes, ninguna marcada, más del máximo y permisos por rol. A mano, en la imagen Docker de producción: marcar en varias páginas y filtros, abrir el archivo, móvil y memoria con 200 ejecuciones.
+
 ## Comprobaciones
+
+H4, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16 y 206 ejecuciones de dos listas:
+
+- 200 ejecuciones en un archivo: 25.036 items, 1 MB y unos 3 s. Cinco descargas seguidas sin errores ni falta de memoria.
+- El archivo se abre en Excel y en LibreOffice, con números, fechas, filtros y títulos fijos.
+- Marcar una, la página y las filtradas, cambiar de filtro y de página conservando las marcas, pasar del máximo, quitar las marcas y pedir ejecuciones que ya no existen.
+- A 390 px la barra se queda arriba al desplazarse. Se corrigió que, con muchas páginas, los números ensanchaban la pantalla.
 
 H3.4, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y dos listas:
 

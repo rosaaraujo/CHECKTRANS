@@ -48,7 +48,9 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,14 +89,32 @@ public class ChecklistExecutionService {
 
     @Transactional(readOnly = true)
     public Page<ChecklistExecutionDTO> search(ExecutionFilterDTO filter, Pageable pageable) {
+        return searchEntities(filter, pageable).map(this::toDTO);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> findIds(ExecutionFilterDTO filter, int limit) {
+        return searchEntities(filter, PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt")))
+                .map(ChecklistExecution::getId)
+                .getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChecklistExecutionDTO> findByIds(Collection<Long> ids) {
+        return executionRepository.findAllById(ids).stream()
+                .sorted(Comparator.comparing(ChecklistExecution::getId))
+                .map(this::toDTO)
+                .toList();
+    }
+
+    private Page<ChecklistExecution> searchEntities(ExecutionFilterDTO filter, Pageable pageable) {
         List<ExecutionStatus> statuses = filter.status() != null
                 ? List.of(filter.status())
                 : List.of(ExecutionStatus.values());
         LocalDateTime from = filter.from() != null ? filter.from().atStartOfDay() : FIRST_DATE;
         LocalDateTime until = filter.to() != null ? filter.to().plusDays(1).atStartOfDay() : LAST_DATE;
         return executionRepository.search(SearchText.pattern(filter.text()), SearchText.pattern(filter.inspector()),
-                        statuses, from, until, pageable)
-                .map(this::toDTO);
+                        statuses, from, until, pageable);
     }
 
     @Transactional(readOnly = true)

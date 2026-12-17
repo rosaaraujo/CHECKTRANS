@@ -28,6 +28,7 @@ import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.service.ExecutionExcelService;
 import es.araujo.checktrans.service.ExecutionPdfService;
 import es.araujo.checktrans.service.PdfLayoutService;
 import es.araujo.checktrans.service.UserService;
@@ -59,6 +60,9 @@ class ChecklistExecutionControllerTest {
 
     @MockitoBean
     private ChecklistExecutionService executionService;
+
+    @MockitoBean
+    private ExecutionExcelService excelService;
 
     @MockitoBean
     private ExecutionPdfService pdfService;
