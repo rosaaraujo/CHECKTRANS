@@ -499,7 +499,7 @@ public class ChecklistExecutionService {
     }
 
     private ChecklistExecution findExecution(Long executionId) {
-        return executionRepository.findById(executionId)
+        return executionRepository.findForUpdate(executionId)
                 .orElseThrow(() -> new ResourceNotFoundException("ChecklistExecution", executionId));
     }
 

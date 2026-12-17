@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public record ExecutionViewDTO(Long id, String status, LocalDateTime startDateTime, LocalDateTime endDateTime,
-                               ListView checklist, String url, List<InspectionView> inspections) {
+                               LocalDateTime updatedAt, ListView checklist, String url, List<InspectionView> inspections) {
 
     public record ListView(Long id, String code, String name, Integer version,
                            @JsonInclude(JsonInclude.Include.NON_NULL) String color,
@@ -36,7 +36,7 @@ public record ExecutionViewDTO(Long id, String status, LocalDateTime startDateTi
 
     public static ExecutionViewDTO from(ChecklistExecutionDTO execution) {
         return new ExecutionViewDTO(execution.getId(), execution.getStatus().name(), execution.getStartDateTime(),
-                execution.getEndDateTime(),
+                execution.getEndDateTime(), execution.getUpdatedAt(),
                 new ListView(execution.getChecklistId(), execution.getChecklistCode(), execution.getChecklistName(),
                         execution.getVersionNumber(), execution.getColor(), execution.getIcon()),
                 "/executions/" + execution.getId(),

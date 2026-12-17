@@ -56,7 +56,10 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiErrorDTO> handleMediaType(HttpMediaTypeNotSupportedException ex) {
-        return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Env\u00ede el contenido como application/json", Map.of());
+        String expected = ex.getSupportedMediaTypes().contains(MediaType.IMAGE_JPEG)
+                ? MediaType.IMAGE_JPEG_VALUE
+                : MediaType.APPLICATION_JSON_VALUE;
+        return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Env\u00ede el contenido como " + expected, Map.of());
     }
 
     @ExceptionHandler(InspectionRejectedException.class)
@@ -82,6 +85,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiErrorDTO> handleNotFound(ResourceNotFoundException ex) {
         return response(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler({ExecutionClosedException.class, ExecutionConflictException.class})
+    public ResponseEntity<ApiErrorDTO> handleConflict(RuntimeException ex) {
+        return response(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
     }
 
     @ExceptionHandler(DuplicateCodeException.class)

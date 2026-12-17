@@ -9,7 +9,7 @@ Permite que otras aplicaciones (un ERP, un programa de flotas, n8n, una app prop
 | I1 | Consultar y listar plantillas | Hecho | 16/12/2026 | 377 en verde | Probado en la imagen de producción |
 | I2 | Consultar y listar listas | Hecho | 16/12/2026 | 384 en verde | Probado en la imagen de producción |
 | I3 | Buscar ejecuciones y descargar sus informes | Hecho | 16/12/2026 | 390 en verde | Con descarga de PDF y Excel; probado en la imagen de producción |
-| I4 | Rellenar y completar inspecciones | Pendiente | | | |
+| I4 | Rellenar y completar inspecciones | Hecho | 17/12/2026 | 400 en verde | Con fotos y GPS; probado en la imagen de producción |
 | I5 | Documentación OpenAPI/Swagger | Pendiente | | | |
 
 ## Punto de partida
@@ -302,7 +302,119 @@ Varios PDF en un zip, Excel directamente desde un filtro (se busca primero y se 
 
 Cada filtro y combinados, páginas, límites, resumen con y sin cabeceras, ejecución sin terminar, descargas iguales que en pantalla, lista sin diseño, errores y clave. A mano, en la imagen Docker de producción con PostgreSQL y miles de ejecuciones: tiempos, memoria, apertura de los archivos y recorrido completo (crear, buscar por matrícula y descargar).
 
+## I4 en detalle: rellenar y completar inspecciones
+
+Objetivo: que otra aplicación pueda llevar una ejecución de principio a fin: crearla, rellenar cada inspección y cerrarla. Es el primer punto de la API que cambia ejecuciones ya iniciadas.
+
+### `POST /api/guardarInspeccion`
+
+```json
+{
+  "id": 7,
+  "inspection": "I-01",
+  "inspector": "Ana López",
+  "observations": "Revisado en muelle 3",
+  "items": {
+    "LUCES": { "value": "SI" },
+    "PRESION": { "value": "8.5", "observations": "Rueda trasera" },
+    "LUGAR": { "location": { "latitude": 42.231, "longitude": -8.712, "accuracy": 12 } }
+  },
+  "elements": {
+    "Extintor": { "quantity": 2, "units": [ { "Caducidad": "2027-05-01" }, { "Caducidad": "2026-11-30" } ] }
+  }
+}
+```
+
+- Solo `id` e `inspection` son obligatorios. `inspection` es el código de la inspección, el que devuelve `verEjecucion`.
+- **Solo cambia lo que se envía.** Lo que falta queda como estaba; un valor `null` lo borra, también en fotos y ubicaciones.
+- `headers` (código y valor) sirve para corregir los datos de cabecera si una persona ha reabierto esa inspección.
+- `date` es la fecha de la inspección; si no se envía nunca, al completar se pone la del momento.
+- Si algo no es válido no se guarda nada, y el error dice qué dato falla.
+- Responde con la ejecución completa, como `verEjecucion`.
+
+### `POST /api/adjuntarFoto?id=7&inspection=I-01&item=FOTO`
+
+El cuerpo es la propia imagen, con `Content-Type: image/jpeg`. JPEG de hasta 5 MB y 6000 píxeles por lado, como en pantalla. Sustituye a la foto anterior del item.
+
+### `POST /api/completarInspeccion`
+
+```json
+{ "id": 7, "inspection": "I-01" }
+```
+
+Cierra la inspección y abre la siguiente; al cerrar la última, la ejecución queda completada. Si faltan obligatorios, no la cierra y dice cuáles. Guardar y completar van por separado: se puede guardar varias veces y cerrar al final.
+
+### Protecciones
+
+- Solo se puede tocar la inspección en curso de una ejecución en curso.
+- Se indica siempre qué inspección se quiere cambiar. Si un programa repite por error la petición de completar, recibe un `409` en lugar de cerrar la siguiente.
+- Las peticiones sobre una misma ejecución, de la API o de la pantalla, se atienden de una en una.
+- `updatedAt`, opcional en guardar y completar: si se envía el que devolvió la última lectura y la ejecución ha cambiado desde entonces, `409` y no se guarda nada. `verEjecucion` pasa a devolverlo.
+- Queda registrado que la inspección la completó la API.
+
+### Límite conocido: pantalla y API a la vez
+
+La pantalla guarda el formulario entero. Si alguien tiene abierta una inspección mientras un programa la rellena, al guardar desde la pantalla se pierden los cambios del programa. No se cambia en I4: lo previsto es que cada ejecución la rellene una persona o un programa. Evitarlo exigiría avisar en la pantalla de que la ejecución ha cambiado.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `400` | Código de item, cabecera o elemento desconocido, valor no válido, obligatorios sin rellenar o foto no válida |
+| `401` | Clave ausente o incorrecta |
+| `404` | No existe la ejecución o la inspección |
+| `409` | La ejecución está cerrada, la inspección no es la que está en curso o ha cambiado desde la lectura |
+| `415` | El contenido no es JSON o, en la foto, no es JPEG |
+
+### Qué no cambia
+
+- Las pantallas se ven y funcionan igual; las rutas actuales de la API, también, salvo el campo `updatedAt` añadido a `verEjecucion`.
+- No hay cambios en la base de datos.
+
+### Seguridad
+
+Quien tenga la clave podrá rellenar y cerrar cualquier ejecución en curso, con el nombre de inspector que envíe. Una clave distinta por aplicación queda como punto aparte.
+
+### Comprobaciones previstas
+
+- Tests de cada tipo de item, elementos, cambios parciales, borrados, errores, orden de las inspecciones, repeticiones y `updatedAt`.
+- En la imagen de producción: recorrido completo por la API, ver el resultado en pantalla y descargar su PDF.
+- Dos peticiones a la vez sobre la misma ejecución.
+
+### Cómo quedó
+
+- `InspectionApiService` traduce los códigos a los datos de la pantalla y usa `ChecklistExecutionService`: las reglas son las mismas, no una copia.
+- `InspectionPatchDTO` distingue lo que no se envía (no cambia) de lo que se envía con `null` (se borra).
+- `ChecklistExecutionRepository.findForUpdate` bloquea la ejecución mientras se modifica, también desde la pantalla.
+- Una foto o una ubicación se borran con `"value": null`; la ubicación, también con `"location": null`.
+- Si en una lista hay códigos de item repetidos en la misma fase, la API rechaza ese código en lugar de elegir uno.
+
+### Ejemplo para n8n
+
+`docs/ejemplos/ejemplo_n8n.json` es un flujo completo para importar en n8n: crea la plantilla, la lista y la ejecución, rellena y completa sus tres fases (todos los tipos de respuesta, elementos, GPS y foto), consulta el resultado y descarga el PDF.
+
+- En el nodo «Configuración» se indican `urlApi` (hasta `/api/`, con la barra final) y `claveApi`, además del inspector y la matrícula.
+- Con n8n en Docker en el mismo equipo, la dirección es `http://host.docker.internal:8080/api/`.
+- Cada ejecución del flujo crea una plantilla y una lista nuevas, con la fecha y la hora en el código.
+- La clave queda guardada dentro del flujo: no se exporta ni se sube al repositorio con ella puesta.
+
+### Fuera de I4
+
+- Aprobar, rechazar y reabrir: los decide una persona en la aplicación.
+- Borrar ejecuciones.
+
 ## Comprobaciones
+
+I4, 17/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16:
+
+- Ejecución completa por la API: crear, rellenar dos inspecciones de 34 items con GPS, foto y elementos, y completar. Guardar tarda menos de 0,1 s y adjuntar una foto de 1,1 MB, 0,1 s.
+- La foto descargada es idéntica a la enviada, los datos se ven en la pantalla y el PDF básico los incluye.
+- Si un dato no es válido no se guarda ninguno, y un intento fallido de completar no deja la fecha puesta.
+- Cuatro peticiones de completar a la vez, 15 veces: siempre una aceptada y tres `409`.
+- Treinta guardados a la vez sobre la misma inspección: se conservan los treinta.
+- Fotos de más de 5 MB, hasta 20 MB: `400` explicado.
+- El flujo de ejemplo, en n8n 3.6.6: los 16 nodos terminan bien, la ejecución queda completada con sus datos y se descarga el PDF.
+- Un carácter nulo y una fecha fuera de rango daban `500`; corregidos a `400`.
 
 I3, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16 y 5.002 ejecuciones, la mayoría de 128 items:
 

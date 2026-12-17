@@ -4,7 +4,7 @@
 
 **Fase G** (despliegue): G1 a G4 hechos; `docs/fase G - despliegue.md`.
 
-**Fase I** (API): I1 a I3 hechos; `docs/fase I - API.md`.
+**Fase I** (API): I1 a I4 hechos; `docs/fase I - API.md`.
 
 **Fase H** (informes y dashboard): completada (H1 a H5); `docs/fase H - informes.md`.
 
