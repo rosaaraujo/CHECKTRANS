@@ -44,7 +44,11 @@ docker compose up --build
 
 ## API
 
-`POST /api/templates` y `POST /api/checklists` crean plantillas y listas desde JSON; `POST /api/crearEjecucion` y `GET /api/verEjecucion` crean y consultan ejecuciones (sin autenticaci&oacute;n): `docs/fase D - importacion JSON.md`.
+Permite crear y consultar plantillas y listas, llevar ejecuciones de principio a fin y descargar sus informes en PDF y Excel. Todas las peticiones necesitan la clave `CHECKTRANS_API_KEY` en la cabecera `X-API-Key`.
+
+- Documentaci&oacute;n de cada ruta: en la aplicaci&oacute;n, men&uacute; **API** (solo administradores), con el archivo OpenAPI para Postman.
+- [Ejemplo completo para n8n](docs/ejemplos/ejemplo_n8n.json).
+- Detalle de dise&ntilde;o: [fase I](docs/fase%20I%20-%20API.md).
 
 ## Perfiles
 

@@ -276,7 +276,7 @@ Detalle y tareas en `docs/roadmap.md`, en este orden:
 - **Fase F**: cambios de diseño (F1-F4)
 - **Fase G**: despliegue en OVH con Easypanel (G1-G5)
 - **Fase H**: informes y dashboard (H1-H5)
-- **Fase I**: resto de la API (I1-I5)
+- **Fase I**: resto de la API (I1-I5), completada
 - **Fase J**: notificaciones y alertas (J1-J4)
 - **Fase K**: nuevos tipos de items y cabeceras (K1-K5)
 

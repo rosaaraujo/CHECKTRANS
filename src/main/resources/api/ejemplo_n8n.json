@@ -1,0 +1,698 @@
+{
+  "name": "CHECKTRANS: de la plantilla a la ejecución completa",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9e474145-e807-58db-ae99-3a7645fedd15",
+      "name": "Iniciar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f337412c-d086-5503-8258-bd3498457285",
+              "name": "urlApi",
+              "value": "http://localhost:8080/api/",
+              "type": "string"
+            },
+            {
+              "id": "830957cc-8e89-53c5-9e76-97a79c89c092",
+              "name": "claveApi",
+              "value": "PEGA_AQUI_LA_CLAVE_DE_LA_API",
+              "type": "string"
+            },
+            {
+              "id": "f45a6b92-c115-51e8-a911-0e702f756d33",
+              "name": "inspector",
+              "value": "Inspector n8n",
+              "type": "string"
+            },
+            {
+              "id": "2cadef68-b741-5d03-8037-c5d2bddcb98f",
+              "name": "matricula",
+              "value": "1234 ABC",
+              "type": "string"
+            },
+            {
+              "id": "983da421-3207-5dcf-b07c-f4115f145746",
+              "name": "sufijo",
+              "value": "={{ $now.toFormat('yyMMddHHmmss') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4b1674a2-f4fb-5310-909e-7093a9dfc8a1",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}templates",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"code\": \"N8N-P-{{ $('Configuración').first().json.sufijo }}\",\n  \"name\": \"Revisión de camión (n8n)\",\n  \"description\": \"Plantilla creada desde n8n\",\n  \"color\": \"blue\",\n  \"icon\": \"truck\",\n  \"headers\": [\n    { \"code\": \"MAT\", \"label\": \"Matrícula\", \"headerType\": \"TEXT\", \"required\": true },\n    { \"code\": \"KM\", \"label\": \"Kilómetros\", \"headerType\": \"NUMBER\" },\n    { \"code\": \"FEC\", \"label\": \"Fecha de salida\", \"headerType\": \"DATE\" },\n    { \"code\": \"TUR\", \"label\": \"Turno\", \"headerType\": \"SELECT\", \"options\": \"Mañana\\nTarde\\nNoche\" }\n  ],\n  \"phases\": [\n    {\n      \"code\": \"CAB\",\n      \"name\": \"Cabina\",\n      \"color\": \"orange\",\n      \"icon\": \"wrench\",\n      \"items\": [\n        { \"code\": \"CINT\", \"description\": \"Cinturones en buen estado\", \"itemType\": \"YES_NO_NA\", \"required\": true },\n        { \"code\": \"LIMP\", \"description\": \"Limpieza\", \"itemType\": \"SELECT\", \"options\": \"Bueno-Regular-Malo\", \"required\": true },\n        { \"code\": \"ITV\", \"description\": \"Próxima ITV\", \"itemType\": \"DATE\" },\n        { \"code\": \"NOTA\", \"description\": \"Anotaciones\", \"itemType\": \"TEXT\" }\n      ],\n      \"elements\": [\n        {\n          \"name\": \"Extintor\",\n          \"characteristics\": [\n            { \"name\": \"Número de serie\", \"type\": \"TEXT\", \"required\": true },\n            { \"name\": \"Caducidad\", \"type\": \"DATE\", \"required\": true },\n            { \"name\": \"Estado\", \"type\": \"SELECT\", \"options\": \"Bueno-Malo\" }\n          ]\n        }\n      ]\n    },\n    {\n      \"code\": \"EXT\",\n      \"name\": \"Exterior\",\n      \"color\": \"green\",\n      \"icon\": \"truck-moving\",\n      \"items\": [\n        { \"code\": \"LUCES\", \"description\": \"Luces\", \"itemType\": \"YES_NO_NA\", \"required\": true },\n        { \"code\": \"PRES\", \"description\": \"Presión de los neumáticos\", \"itemType\": \"NUMBER\", \"required\": true },\n        { \"code\": \"LUGAR\", \"description\": \"Lugar de la inspección\", \"itemType\": \"GPS\", \"required\": true },\n        { \"code\": \"FOTO\", \"description\": \"Foto frontal\", \"itemType\": \"PHOTO\", \"required\": true }\n      ]\n    },\n    {\n      \"code\": \"CARGA\",\n      \"name\": \"Carga\",\n      \"color\": \"purple\",\n      \"icon\": \"box\",\n      \"items\": [\n        { \"code\": \"AMAR\", \"description\": \"Amarres revisados\", \"itemType\": \"YES_NO_NA\", \"required\": true },\n        { \"code\": \"PESO\", \"description\": \"Peso total (kg)\", \"itemType\": \"NUMBER\", \"required\": true }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "bcd4861e-c888-53c9-97f9-eb0cfc1d99b8",
+      "name": "1. Crear plantilla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}checklists",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"code\": \"N8N-L-{{ $('Configuración').first().json.sufijo }}\",\n  \"name\": \"Revisión de camión (n8n)\",\n  \"templateCode\": \"{{ $('1. Crear plantilla').first().json.code }}\"\n}",
+        "options": {}
+      },
+      "id": "a254f849-0cd2-5ef4-ac4c-366014e1c7ea",
+      "name": "2. Crear lista",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}crearEjecucion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"checklistId\": {{ $('2. Crear lista').first().json.id }},\n  \"inspector\": {{ JSON.stringify($('Configuración').first().json.inspector) }},\n  \"headers\": {\n    \"MAT\": {{ JSON.stringify($('Configuración').first().json.matricula) }},\n    \"KM\": \"120500\",\n    \"FEC\": \"{{ $now.toFormat('yyyy-MM-dd') }}\",\n    \"TUR\": \"Mañana\"\n  }\n}",
+        "options": {}
+      },
+      "id": "61b227d2-e5af-5787-b448-6bd162de4d36",
+      "name": "3. Crear ejecución",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}guardarInspeccion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $('3. Crear ejecución').first().json.id }},\n  \"inspection\": \"I-01\",\n  \"inspector\": {{ JSON.stringify($('Configuración').first().json.inspector) }},\n  \"observations\": \"Cabina revisada desde n8n\",\n  \"items\": {\n    \"CINT\": { \"value\": \"SI\" },\n    \"LIMP\": { \"value\": \"Regular\", \"observations\": \"Limpiar la alfombrilla\" },\n    \"ITV\": { \"value\": \"2027-06-30\" },\n    \"NOTA\": { \"value\": \"Sin incidencias\" }\n  },\n  \"elements\": {\n    \"Extintor\": {\n      \"quantity\": 2,\n      \"units\": [\n        { \"Número de serie\": \"EXT-001\", \"Caducidad\": \"2027-05-01\", \"Estado\": \"Bueno\" },\n        { \"Número de serie\": \"EXT-002\", \"Caducidad\": \"2028-01-15\", \"Estado\": \"Bueno\" }\n      ]\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "17300fa1-8c5a-5516-85d7-0cbeedd9d711",
+      "name": "4. Cabina: rellenar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}completarInspeccion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $('3. Crear ejecución').first().json.id }},\n  \"inspection\": \"I-01\"\n}",
+        "options": {}
+      },
+      "id": "5ec9a6d9-10db-554a-a484-13b360953c1a",
+      "name": "4. Cabina: completar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}guardarInspeccion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $('3. Crear ejecución').first().json.id }},\n  \"inspection\": \"I-02\",\n  \"inspector\": {{ JSON.stringify($('Configuración').first().json.inspector) }},\n  \"items\": {\n    \"LUCES\": { \"value\": \"SI\" },\n    \"PRES\": { \"value\": \"8.5\" },\n    \"LUGAR\": { \"location\": { \"latitude\": 42.2406, \"longitude\": -8.7207, \"accuracy\": 12 } }\n  }\n}",
+        "options": {}
+      },
+      "id": "4b047049-075a-573e-a746-e41e5deabcc9",
+      "name": "5. Exterior: rellenar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c57ba0d-1f76-5034-b1b1-b2db20bf506d",
+              "name": "foto",
+              "value": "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",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ff256c4d-4ed8-5db7-aba4-66aaf9d78dbd",
+      "name": "5. Exterior: imagen de ejemplo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "foto",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "foto.jpg",
+          "mimeType": "image/jpeg"
+        }
+      },
+      "id": "8b26921d-4d29-5eef-b007-42e12ccfa6f5",
+      "name": "5. Exterior: convertir en JPEG",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}adjuntarFoto",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('3. Crear ejecución').first().json.id }}"
+            },
+            {
+              "name": "inspection",
+              "value": "I-02"
+            },
+            {
+              "name": "item",
+              "value": "FOTO"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "974371f3-452f-5ce1-aaf7-5348c0e6f367",
+      "name": "5. Exterior: adjuntar foto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}completarInspeccion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $('3. Crear ejecución').first().json.id }},\n  \"inspection\": \"I-02\"\n}",
+        "options": {}
+      },
+      "id": "5d65a0b0-9011-5009-8ecf-7287f3ce0302",
+      "name": "5. Exterior: completar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}guardarInspeccion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $('3. Crear ejecución').first().json.id }},\n  \"inspection\": \"I-03\",\n  \"inspector\": {{ JSON.stringify($('Configuración').first().json.inspector) }},\n  \"items\": {\n    \"AMAR\": { \"value\": \"SI\" },\n    \"PESO\": { \"value\": \"18500\" }\n  }\n}",
+        "options": {}
+      },
+      "id": "31eba6e7-f2e0-53f6-b0e1-6d84161be504",
+      "name": "6. Carga: rellenar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuración').first().json.urlApi }}completarInspeccion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $('3. Crear ejecución').first().json.id }},\n  \"inspection\": \"I-03\"\n}",
+        "options": {}
+      },
+      "id": "44873283-b0dc-517c-bb29-5c95563a5d83",
+      "name": "6. Carga: completar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Configuración').first().json.urlApi }}verEjecucion",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('3. Crear ejecución').first().json.id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a8d1ef93-bcc5-57bf-90df-d9e8ca16fc79",
+      "name": "7. Ver ejecución",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Configuración').first().json.urlApi }}descargarPdf",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('3. Crear ejecución').first().json.id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Configuración').first().json.claveApi }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "49ecb163-bf9c-56d7-aef9-2d422bada860",
+      "name": "8. Descargar PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Antes de ejecutar\nAbre **Configuración** y cambia:\n- **urlApi**: dirección de la aplicación hasta `/api/`, con la barra final.\n- **claveApi**: la clave de la API.\n\nSi n8n está en Docker en el mismo equipo, usa `http://host.docker.internal:8080/api/`.\n\nNo compartas ni subas el flujo con la clave puesta.",
+        "height": 310,
+        "width": 400,
+        "color": 3
+      },
+      "id": "ddc81cab-adcf-5fbc-903d-84c1a0e3c03b",
+      "name": "Nota de configuración",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Crear\nPlantilla, lista copiada de ella y ejecución. Los datos de cabecera se rellenan al crear la ejecución.\n\nCada vez crea una plantilla y una lista nuevas.",
+        "height": 310,
+        "width": 640,
+        "color": 5
+      },
+      "id": "7e775445-f894-5095-aac1-b34d664670fb",
+      "name": "Nota de creación",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Ejecutar cada fase\nCada fase se rellena y se completa; al completarla se abre la siguiente. I-01 es la primera fase, I-02 la segunda, I-03 la tercera.\n\nLa foto es una imagen de ejemplo: sustituye los dos nodos que la preparan por el que te dé la tuya, en JPEG y en el campo binario `data`.",
+        "height": 310,
+        "width": 1960,
+        "color": 4
+      },
+      "id": "9661d5ea-2693-5465-8532-1940fe419ff2",
+      "name": "Nota de fases",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Resultado\nLa ejecución debe salir en `COMPLETED`. El PDF queda en el campo binario `data`.",
+        "height": 310,
+        "width": 440,
+        "color": 6
+      },
+      "id": "78babd8f-8902-532d-83df-1c93de416894",
+      "name": "Nota de resultado",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        -340
+      ]
+    }
+  ],
+  "connections": {
+    "Iniciar": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "1. Crear plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Crear plantilla": {
+      "main": [
+        [
+          {
+            "node": "2. Crear lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Crear lista": {
+      "main": [
+        [
+          {
+            "node": "3. Crear ejecución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Crear ejecución": {
+      "main": [
+        [
+          {
+            "node": "4. Cabina: rellenar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Cabina: rellenar": {
+      "main": [
+        [
+          {
+            "node": "4. Cabina: completar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Cabina: completar": {
+      "main": [
+        [
+          {
+            "node": "5. Exterior: rellenar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Exterior: rellenar": {
+      "main": [
+        [
+          {
+            "node": "5. Exterior: imagen de ejemplo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Exterior: imagen de ejemplo": {
+      "main": [
+        [
+          {
+            "node": "5. Exterior: convertir en JPEG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Exterior: convertir en JPEG": {
+      "main": [
+        [
+          {
+            "node": "5. Exterior: adjuntar foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Exterior: adjuntar foto": {
+      "main": [
+        [
+          {
+            "node": "5. Exterior: completar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Exterior: completar": {
+      "main": [
+        [
+          {
+            "node": "6. Carga: rellenar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Carga: rellenar": {
+      "main": [
+        [
+          {
+            "node": "6. Carga: completar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Carga: completar": {
+      "main": [
+        [
+          {
+            "node": "7. Ver ejecución",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Ver ejecución": {
+      "main": [
+        [
+          {
+            "node": "8. Descargar PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

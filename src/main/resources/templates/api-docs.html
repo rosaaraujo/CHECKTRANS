@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - API</title>
+    <link rel="stylesheet" th:href="@{/webjars/swagger-ui/5.36.0/swagger-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/api-docs.css}">
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">API</li>
+                    </ol>
+                </nav>
+                <h1>API</h1>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" th:href="@{/api-docs/openapi.json}">
+                    <i class="fas fa-download me-1"></i>OpenAPI (Postman)
+                </a>
+                <a class="btn btn-outline-primary" th:href="@{/api-docs/ejemplo_n8n.json}">
+                    <i class="fas fa-download me-1"></i>Ejemplo para n8n
+                </a>
+            </div>
+        </div>
+        <div id="api-docs" th:data-definition="@{/api-docs/openapi.json}">
+            <p class="text-muted">Cargando la documentaci&oacute;n&hellip;</p>
+        </div>
+        <script th:src="@{/webjars/swagger-ui/5.36.0/swagger-ui-bundle.js}"></script>
+        <script th:src="@{/js/api-docs.js}"></script>
+    </div>
+</body>
+</html>

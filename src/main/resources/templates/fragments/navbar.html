@@ -50,6 +50,11 @@
                         </a>
                     </li>
                     <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" th:href="@{/api-docs}">
+                            <i class="fas fa-plug me-1"></i>API
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link" th:href="@{/demo-ui}">
                             <i class="fas fa-palette me-1"></i>UI
                         </a>
