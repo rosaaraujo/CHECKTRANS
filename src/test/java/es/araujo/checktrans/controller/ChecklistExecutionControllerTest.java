@@ -89,19 +89,20 @@ class ChecklistExecutionControllerTest {
     @Test
     void shouldKeepAllTheFiltersInThePagination() throws Exception {
         ExecutionFilterDTO filter = new ExecutionFilterDTO("1234 ABC", "Luis", ExecutionStatus.IN_PROGRESS,
-                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 16));
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 16), 7L);
         Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 25);
         when(executionService.search(eq(filter), any(Pageable.class)))
                 .thenReturn(page);
 
         mockMvc.perform(get("/executions").param("text", "1234 ABC").param("inspector", "Luis")
-                        .param("status", "IN_PROGRESS").param("from", "2026-12-01").param("to", "2026-12-16"))
+                        .param("status", "IN_PROGRESS").param("from", "2026-12-01").param("to", "2026-12-16")
+                        .param("checklistId", "7"))
                 .andExpect(content().string(containsString("value=\"1234 ABC\"")))
                 .andExpect(content().string(containsString("value=\"2026-12-01\"")))
                 .andExpect(content().string(containsString("1 de 2")))
                 .andExpect(content().string(containsString(
                         "/executions?text=1234%20ABC&amp;inspector=Luis&amp;status=IN_PROGRESS"
-                                + "&amp;from=2026-12-01&amp;to=2026-12-16&amp;page=1")));
+                                + "&amp;from=2026-12-01&amp;to=2026-12-16&amp;checklistId=7&amp;page=1")));
     }
 
     @Test

@@ -10,7 +10,7 @@ Mismo ciclo de trabajo: cada punto se explica aquí con detalle cuando se pide y
 | H2 | PDF básico de cualquier ejecución | Hecho | 16/12/2026 | 326 en verde | Probado en la imagen de producción |
 | H3 | PDF avanzado con diseño visual por lista | Hecho (H3.1 a H3.4) | 16/12/2026 | 356 en verde | Scripts Flyway V12 a V14 |
 | H4 | Excel (XLSX) con las ejecuciones marcadas en el histórico | Hecho | 16/12/2026 | 362 en verde | Probado con 200 ejecuciones |
-| H5 | Dashboard de indicadores con filtros | Pendiente | | | |
+| H5 | Dashboard de indicadores con filtros | Hecho | 16/12/2026 | 371 en verde | Solo administradores y consulta; V15 con índices |
 
 La firma, el logo y los demás tipos nuevos se añaden a estos informes en la Fase K.
 
@@ -271,7 +271,80 @@ Fotos dentro del Excel, gráficos (H5), elegir columnas, importar desde Excel, d
 
 Contenido de cada hoja con una y varias ejecuciones, listas mezcladas, números y fechas con su tipo, textos que parecen fórmulas, acentos, sin respuesta, en curso, ejecuciones inexistentes, ninguna marcada, más del máximo y permisos por rol. A mano, en la imagen Docker de producción: marcar en varias páginas y filtros, abrir el archivo, móvil y memoria con 200 ejecuciones.
 
+## H5: dashboard de indicadores
+
+Objetivo: ver de un vistazo cómo van las inspecciones, qué falla más y qué está sin terminar, sin abrir las ejecuciones una a una ni exportarlas.
+
+### Situación actual
+
+El histórico muestra ejecuciones sueltas y el Excel permite calcular, pero no hay ninguna pantalla con totales. "Inicio" lleva a las listas.
+
+### Qué hace
+
+Pantalla nueva "Indicadores" en el menú. "Inicio" sigue igual.
+
+Filtros, que se aplican a toda la pantalla:
+
+- Desde y Hasta, por la fecha de inicio de la ejecución, como en el histórico. Al entrar, los últimos 30 días. Atajos: 7 días, 30 días y este año.
+- Lista.
+- Inspector.
+
+### Indicadores
+
+1. **Cifras principales:** ejecuciones, en curso, completadas pendientes de aprobar, aprobadas, rechazadas, ejecuciones con algún NO y porcentaje de conformidad.
+2. **Evolución:** ejecuciones por día, semana o mes, según la duración del periodo, separando las que tienen algún NO.
+3. **Items con más NO:** los 10 primeros, con su lista, cuántas veces han salido NO y sobre cuántas respuestas.
+4. **Por lista:** ejecuciones, SI, NO, NA y conformidad.
+5. **Por inspector:** fases completadas y NO encontrados.
+6. **Sin terminar:** las 10 ejecuciones en curso más antiguas, con los días que llevan abiertas y enlace para abrirlas.
+
+### Cómo se calculan
+
+- Conformidad = SI / (SI + NO). Los NA y los items sin respuesta no cuentan. Sin respuestas SI o NO se muestra "-", no 0 %.
+- Los items de una lista se agrupan por el código de la fase y del item aunque cambie la versión; se muestra la descripción más reciente.
+- Con filtro de inspector cuentan las ejecuciones en las que participó y, de sus respuestas, solo las de sus fases.
+- Los nombres de inspector se agrupan sin distinguir mayúsculas ni acentos, como en los filtros del histórico.
+- "Por inspector" mide trabajo hecho, no calidad: encontrar muchos NO no significa trabajar mal. La pantalla lo dice.
+- Las cifras de estado enlazan al histórico con los mismos filtros.
+
+### Código
+
+- `DashboardService`, `DashboardRepository` (consultas con totales, sin cargar las ejecuciones), DTOs y `GET /dashboard`.
+- Gráficos en SVG y HTML generados por la plantilla, sin librerías nuevas. Cada dato aparece también escrito.
+- Nada se guarda: se calcula al abrir la pantalla.
+- No cambian las entidades. Si las consultas son lentas con muchos datos, un script Flyway con índices.
+
+### Decidido
+
+Lo ven administradores y usuarios de consulta, porque compara el trabajo de los inspectores. Un inspector no ve el menú y recibe "No tiene permiso" si escribe la dirección.
+
+### Cómo quedó
+
+- `V15__indices_de_ejecuciones.sql`: índices por fecha de inicio, lista, ejecución y fase. Solo índices, sin cambios en los datos.
+- El histórico tiene un filtro nuevo por lista, necesario para que las cifras enlacen a las mismas ejecuciones. También vale para marcar y sacar el Excel.
+- Evolución: por día hasta 31 días, por semana hasta 6 meses, por mes hasta 3 años y por año a partir de ahí.
+- Una ejecución guarda la fase por su posición, no por su código: el código se toma de la versión de la lista con la que se hizo. Así un item se sigue sumando aunque su fase cambie de sitio.
+- "Sin terminar" no depende de las fechas, solo de la lista y el inspector: lo más antiguo suele quedar fuera del periodo.
+- Los porcentajes parciales no se redondean a 0 % ni a 100 %.
+- En el móvil, "Por lista" muestra ejecuciones, NO y conformidad.
+
+### Fuera de H5
+
+"Tipo de transporte", previsto en el plan, porque ese dato no existe: se usa la lista. Tiempos medios de inspección (una ejecución puede quedarse abierta o reabrirse y el dato engaña), comparación con el periodo anterior, exportar el dashboard, elegir los indicadores, avisos automáticos (Fase J) y API (Fase I).
+
+### Tests y comprobación
+
+Cada cifra con datos conocidos, límites del periodo, filtros combinados, versiones distintas de una lista, sin datos, división por cero, nombres con acentos y permisos por rol. A mano, en la imagen Docker de producción con miles de ejecuciones: tiempos, ordenador y móvil, y cifras contrastadas con el Excel.
+
 ## Comprobaciones
+
+H5, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16, 5.003 ejecuciones y 492.192 items de tres listas en dos años:
+
+- Tiempos: 0,2 s con 30 días (215 ejecuciones) y entre 0,5 y 1,5 s con un año o con todo.
+- Ejecuciones, estados, ejecuciones con algún NO y conformidad iguales a un recuento hecho aparte con SQL. No se contrastó con el Excel.
+- Las 15 cifras enlazadas de tres combinaciones de filtros dan el mismo número de ejecuciones en el histórico.
+- Ordenador y móvil de 390 px sin desplazamiento horizontal; detalle al pasar por una columna del gráfico.
+- Fechas extremas, lista inexistente e inspector con símbolos, sin errores.
 
 H4, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16 y 206 ejecuciones de dos listas:
 

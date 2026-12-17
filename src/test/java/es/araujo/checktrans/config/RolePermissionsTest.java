@@ -69,6 +69,15 @@ class RolePermissionsTest {
     }
 
     @Test
+    void shouldShowTheIndicatorsOnlyToAdminsAndViewers() throws Exception {
+        assertEquals(200, read("/dashboard", "ADMIN"));
+        assertEquals(200, read("/dashboard", "VIEWER"));
+        assertEquals(403, read("/dashboard", "INSPECTOR"));
+        mockMvc.perform(get("/executions").with(as("INSPECTOR")))
+                .andExpect(content().string(not(containsString("href=\"/dashboard\""))));
+    }
+
+    @Test
     void shouldReserveAdminPagesForAdmins() throws Exception {
         for (String page : ADMIN_PAGES) {
             assertNotEquals(403, read(page, "ADMIN"), page);

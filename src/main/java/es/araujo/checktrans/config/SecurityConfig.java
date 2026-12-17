@@ -39,6 +39,7 @@ public class SecurityConfig {
 
     private static final String ADMIN = UserRole.ADMIN.name();
     private static final String INSPECTOR = UserRole.INSPECTOR.name();
+    private static final String VIEWER = UserRole.VIEWER.name();
     private static final String LOGIN = "/login";
     private static final String EXPIRED = "/login?expired";
 
@@ -79,6 +80,7 @@ public class SecurityConfig {
                                 "/checklists/*/pdf-layout", "/checklists/*/pdf-layout/**",
                                 "/builder", "/builder/**")
                         .hasRole(ADMIN)
+                        .requestMatchers("/dashboard", "/dashboard/**").hasAnyRole(ADMIN, VIEWER)
                         .requestMatchers(HttpMethod.POST, "/executions/start/*",
                                 "/executions/*/inspections/*/save", "/executions/*/inspections/*/complete",
                                 "/executions/*/reopen", "/executions/*/inspections/*/items/*/photo",

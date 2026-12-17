@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - Indicadores</title>
+</head>
+<body>
+    <div layout:fragment="content" class="dashboard">
+        <div class="page-header">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Indicadores</li>
+                </ol>
+            </nav>
+            <h1>Indicadores</h1>
+        </div>
+
+        <div class="card card-checktrans mb-4">
+            <div class="card-body">
+                <form th:action="@{/dashboard}" method="get" class="row g-3 align-items-end">
+                    <div class="col-6 col-lg-2">
+                        <label for="from" class="form-label">Desde</label>
+                        <input type="date" id="from" name="from" th:value="${filter.from}" class="form-control">
+                    </div>
+                    <div class="col-6 col-lg-2">
+                        <label for="to" class="form-label">Hasta</label>
+                        <input type="date" id="to" name="to" th:value="${filter.to}" class="form-control">
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="checklistId" class="form-label">Lista</label>
+                        <select id="checklistId" name="checklistId" class="form-select">
+                            <option value="">Todas</option>
+                            <option th:each="list : ${lists}" th:value="${list.id}" th:selected="${list.id == filter.checklistId}"
+                                    th:text="|${list.code} - ${list.name}|">Lista</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="inspector" class="form-label">Inspector</label>
+                        <input type="text" id="inspector" name="inspector" th:value="${filter.inspector}"
+                               class="form-control" maxlength="100" placeholder="Nombre del inspector...">
+                    </div>
+                    <div class="col-12 col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill"><i class="fas fa-search me-1"></i>Ver</button>
+                        <a th:href="@{/dashboard}" class="btn btn-outline-secondary">Limpiar</a>
+                    </div>
+                </form>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/dashboard(from=${today.minusDays(6)},to=${today},checklistId=${filter.checklistId},inspector=${filter.inspector})}">7 d&iacute;as</a>
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/dashboard(from=${today.minusDays(29)},to=${today},checklistId=${filter.checklistId},inspector=${filter.inspector})}">30 d&iacute;as</a>
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/dashboard(from=${today.withDayOfYear(1)},to=${today},checklistId=${filter.checklistId},inspector=${filter.inspector})}">Este a&ntilde;o</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-warning" role="alert" th:unless="${data}">La fecha &laquo;Desde&raquo; es posterior a &laquo;Hasta&raquo;.</div>
+
+        <th:block th:if="${data}">
+            <div class="kpi-grid mb-4">
+                <a class="kpi" th:href="@{/executions(from=${filter.from},to=${filter.to},inspector=${filter.inspector},checklistId=${filter.checklistId})}">
+                    <span class="kpi-value" th:text="${data.totals.executions}">0</span><span class="kpi-label">Ejecuciones</span>
+                </a>
+                <a class="kpi" th:href="@{/executions(status='IN_PROGRESS',from=${filter.from},to=${filter.to},inspector=${filter.inspector},checklistId=${filter.checklistId})}">
+                    <span class="kpi-value" th:text="${data.totals.inProgress}">0</span><span class="kpi-label">En curso</span>
+                </a>
+                <a class="kpi" th:href="@{/executions(status='COMPLETED',from=${filter.from},to=${filter.to},inspector=${filter.inspector},checklistId=${filter.checklistId})}">
+                    <span class="kpi-value" th:text="${data.totals.completed}">0</span><span class="kpi-label">Pendientes de aprobar</span>
+                </a>
+                <a class="kpi" th:href="@{/executions(status='APPROVED',from=${filter.from},to=${filter.to},inspector=${filter.inspector},checklistId=${filter.checklistId})}">
+                    <span class="kpi-value" th:text="${data.totals.approved}">0</span><span class="kpi-label">Aprobadas</span>
+                </a>
+                <a class="kpi" th:href="@{/executions(status='REJECTED',from=${filter.from},to=${filter.to},inspector=${filter.inspector},checklistId=${filter.checklistId})}">
+                    <span class="kpi-value" th:text="${data.totals.rejected}">0</span><span class="kpi-label">Rechazadas</span>
+                </a>
+                <div class="kpi">
+                    <span class="kpi-value" th:text="${data.totals.withFailures}">0</span>
+                    <span class="kpi-label" th:text="${data.totals.executions > 0} ? |Con algún NO (${data.totals.failureRate})| : 'Con algún NO'">Con alg&uacute;n NO</span>
+                </div>
+                <div class="kpi">
+                    <span class="kpi-value" th:text="${data.answers.conformity}">-</span>
+                    <span class="kpi-label">Conformidad (SI entre SI y NO)</span>
+                </div>
+            </div>
+
+            <div class="card card-checktrans mb-4" th:if="${data.totals.executions == 0}">
+                <div class="card-body"><div class="empty-state">
+                    <i class="fas fa-chart-column"></i>
+                    <h5>No hay ejecuciones en este periodo</h5>
+                    <p>Cambie las fechas o los dem&aacute;s filtros.</p>
+                </div></div>
+            </div>
+
+            <div class="card card-checktrans mb-4 overflow-visible" th:if="${data.totals.executions > 0}">
+                <div class="card-body">
+                    <h2 class="h5" th:text="|Ejecuciones ${data.chart.unit}|">Ejecuciones por d&iacute;a</h2>
+                    <div class="chart-legend">
+                        <span><i class="chart-key chart-clean"></i>Sin ning&uacute;n NO</span>
+                        <span><i class="chart-key chart-failed"></i>Con alg&uacute;n NO</span>
+                    </div>
+                    <div class="chart" role="img" th:aria-label="|Ejecuciones ${data.chart.unit}: ${data.totals.executions} en total, ${data.totals.withFailures} con algún NO|">
+                        <div class="chart-axis"><span th:each="tick : ${data.chart.ticks}" th:text="${tick}">0</span></div>
+                        <div class="chart-plot">
+                            <div class="chart-slot" th:each="bucket, b : ${data.chart.buckets}"
+                                 th:classappend="${b.index * 3 lt b.size ? 'chart-start' : (b.index * 3 ge 2 * b.size ? 'chart-end' : '')}">
+                                <i class="chart-failed" th:if="${bucket.failed > 0}" th:style="|height: ${bucket.failed * 100.0 / data.chart.max}%|"></i>
+                                <i class="chart-clean" th:if="${bucket.clean > 0}" th:style="|height: ${bucket.clean * 100.0 / data.chart.max}%|"></i>
+                                <span class="chart-tip">
+                                    <span class="d-block" th:text="${bucket.fullLabel}">Fecha</span>
+                                    <span class="d-block"><strong th:text="${bucket.clean}">0</strong> sin ning&uacute;n NO</span>
+                                    <span class="d-block"><strong th:text="${bucket.failed}">0</strong> con alg&uacute;n NO</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="chart-labels"><span th:each="bucket : ${data.chart.buckets}" th:text="${bucket.labelled} ? ${bucket.label} : ''">01/01</span></div>
+                    </div>
+                    <details class="mt-3">
+                        <summary class="small">Ver los datos en una tabla</summary>
+                        <div class="table-responsive mt-2">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Periodo</th><th class="text-end">Sin ning&uacute;n NO</th><th class="text-end">Con alg&uacute;n NO</th><th class="text-end">Total</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="bucket : ${data.chart.buckets}" th:if="${bucket.total > 0}">
+                                        <td th:text="${bucket.fullLabel}">Fecha</td>
+                                        <td class="text-end" th:text="${bucket.clean}">0</td>
+                                        <td class="text-end" th:text="${bucket.failed}">0</td>
+                                        <td class="text-end" th:text="${bucket.total}">0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <div class="row g-4" th:if="${data.totals.executions > 0}">
+                <div class="col-lg-6">
+                    <div class="card card-checktrans h-100">
+                        <div class="card-body">
+                            <h2 class="h5 mb-3">Items con m&aacute;s NO</h2>
+                            <p class="text-muted mb-0" th:if="${data.failedItems.isEmpty()}">Ning&uacute;n item ha salido NO en este periodo.</p>
+                            <div class="failed-item" th:each="item : ${data.failedItems}">
+                                <div th:text="${item.description}">Item</div>
+                                <div class="small text-muted" th:text="|${item.listCode} · ${item.phase} · ${item.rate} de ${item.answers} respuestas|">Lista</div>
+                                <div class="failed-item-bar">
+                                    <i class="chart-failed" th:style="|width: ${item.width * 0.85}%|"></i>
+                                    <strong th:text="${item.failures}">0</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card card-checktrans mb-4">
+                        <div class="card-body">
+                            <h2 class="h5">Por lista</h2>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th>Lista</th><th class="text-end">Ejec.</th><th class="text-end d-none d-sm-table-cell">SI</th><th class="text-end">NO</th><th class="text-end d-none d-sm-table-cell">NA</th><th class="text-end">Conformidad</th></tr></thead>
+                                    <tbody>
+                                        <tr th:each="row : ${data.lists}">
+                                            <td><a th:href="@{/dashboard(from=${filter.from},to=${filter.to},checklistId=${row.checklistId},inspector=${filter.inspector})}" th:text="${row.code}" th:title="${row.name}">LST</a></td>
+                                            <td class="text-end" th:text="${row.executions}">0</td>
+                                            <td class="text-end d-none d-sm-table-cell" th:text="${row.answers.yes}">0</td>
+                                            <td class="text-end" th:text="${row.answers.no}">0</td>
+                                            <td class="text-end d-none d-sm-table-cell" th:text="${row.answers.na}">0</td>
+                                            <td class="text-end text-nowrap" th:text="${row.answers.conformity}">-</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-checktrans">
+                        <div class="card-body">
+                            <h2 class="h5">Por inspector</h2>
+                            <p class="small text-muted">Mide trabajo hecho, no calidad: encontrar muchos NO no significa trabajar mal.</p>
+                            <p class="text-muted mb-0" th:if="${data.inspectors.isEmpty()}">Todav&iacute;a no hay fases completadas.</p>
+                            <div class="table-responsive" th:unless="${data.inspectors.isEmpty()}">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th>Inspector</th><th class="text-end">Fases completadas</th><th class="text-end">NO encontrados</th></tr></thead>
+                                    <tbody>
+                                        <tr th:each="row : ${data.inspectors}">
+                                            <td th:text="${row.name}">Nombre</td>
+                                            <td class="text-end" th:text="${row.phases}">0</td>
+                                            <td class="text-end" th:text="${row.failures}">0</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-checktrans mt-4 mb-4">
+                <div class="card-body">
+                    <h2 class="h5">Sin terminar</h2>
+                    <p class="small text-muted">Las 10 ejecuciones en curso m&aacute;s antiguas, sean de la fecha que sean.</p>
+                    <p class="text-muted mb-0" th:if="${data.open.isEmpty()}">No hay ninguna ejecuci&oacute;n en curso.</p>
+                    <div class="table-responsive" th:unless="${data.open.isEmpty()}">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Ejecuci&oacute;n</th><th>Lista</th><th class="d-none d-md-table-cell">Inicio</th><th class="text-end">D&iacute;as abierta</th></tr></thead>
+                            <tbody>
+                                <tr th:each="row : ${data.open}">
+                                    <td><a th:href="@{/executions/{id}(id=${row.id})}" th:text="|N.º ${row.id}|">N.&ordm; 1</a></td>
+                                    <td><span th:text="${row.code}">LST</span> <span class="text-muted small" th:text="${row.name}">Nombre</span></td>
+                                    <td class="d-none d-md-table-cell" th:text="${row.start}">01/01/2026</td>
+                                    <td class="text-end" th:text="${row.days}">0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</body>
+</html>

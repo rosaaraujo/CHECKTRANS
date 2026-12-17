@@ -21,6 +21,7 @@ import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionHeaderDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
+import es.araujo.checktrans.dto.ChecklistOptionDTO;
 import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.dto.ExecutionCreateDTO;
@@ -93,6 +94,11 @@ public class ChecklistExecutionService {
     }
 
     @Transactional(readOnly = true)
+    public List<ChecklistOptionDTO> findLists() {
+        return checklistRepository.findOptions();
+    }
+
+    @Transactional(readOnly = true)
     public List<Long> findIds(ExecutionFilterDTO filter, int limit) {
         return searchEntities(filter, PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt")))
                 .map(ChecklistExecution::getId)
@@ -114,7 +120,7 @@ public class ChecklistExecutionService {
         LocalDateTime from = filter.from() != null ? filter.from().atStartOfDay() : FIRST_DATE;
         LocalDateTime until = filter.to() != null ? filter.to().plusDays(1).atStartOfDay() : LAST_DATE;
         return executionRepository.search(SearchText.pattern(filter.text()), SearchText.pattern(filter.inspector()),
-                        statuses, from, until, pageable);
+                        statuses, from, until, filter.checklistId() == null ? 0L : filter.checklistId(), pageable);
     }
 
     @Transactional(readOnly = true)

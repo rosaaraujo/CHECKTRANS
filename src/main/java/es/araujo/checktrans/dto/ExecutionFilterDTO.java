@@ -8,10 +8,16 @@ public record ExecutionFilterDTO(
         String inspector,
         ExecutionStatus status,
         LocalDate from,
-        LocalDate to) {
+        LocalDate to,
+        Long checklistId) {
+
+    public ExecutionFilterDTO(String text, String inspector, ExecutionStatus status, LocalDate from, LocalDate to) {
+        this(text, inspector, status, from, to, null);
+    }
 
     public boolean isActive() {
-        return hasText(text) || hasText(inspector) || status != null || from != null || to != null;
+        return hasText(text) || hasText(inspector) || status != null || from != null || to != null
+                || checklistId != null;
     }
 
     public boolean isDateRangeInverted() {
