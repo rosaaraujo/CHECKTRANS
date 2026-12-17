@@ -21,6 +21,7 @@ import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.domain.enums.ItemType;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
+import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
@@ -207,13 +208,13 @@ class ChecklistExecutionServiceTest {
         ChecklistExecutionDTO open = executionService.startExecution(approved.getChecklistId());
         PageRequest page = PageRequest.of(0, 10);
 
-        assertEquals(2, executionService.search(null, null, page).getTotalElements());
-        assertEquals(1, executionService.search(" an ", null, page).getTotalElements());
-        assertEquals(0, executionService.search("Luis", null, page).getTotalElements());
-        assertEquals(open.getId(), executionService.search("", ExecutionStatus.IN_PROGRESS, page)
+        assertEquals(2, executionService.search(filter(null, null), page).getTotalElements());
+        assertEquals(1, executionService.search(filter(" an ", null), page).getTotalElements());
+        assertEquals(0, executionService.search(filter("Luis", null), page).getTotalElements());
+        assertEquals(open.getId(), executionService.search(filter("", ExecutionStatus.IN_PROGRESS), page)
                 .getContent().get(0).getId());
-        assertEquals(0, executionService.search("Ana", ExecutionStatus.IN_PROGRESS, page).getTotalElements());
-        assertEquals(2, executionService.search(null, null, PageRequest.of(0, 1)).getTotalPages());
+        assertEquals(0, executionService.search(filter("Ana", ExecutionStatus.IN_PROGRESS), page).getTotalElements());
+        assertEquals(2, executionService.search(filter(null, null), PageRequest.of(0, 1)).getTotalPages());
     }
 
     @Test
@@ -395,5 +396,9 @@ class ChecklistExecutionServiceTest {
         item.setRequired(true);
         phase.addItem(item);
         return phase;
+    }
+
+    private ExecutionFilterDTO filter(String inspector, ExecutionStatus status) {
+        return new ExecutionFilterDTO(null, inspector, status, null, null);
     }
 }

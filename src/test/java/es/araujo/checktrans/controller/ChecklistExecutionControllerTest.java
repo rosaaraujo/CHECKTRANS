@@ -23,11 +23,13 @@ import es.araujo.checktrans.domain.enums.ExecutionStatus;
 import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
+import es.araujo.checktrans.dto.ExecutionFilterDTO;
 import es.araujo.checktrans.dto.ExecutionSaveDTO;
 import es.araujo.checktrans.exception.ExecutionClosedException;
 import es.araujo.checktrans.exception.InspectionRejectedException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
 import es.araujo.checktrans.service.UserService;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -62,7 +64,7 @@ class ChecklistExecutionControllerTest {
     @Test
     void shouldShowListPage() throws Exception {
         Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 1);
-        when(executionService.search(any(), any(), any(Pageable.class))).thenReturn(page);
+        when(executionService.search(any(), any(Pageable.class))).thenReturn(page);
 
         mockMvc.perform(get("/executions"))
                 .andExpect(status().isOk())
@@ -71,15 +73,38 @@ class ChecklistExecutionControllerTest {
     }
 
     @Test
-    void shouldFilterByInspectorAndStatus_keepingThemInThePagination() throws Exception {
+    void shouldKeepAllTheFiltersInThePagination() throws Exception {
+        ExecutionFilterDTO filter = new ExecutionFilterDTO("1234 ABC", "Luis", ExecutionStatus.IN_PROGRESS,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 16));
         Page<ChecklistExecutionDTO> page = new PageImpl<>(List.of(execution()), PageRequest.of(0, 10), 25);
-        when(executionService.search(eq("Luis"), eq(ExecutionStatus.IN_PROGRESS), any(Pageable.class)))
+        when(executionService.search(eq(filter), any(Pageable.class)))
                 .thenReturn(page);
 
-        mockMvc.perform(get("/executions").param("inspector", "Luis").param("status", "IN_PROGRESS"))
+        mockMvc.perform(get("/executions").param("text", "1234 ABC").param("inspector", "Luis")
+                        .param("status", "IN_PROGRESS").param("from", "2026-12-01").param("to", "2026-12-16"))
+                .andExpect(content().string(containsString("value=\"1234 ABC\"")))
+                .andExpect(content().string(containsString("value=\"2026-12-01\"")))
                 .andExpect(content().string(containsString("1 de 2")))
                 .andExpect(content().string(containsString(
-                        "/executions?inspector=Luis&amp;status=IN_PROGRESS&amp;page=1")));
+                        "/executions?text=1234%20ABC&amp;inspector=Luis&amp;status=IN_PROGRESS"
+                                + "&amp;from=2026-12-01&amp;to=2026-12-16&amp;page=1")));
+    }
+
+    @Test
+    void shouldExplainWhyNothingIsFound() throws Exception {
+        when(executionService.search(any(), any(Pageable.class))).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/executions").param("text", "nada").param("from", "").param("status", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ninguna ejecuci\u00f3n coincide")));
+        mockMvc.perform(get("/executions").param("from", "2026-12-16").param("to", "2026-12-01"))
+                .andExpect(content().string(containsString("es posterior a")));
+    }
+
+    @Test
+    void shouldRejectAnInvalidDate() throws Exception {
+        mockMvc.perform(get("/executions").param("from", "ayer"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

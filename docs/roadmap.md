@@ -221,7 +221,7 @@ Detalle en `docs/despliegue.md`. G1 a G4 hechos: la aplicación está en el VPS 
 ## Fase H — Informes y dashboard (antes 8)
 | Tarea | Contenido |
 |---|---|
-| H1 | Filtro por texto en el histórico de ejecuciones |
+| H1 | Filtro por texto y fechas en el histórico de ejecuciones (hecho) |
 | H2 | PDF de una ejecución |
 | H3 | Excel (XLSX) de una ejecución |
 | H4 | Dashboard de indicadores con filtros |
@@ -282,7 +282,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G3 hechos)
-**Siguiente tarea:** G4 (en curso: falta la copia automática fuera del VPS)
+**Fase activa:** G (G1 a G3 hechos) y H (H1 hecho)
+**Siguiente tarea:** cerrar G4 (falta comprobar la copia nocturna); después, H2
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 280 tests, BUILD SUCCESS
+**Tests:** 308 tests, BUILD SUCCESS
