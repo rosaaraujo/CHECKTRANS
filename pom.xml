@@ -100,6 +100,11 @@
             <artifactId>font-awesome</artifactId>
             <version>6.7.2</version>
         </dependency>
+        <dependency>
+            <groupId>org.webjars</groupId>
+            <artifactId>swagger-ui</artifactId>
+            <version>5.36.0</version>
+        </dependency>
 
         <dependency>
             <groupId>org.xhtmlrenderer</groupId>

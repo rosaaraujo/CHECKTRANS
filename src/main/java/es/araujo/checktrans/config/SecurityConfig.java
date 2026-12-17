@@ -74,6 +74,7 @@ public class SecurityConfig {
             http.headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin));
         }
         http.authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/api-docs", "/api-docs/**", "/webjars/swagger-ui/**").hasRole(ADMIN)
                         .requestMatchers(open.toArray(String[]::new)).permitAll()
                         .requestMatchers("/users/**", "/demo-ui", "/templates/new", "/templates/*/edit",
                                 "/checklists/new", "/checklists/from-template/*", "/checklists/*/edit",

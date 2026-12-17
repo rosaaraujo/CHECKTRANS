@@ -10,7 +10,7 @@ Permite que otras aplicaciones (un ERP, un programa de flotas, n8n, una app prop
 | I2 | Consultar y listar listas | Hecho | 16/12/2026 | 384 en verde | Probado en la imagen de producción |
 | I3 | Buscar ejecuciones y descargar sus informes | Hecho | 16/12/2026 | 390 en verde | Con descarga de PDF y Excel; probado en la imagen de producción |
 | I4 | Rellenar y completar inspecciones | Hecho | 17/12/2026 | 400 en verde | Con fotos y GPS; probado en la imagen de producción |
-| I5 | Documentación OpenAPI/Swagger | Pendiente | | | |
+| I5 | Documentación OpenAPI/Swagger | Hecho | 17/12/2026 | 409 en verde, 9 nuevos en `ApiDocsTest`; probado en la imagen de producción con PostgreSQL 16 | Sin cambios de base de datos; dependencia nueva `swagger-ui` |
 
 ## Punto de partida
 
@@ -57,7 +57,7 @@ Aprobar, rechazar y reabrir quedan solo en la aplicación: los decide una person
 
 ### I5: documentación
 
-Página que describe cada ruta, sus campos, errores y ejemplos, y archivo OpenAPI para importarla en Postman, n8n y otras herramientas. Solo para administradores con sesión iniciada. Va al final para describir la API ya terminada.
+Página que describe cada ruta, sus campos, errores y ejemplos, y archivo OpenAPI para importarla en Postman y otras herramientas. Solo para administradores con sesión iniciada. Va al final para describir la API ya terminada.
 
 ## Reglas comunes
 
@@ -403,6 +403,75 @@ Quien tenga la clave podrá rellenar y cerrar cualquier ejecución en curso, con
 - Aprobar, rechazar y reabrir: los decide una persona en la aplicación.
 - Borrar ejecuciones.
 
+## I5 en detalle: documentación de la API
+
+Objetivo: que quien vaya a conectar otra aplicación encuentre en un solo sitio qué puede pedir, con qué datos y qué recibe, sin leer el código ni estos documentos.
+
+### Página «API»
+
+Nueva entrada en el menú, `/api-docs`, **solo para administradores con sesión iniciada**. Describe en español las 15 rutas, en tres grupos:
+
+| Grupo | Rutas |
+|---|---|
+| Plantillas y listas | crear, listar y ver una plantilla; crear, listar y ver una lista |
+| Ejecuciones | `crearEjecucion`, `verEjecucion`, `buscarEjecuciones`, `guardarInspeccion`, `adjuntarFoto`, `completarInspeccion`, `verFoto` |
+| Informes | `descargarPdf`, `descargarExcel` |
+
+De cada una: para qué sirve, parámetros y campos con su tipo y sus límites, un ejemplo de petición y de respuesta, y sus errores. Al principio, cómo enviar la clave, el orden habitual de las llamadas y la descarga del flujo de ejemplo para n8n.
+
+### Archivo OpenAPI
+
+`/api-docs/openapi.json`, con botón de descarga. Es el formato estándar para importar la API en Postman, Insomnia o generadores de código. Lleva la dirección desde la que se descarga. n8n no importa este formato: para él está `docs/ejemplos/ejemplo_n8n.json`.
+
+### Probar desde la página
+
+- Las rutas de **consulta** se pueden probar escribiendo la clave. La clave no se guarda: se pierde al cerrar o recargar la página.
+- Las que **crean o modifican** solo muestran sus ejemplos, sin botón para enviarlas, para no cambiar datos reales por error.
+
+### Cómo se hace
+
+- Un archivo OpenAPI escrito a mano en el proyecto y la interfaz Swagger UI, servida por la propia aplicación y sin conexión con servicios externos. Añade una dependencia: `org.webjars:swagger-ui`.
+- Se descarta generarlo desde el código (`springdoc`): llenaría los controladores y DTO de anotaciones y no explica bien reglas como «lo que no se envía no cambia».
+- Para que no se quede anticuado, los tests fallan si hay una ruta o un parámetro sin documentar, o documentado y ya inexistente, y envían los ejemplos a la aplicación para comprobar que funcionan.
+
+### Errores siempre en JSON
+
+Pendiente desde I1: una ruta de `/api` inexistente, un método no admitido (`405`) o un formato no disponible (`406`) responden con una página HTML. Pasan a responder en JSON, como los demás errores.
+
+### README
+
+La sección «API» dice que funciona «sin autenticación» y solo nombra cuatro rutas. Se corrige.
+
+### Qué no cambia
+
+- Las rutas, sus datos y la clave. Las demás pantallas. La base de datos.
+
+### Comprobaciones previstas
+
+- Acceso: administrador sí; inspector, consulta y sin sesión, no.
+- La página en el navegador, en escritorio y móvil, con la imagen de producción y sin conexiones externas.
+- Probar una consulta con clave correcta e incorrecta.
+- Validar el archivo con una herramienta OpenAPI.
+
+### Cómo quedó
+
+- `ApiDocsController`: la página (`templates/api-docs.html`), el archivo OpenAPI y el ejemplo de n8n. Los dos archivos están en `src/main/resources/api`.
+- `SecurityConfig`: `/api-docs` y los archivos de Swagger UI, solo para administradores.
+- `ApiRequestExceptionResolver`: los errores 404, 405 y 406 de `/api`, en JSON. Las pantallas conservan sus páginas de error.
+- `js/api-docs.js` traduce las etiquetas de Swagger UI, que solo existe en inglés. Una etiqueta nueva, al actualizar la dependencia, saldría en inglés.
+- No se muestra la orden `curl` que genera Swagger UI, porque lleva la clave a la vista.
+
+### Al cambiar la API
+
+- Una ruta, un parámetro o un campo nuevo se añade a `src/main/resources/api/openapi.json`; si falta, fallan los tests.
+- El ejemplo de n8n está en dos sitios, `docs/ejemplos` y `src/main/resources/api`, y tienen que ser iguales; si no, fallan los tests.
+- Al cambiar la versión de `swagger-ui` en `pom.xml`, cambiarla también en `api-docs.html` y en `ApiDocsTest`.
+
+### Fuera de I5
+
+- Una clave por aplicación.
+- Publicar la documentación fuera de la aplicación.
+
 ## Comprobaciones
 
 I4, 17/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16:
@@ -440,3 +509,12 @@ I1, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y 152 plant
 - "CAMION" encuentra "Camión".
 - `400`, `401` y `404` en JSON y con el mensaje en español.
 - Ya pasaba antes y no se ha cambiado: un método no admitido (`DELETE`) o pedir HTML en vez de JSON se rechaza bien (405 y 406), pero con una página HTML en lugar de JSON.
+
+I5, 17/12/2026, con la imagen de producción, PostgreSQL 16 desechable y el navegador:
+
+- Las 15 rutas se ven en español, en escritorio y en móvil, sin desplazamiento horizontal. La página no conecta con ningún sitio externo.
+- Con una clave incorrecta, la consulta de prueba responde 401; con la correcta, muestra los datos, la foto y la descarga del PDF. La clave no queda guardada en el navegador.
+- Las rutas que crean o modifican no tienen botón para enviarlas.
+- Los ejemplos de la documentación, enviados en orden, llevan una ejecución hasta completarla.
+- `/api/nada`, `DELETE /api/templates`, `GET /api/crearEjecucion` y pedir HTML responden 404, 405, 405 y 406 en JSON.
+- El archivo OpenAPI es válido según Redocly. No se ha importado en Postman.

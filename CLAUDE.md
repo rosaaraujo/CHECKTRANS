@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-## Fase actual: Fase G (G1 a G4 hechos) y Fase I (I1 a I4 hechos)
+## Fase actual: Fase G (G1 a G4 hechos); Fase I completada (I1 a I5)
 
 Detalle y seguimiento en `docs/fase G - despliegue.md` y `docs/fase I - API.md`, con el mismo ciclo de trabajo.
 

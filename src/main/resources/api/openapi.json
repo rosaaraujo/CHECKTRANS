@@ -1,0 +1,3906 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de CHECKTRANS",
+    "version": "1.0",
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/license/mit"
+    },
+    "description": "Para crear plantillas y listas, llevar ejecuciones de principio a fin y descargar sus informes desde otra aplicación.\n\n**Clave.** Todas las peticiones la llevan en la cabecera `X-API-Key`. Quien la tiene puede leer y rellenarlo todo: no la compartas ni la pongas en una dirección.\n\n**Orden habitual**\n\n1. `POST /api/checklists`: crear la lista, o buscar una con `GET /api/checklists`.\n2. `POST /api/crearEjecucion`: iniciar la ejecución con sus datos de cabecera.\n3. Por cada inspección, desde `I-01`: `guardarInspeccion`, `adjuntarFoto` si tiene fotos y `completarInspeccion`.\n4. `GET /api/descargarPdf`: descargar el informe.\n\n**Formato.** JSON en UTF-8. Las fechas son `aaaa-mm-dd`; con hora, `aaaa-mm-ddThh:mm:ss`, hora de España. Un campo con el nombre mal escrito se rechaza. Los errores tienen siempre `message` y `errors`; un `500` es un fallo de la aplicación.\n\n**Probar.** Desde esta página solo se pueden enviar las consultas (`GET`). Las rutas que crean o modifican muestran sus ejemplos, pero no se envían."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080"
+    }
+  ],
+  "security": [
+    {
+      "clave": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Plantillas y listas",
+      "description": "Qué se inspecciona."
+    },
+    {
+      "name": "Ejecuciones",
+      "description": "Cada inspección de un vehículo, con sus respuestas."
+    },
+    {
+      "name": "Informes",
+      "description": "PDF y Excel."
+    }
+  ],
+  "paths": {
+    "/api/templates": {
+      "get": {
+        "tags": [
+          "Plantillas y listas"
+        ],
+        "operationId": "listarPlantillas",
+        "summary": "Listar plantillas",
+        "description": "Plantillas ordenadas por código, sin su contenido.",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "description": "Busca en el código y el nombre. Sin distinguir mayúsculas ni acentos.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "description": "`true`, solo activas; `false`, solo desactivadas; `all`, todas.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false",
+                "all"
+              ],
+              "default": "true"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Resultados por página.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplatePage"
+                },
+                "example": {
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1,
+                  "items": [
+                    {
+                      "id": 3,
+                      "code": "CAMION",
+                      "name": "Revisión de camión",
+                      "description": "Antes de salir",
+                      "active": true,
+                      "version": 1,
+                      "versionDate": "2026-12-17",
+                      "createdAt": "2026-12-17T10:00:00",
+                      "updatedAt": "2026-12-17T10:00:00",
+                      "color": "blue",
+                      "icon": "truck",
+                      "url": "/templates/3"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro no válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Plantillas y listas"
+        ],
+        "operationId": "crearPlantilla",
+        "summary": "Crear una plantilla",
+        "description": "Crea la plantilla con su versión 1. O se crea entera o no se crea nada. Las plantillas ya creadas no se modifican por la API.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateCreate"
+              },
+              "example": {
+                "code": "CAMION",
+                "name": "Revisión de camión",
+                "description": "Antes de salir",
+                "color": "blue",
+                "icon": "truck",
+                "headers": [
+                  {
+                    "code": "MAT",
+                    "label": "Matrícula",
+                    "headerType": "TEXT",
+                    "required": true
+                  },
+                  {
+                    "code": "KM",
+                    "label": "Kilómetros",
+                    "headerType": "NUMBER"
+                  },
+                  {
+                    "code": "FEC",
+                    "label": "Fecha de salida",
+                    "headerType": "DATE"
+                  },
+                  {
+                    "code": "TUR",
+                    "label": "Turno",
+                    "headerType": "SELECT",
+                    "options": "Mañana\nTarde\nNoche"
+                  }
+                ],
+                "phases": [
+                  {
+                    "code": "CAB",
+                    "name": "Cabina",
+                    "description": "Interior",
+                    "color": "orange",
+                    "icon": "wrench",
+                    "items": [
+                      {
+                        "code": "CINT",
+                        "description": "Cinturones en buen estado",
+                        "itemType": "YES_NO_NA",
+                        "required": true
+                      },
+                      {
+                        "code": "LIMP",
+                        "description": "Limpieza",
+                        "itemType": "SELECT",
+                        "options": "Bueno-Regular-Malo"
+                      },
+                      {
+                        "code": "PRES",
+                        "description": "Presión de los neumáticos",
+                        "itemType": "NUMBER"
+                      },
+                      {
+                        "code": "ITV",
+                        "description": "Próxima ITV",
+                        "itemType": "DATE"
+                      },
+                      {
+                        "code": "NOTA",
+                        "description": "Anotaciones",
+                        "itemType": "TEXT"
+                      },
+                      {
+                        "code": "LUGAR",
+                        "description": "Lugar de la inspección",
+                        "itemType": "GPS"
+                      },
+                      {
+                        "code": "FOTO",
+                        "description": "Foto frontal",
+                        "itemType": "PHOTO",
+                        "required": true
+                      }
+                    ],
+                    "elements": [
+                      {
+                        "name": "Extintor",
+                        "characteristics": [
+                          {
+                            "name": "Número de serie",
+                            "type": "TEXT",
+                            "required": true
+                          },
+                          {
+                            "name": "Caducidad",
+                            "type": "DATE",
+                            "required": true
+                          },
+                          {
+                            "name": "Estado",
+                            "type": "SELECT",
+                            "options": "Bueno-Malo"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                },
+                "example": {
+                  "id": 3,
+                  "code": "CAMION",
+                  "url": "/templates/3"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Dirección de lo creado.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Hay datos no válidos. `message` y `errors` dicen cuáles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya hay una plantilla con ese código.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "El contenido no se ha enviado como `application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/templates/{id}": {
+      "get": {
+        "tags": [
+          "Plantillas y listas"
+        ],
+        "operationId": "verPlantilla",
+        "summary": "Ver una plantilla",
+        "description": "Los datos del listado y, en `content`, sus cabeceras, fases, items y elementos. También vale para las desactivadas.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador de la plantilla.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Template"
+                },
+                "example": {
+                  "id": 3,
+                  "code": "CAMION",
+                  "name": "Revisión de camión",
+                  "description": "Antes de salir",
+                  "active": true,
+                  "version": 1,
+                  "versionDate": "2026-12-17",
+                  "createdAt": "2026-12-17T10:00:00",
+                  "updatedAt": "2026-12-17T10:00:00",
+                  "color": "blue",
+                  "icon": "truck",
+                  "url": "/templates/3",
+                  "content": {
+                    "code": "CAMION",
+                    "name": "Revisión de camión",
+                    "description": "Antes de salir",
+                    "color": "blue",
+                    "icon": "truck",
+                    "headers": [
+                      {
+                        "code": "MAT",
+                        "label": "Matrícula",
+                        "headerType": "TEXT",
+                        "required": true
+                      },
+                      {
+                        "code": "KM",
+                        "label": "Kilómetros",
+                        "headerType": "NUMBER",
+                        "required": false
+                      },
+                      {
+                        "code": "FEC",
+                        "label": "Fecha de salida",
+                        "headerType": "DATE",
+                        "required": false
+                      },
+                      {
+                        "code": "TUR",
+                        "label": "Turno",
+                        "headerType": "SELECT",
+                        "options": "Mañana\nTarde\nNoche",
+                        "required": false
+                      }
+                    ],
+                    "phases": [
+                      {
+                        "code": "CAB",
+                        "name": "Cabina",
+                        "description": "Interior",
+                        "color": "orange",
+                        "icon": "wrench",
+                        "items": [
+                          {
+                            "code": "CINT",
+                            "description": "Cinturones en buen estado",
+                            "itemType": "YES_NO_NA",
+                            "required": true
+                          },
+                          {
+                            "code": "LIMP",
+                            "description": "Limpieza",
+                            "itemType": "SELECT",
+                            "options": "Bueno-Regular-Malo",
+                            "required": false
+                          },
+                          {
+                            "code": "PRES",
+                            "description": "Presión de los neumáticos",
+                            "itemType": "NUMBER",
+                            "required": false
+                          },
+                          {
+                            "code": "ITV",
+                            "description": "Próxima ITV",
+                            "itemType": "DATE",
+                            "required": false
+                          },
+                          {
+                            "code": "NOTA",
+                            "description": "Anotaciones",
+                            "itemType": "TEXT",
+                            "required": false
+                          },
+                          {
+                            "code": "LUGAR",
+                            "description": "Lugar de la inspección",
+                            "itemType": "GPS",
+                            "required": false
+                          },
+                          {
+                            "code": "FOTO",
+                            "description": "Foto frontal",
+                            "itemType": "PHOTO",
+                            "required": true
+                          }
+                        ],
+                        "elements": [
+                          {
+                            "name": "Extintor",
+                            "characteristics": [
+                              {
+                                "name": "Número de serie",
+                                "type": "TEXT",
+                                "required": true
+                              },
+                              {
+                                "name": "Caducidad",
+                                "type": "DATE",
+                                "required": true
+                              },
+                              {
+                                "name": "Estado",
+                                "type": "SELECT",
+                                "options": "Bueno-Malo",
+                                "required": false
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El identificador no es un número.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la plantilla.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checklists": {
+      "get": {
+        "tags": [
+          "Plantillas y listas"
+        ],
+        "operationId": "listarListas",
+        "summary": "Listar listas",
+        "description": "Listas ordenadas por código, sin su contenido.",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "description": "Busca en el código y el nombre. Sin distinguir mayúsculas ni acentos.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Resultados por página.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistPage"
+                },
+                "example": {
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1,
+                  "items": [
+                    {
+                      "id": 2,
+                      "code": "LST-001",
+                      "name": "Camión 12",
+                      "version": 1,
+                      "headerCount": 4,
+                      "phaseCount": 1,
+                      "itemCount": 7,
+                      "template": {
+                        "id": 3,
+                        "name": "Revisión de camión",
+                        "version": 1
+                      },
+                      "createdAt": "2026-12-17T10:05:00",
+                      "updatedAt": "2026-12-17T10:05:00",
+                      "color": "blue",
+                      "icon": "truck",
+                      "url": "/checklists/2"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro no válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Plantillas y listas"
+        ],
+        "operationId": "crearLista",
+        "summary": "Crear una lista",
+        "description": "Crea una lista copiando una plantilla o con contenido propio. O se crea entera o no se crea nada. Las listas ya creadas no se modifican por la API.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistCreate"
+              },
+              "examples": {
+                "copia": {
+                  "summary": "Copiada de una plantilla",
+                  "value": {
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "templateCode": "CAMION"
+                  }
+                },
+                "propia": {
+                  "summary": "Con contenido propio",
+                  "value": {
+                    "code": "LST-002",
+                    "name": "Furgoneta",
+                    "color": "green",
+                    "icon": "van-shuttle",
+                    "headers": [
+                      {
+                        "code": "MAT",
+                        "label": "Matrícula",
+                        "headerType": "TEXT",
+                        "required": true
+                      }
+                    ],
+                    "phases": [
+                      {
+                        "code": "EXT",
+                        "name": "Exterior",
+                        "items": [
+                          {
+                            "code": "LUCES",
+                            "description": "Luces",
+                            "itemType": "YES_NO_NA",
+                            "required": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                },
+                "example": {
+                  "id": 2,
+                  "code": "LST-001",
+                  "url": "/checklists/2"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Dirección de lo creado.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Hay datos no válidos. `message` y `errors` dicen cuáles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No hay una plantilla activa con ese `templateCode`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya hay una lista con ese código.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "El contenido no se ha enviado como `application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checklists/{id}": {
+      "get": {
+        "tags": [
+          "Plantillas y listas"
+        ],
+        "operationId": "verLista",
+        "summary": "Ver una lista",
+        "description": "Los datos del listado y, en `content`, su contenido. De ahí salen los códigos que hay que enviar al crear y rellenar una ejecución.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador de la lista.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Checklist"
+                },
+                "example": {
+                  "id": 2,
+                  "code": "LST-001",
+                  "name": "Camión 12",
+                  "version": 1,
+                  "headerCount": 4,
+                  "phaseCount": 1,
+                  "itemCount": 7,
+                  "template": {
+                    "id": 3,
+                    "name": "Revisión de camión",
+                    "version": 1
+                  },
+                  "createdAt": "2026-12-17T10:05:00",
+                  "updatedAt": "2026-12-17T10:05:00",
+                  "color": "blue",
+                  "icon": "truck",
+                  "url": "/checklists/2",
+                  "content": {
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "color": "blue",
+                    "icon": "truck",
+                    "headers": [
+                      {
+                        "code": "MAT",
+                        "label": "Matrícula",
+                        "headerType": "TEXT",
+                        "required": true
+                      },
+                      {
+                        "code": "KM",
+                        "label": "Kilómetros",
+                        "headerType": "NUMBER",
+                        "required": false
+                      },
+                      {
+                        "code": "FEC",
+                        "label": "Fecha de salida",
+                        "headerType": "DATE",
+                        "required": false
+                      },
+                      {
+                        "code": "TUR",
+                        "label": "Turno",
+                        "headerType": "SELECT",
+                        "options": "Mañana\nTarde\nNoche",
+                        "required": false
+                      }
+                    ],
+                    "phases": [
+                      {
+                        "code": "CAB",
+                        "name": "Cabina",
+                        "description": "Interior",
+                        "color": "orange",
+                        "icon": "wrench",
+                        "items": [
+                          {
+                            "code": "CINT",
+                            "description": "Cinturones en buen estado",
+                            "itemType": "YES_NO_NA",
+                            "required": true
+                          },
+                          {
+                            "code": "LIMP",
+                            "description": "Limpieza",
+                            "itemType": "SELECT",
+                            "options": "Bueno-Regular-Malo",
+                            "required": false
+                          },
+                          {
+                            "code": "PRES",
+                            "description": "Presión de los neumáticos",
+                            "itemType": "NUMBER",
+                            "required": false
+                          },
+                          {
+                            "code": "ITV",
+                            "description": "Próxima ITV",
+                            "itemType": "DATE",
+                            "required": false
+                          },
+                          {
+                            "code": "NOTA",
+                            "description": "Anotaciones",
+                            "itemType": "TEXT",
+                            "required": false
+                          },
+                          {
+                            "code": "LUGAR",
+                            "description": "Lugar de la inspección",
+                            "itemType": "GPS",
+                            "required": false
+                          },
+                          {
+                            "code": "FOTO",
+                            "description": "Foto frontal",
+                            "itemType": "PHOTO",
+                            "required": true
+                          }
+                        ],
+                        "elements": [
+                          {
+                            "name": "Extintor",
+                            "characteristics": [
+                              {
+                                "name": "Número de serie",
+                                "type": "TEXT",
+                                "required": true
+                              },
+                              {
+                                "name": "Caducidad",
+                                "type": "DATE",
+                                "required": true
+                              },
+                              {
+                                "name": "Estado",
+                                "type": "SELECT",
+                                "options": "Bueno-Malo",
+                                "required": false
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El identificador no es un número.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crearEjecucion": {
+      "post": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "crearEjecucion",
+        "summary": "Crear una ejecución",
+        "description": "Inicia una ejecución nueva de la lista, aunque ya haya otra en curso. Si la lista tiene cabeceras, se envían aquí y `I-00` queda completada. Si no las tiene, no se admite `headers`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionCreate"
+              },
+              "example": {
+                "checklistId": 2,
+                "inspector": "Ana López",
+                "headers": {
+                  "MAT": "1234 ABC",
+                  "KM": "120500",
+                  "FEC": "2026-12-17",
+                  "TUR": "Mañana"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                },
+                "example": {
+                  "id": 7,
+                  "status": "IN_PROGRESS",
+                  "startDateTime": "2026-12-17T10:10:00",
+                  "endDateTime": null,
+                  "updatedAt": "2026-12-17T10:10:00",
+                  "checklist": {
+                    "id": 2,
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "version": 1,
+                    "color": "blue",
+                    "icon": "truck"
+                  },
+                  "url": "/executions/7",
+                  "inspections": [
+                    {
+                      "code": "I-00",
+                      "name": "Datos de cabecera",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:10:00",
+                      "observations": null,
+                      "headers": [
+                        {
+                          "code": "MAT",
+                          "label": "Matrícula",
+                          "type": "TEXT",
+                          "required": true,
+                          "value": "1234 ABC"
+                        },
+                        {
+                          "code": "KM",
+                          "label": "Kilómetros",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "120500"
+                        },
+                        {
+                          "code": "FEC",
+                          "label": "Fecha de salida",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2026-12-17"
+                        },
+                        {
+                          "code": "TUR",
+                          "label": "Turno",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Mañana"
+                        }
+                      ],
+                      "items": [],
+                      "elements": []
+                    },
+                    {
+                      "code": "I-01",
+                      "name": "Cabina",
+                      "status": "CURRENT",
+                      "inspector": null,
+                      "date": null,
+                      "observations": null,
+                      "headers": [],
+                      "items": [
+                        {
+                          "code": "CINT",
+                          "description": "Cinturones en buen estado",
+                          "type": "YES_NO_NA",
+                          "required": true,
+                          "value": null,
+                          "observations": null
+                        },
+                        {
+                          "code": "LIMP",
+                          "description": "Limpieza",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": null,
+                          "observations": null
+                        },
+                        {
+                          "code": "PRES",
+                          "description": "Presión de los neumáticos",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": null,
+                          "observations": null
+                        },
+                        {
+                          "code": "ITV",
+                          "description": "Próxima ITV",
+                          "type": "DATE",
+                          "required": false,
+                          "value": null,
+                          "observations": null
+                        },
+                        {
+                          "code": "NOTA",
+                          "description": "Anotaciones",
+                          "type": "TEXT",
+                          "required": false,
+                          "value": null,
+                          "observations": null
+                        },
+                        {
+                          "code": "LUGAR",
+                          "description": "Lugar de la inspección",
+                          "type": "GPS",
+                          "required": false,
+                          "value": null,
+                          "observations": null
+                        },
+                        {
+                          "code": "FOTO",
+                          "description": "Foto frontal",
+                          "type": "PHOTO",
+                          "required": true,
+                          "value": null,
+                          "observations": null
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "name": "Extintor",
+                          "quantity": null,
+                          "units": []
+                        }
+                      ],
+                      "color": "orange",
+                      "icon": "wrench"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Dirección de lo creado.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Hay datos no válidos. `message` y `errors` dicen cuáles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "El contenido no se ha enviado como `application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verEjecucion": {
+      "get": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "verEjecucion",
+        "summary": "Ver una ejecución",
+        "description": "La ejecución con todas sus inspecciones y respuestas.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Identificador de la ejecución.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                },
+                "example": {
+                  "id": 7,
+                  "status": "COMPLETED",
+                  "startDateTime": "2026-12-17T10:10:00",
+                  "endDateTime": "2026-12-17T10:25:00",
+                  "updatedAt": "2026-12-17T10:25:00",
+                  "checklist": {
+                    "id": 2,
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "version": 1,
+                    "color": "blue",
+                    "icon": "truck"
+                  },
+                  "url": "/executions/7",
+                  "inspections": [
+                    {
+                      "code": "I-00",
+                      "name": "Datos de cabecera",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:10:00",
+                      "observations": null,
+                      "headers": [
+                        {
+                          "code": "MAT",
+                          "label": "Matrícula",
+                          "type": "TEXT",
+                          "required": true,
+                          "value": "1234 ABC"
+                        },
+                        {
+                          "code": "KM",
+                          "label": "Kilómetros",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "120500"
+                        },
+                        {
+                          "code": "FEC",
+                          "label": "Fecha de salida",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2026-12-17"
+                        },
+                        {
+                          "code": "TUR",
+                          "label": "Turno",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Mañana"
+                        }
+                      ],
+                      "items": [],
+                      "elements": []
+                    },
+                    {
+                      "code": "I-01",
+                      "name": "Cabina",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:25:00",
+                      "observations": "Revisado en muelle 3",
+                      "headers": [],
+                      "items": [
+                        {
+                          "code": "CINT",
+                          "description": "Cinturones en buen estado",
+                          "type": "YES_NO_NA",
+                          "required": true,
+                          "value": "SI",
+                          "observations": null
+                        },
+                        {
+                          "code": "LIMP",
+                          "description": "Limpieza",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Regular",
+                          "observations": "Limpiar la alfombrilla"
+                        },
+                        {
+                          "code": "PRES",
+                          "description": "Presión de los neumáticos",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "8.5",
+                          "observations": null
+                        },
+                        {
+                          "code": "ITV",
+                          "description": "Próxima ITV",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2027-06-30",
+                          "observations": null
+                        },
+                        {
+                          "code": "NOTA",
+                          "description": "Anotaciones",
+                          "type": "TEXT",
+                          "required": false,
+                          "value": "Sin incidencias",
+                          "observations": null
+                        },
+                        {
+                          "code": "LUGAR",
+                          "description": "Lugar de la inspección",
+                          "type": "GPS",
+                          "required": false,
+                          "value": "42.240600,-8.720700,12",
+                          "observations": null
+                        },
+                        {
+                          "code": "FOTO",
+                          "description": "Foto frontal",
+                          "type": "PHOTO",
+                          "required": true,
+                          "value": "/api/verFoto?id=5",
+                          "observations": null
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "name": "Extintor",
+                          "quantity": 1,
+                          "units": [
+                            {
+                              "Número de serie": "EXT-001",
+                              "Caducidad": "2027-05-01",
+                              "Estado": "Bueno"
+                            }
+                          ]
+                        }
+                      ],
+                      "color": "orange",
+                      "icon": "wrench"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el identificador o no es un número.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la ejecución.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/buscarEjecuciones": {
+      "get": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "buscarEjecuciones",
+        "summary": "Buscar ejecuciones",
+        "description": "De la más reciente a la más antigua. Todos los filtros son opcionales y se combinan. Es un resumen: las respuestas se piden con `verEjecucion`.",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "description": "Busca en la lista, las cabeceras, las respuestas y las observaciones. Sin distinguir mayúsculas ni acentos.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "checklistId",
+            "in": "query",
+            "description": "Solo las de esa lista.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "inspector",
+            "in": "query",
+            "description": "Ejecuciones en las que participó.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "`IN_PROGRESS`, en curso; `COMPLETED`, completada; `APPROVED`, aprobada; `REJECTED`, rechazada.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN_PROGRESS",
+                "COMPLETED",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Iniciadas desde ese día, incluido (`aaaa-mm-dd`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Iniciadas hasta ese día, incluido (`aaaa-mm-dd`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página, desde 0.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Resultados por página.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionPage"
+                },
+                "example": {
+                  "page": 0,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1,
+                  "items": [
+                    {
+                      "id": 7,
+                      "status": "COMPLETED",
+                      "startDateTime": "2026-12-17T10:10:00",
+                      "endDateTime": "2026-12-17T10:25:00",
+                      "updatedAt": "2026-12-17T10:25:00",
+                      "checklist": {
+                        "id": 2,
+                        "code": "LST-001",
+                        "name": "Camión 12",
+                        "version": 1
+                      },
+                      "headers": {
+                        "MAT": "1234 ABC",
+                        "KM": "120500",
+                        "FEC": "2026-12-17",
+                        "TUR": "Mañana"
+                      },
+                      "inspectors": [
+                        "Ana López"
+                      ],
+                      "completedInspections": 2,
+                      "totalInspections": 2,
+                      "advancedPdf": false,
+                      "url": "/executions/7"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro no válido, o `from` posterior a `to`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guardarInspeccion": {
+      "post": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "guardarInspeccion",
+        "summary": "Rellenar una inspección",
+        "description": "Guarda respuestas de la inspección en curso, sin cerrarla. Se puede llamar varias veces.\n\n- **Solo cambia lo que se envía.** Lo que falta queda como estaba y un `null` lo borra.\n- Si algo no es válido no se guarda nada.\n- Si una persona tiene esa inspección abierta en pantalla y la guarda después, sus datos sustituyen a estos.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectionSave"
+              },
+              "example": {
+                "id": 7,
+                "inspection": "I-01",
+                "inspector": "Ana López",
+                "observations": "Revisado en muelle 3",
+                "items": {
+                  "CINT": {
+                    "value": "SI"
+                  },
+                  "LIMP": {
+                    "value": "Regular",
+                    "observations": "Limpiar la alfombrilla"
+                  },
+                  "PRES": {
+                    "value": "8.5"
+                  },
+                  "ITV": {
+                    "value": "2027-06-30"
+                  },
+                  "NOTA": {
+                    "value": "Sin incidencias"
+                  },
+                  "LUGAR": {
+                    "location": {
+                      "latitude": 42.2406,
+                      "longitude": -8.7207,
+                      "accuracy": 12
+                    }
+                  }
+                },
+                "elements": {
+                  "Extintor": {
+                    "quantity": 1,
+                    "units": [
+                      {
+                        "Número de serie": "EXT-001",
+                        "Caducidad": "2027-05-01",
+                        "Estado": "Bueno"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                },
+                "example": {
+                  "id": 7,
+                  "status": "IN_PROGRESS",
+                  "startDateTime": "2026-12-17T10:10:00",
+                  "endDateTime": null,
+                  "updatedAt": "2026-12-17T10:20:00",
+                  "checklist": {
+                    "id": 2,
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "version": 1,
+                    "color": "blue",
+                    "icon": "truck"
+                  },
+                  "url": "/executions/7",
+                  "inspections": [
+                    {
+                      "code": "I-00",
+                      "name": "Datos de cabecera",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:10:00",
+                      "observations": null,
+                      "headers": [
+                        {
+                          "code": "MAT",
+                          "label": "Matrícula",
+                          "type": "TEXT",
+                          "required": true,
+                          "value": "1234 ABC"
+                        },
+                        {
+                          "code": "KM",
+                          "label": "Kilómetros",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "120500"
+                        },
+                        {
+                          "code": "FEC",
+                          "label": "Fecha de salida",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2026-12-17"
+                        },
+                        {
+                          "code": "TUR",
+                          "label": "Turno",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Mañana"
+                        }
+                      ],
+                      "items": [],
+                      "elements": []
+                    },
+                    {
+                      "code": "I-01",
+                      "name": "Cabina",
+                      "status": "CURRENT",
+                      "inspector": "Ana López",
+                      "date": null,
+                      "observations": "Revisado en muelle 3",
+                      "headers": [],
+                      "items": [
+                        {
+                          "code": "CINT",
+                          "description": "Cinturones en buen estado",
+                          "type": "YES_NO_NA",
+                          "required": true,
+                          "value": "SI",
+                          "observations": null
+                        },
+                        {
+                          "code": "LIMP",
+                          "description": "Limpieza",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Regular",
+                          "observations": "Limpiar la alfombrilla"
+                        },
+                        {
+                          "code": "PRES",
+                          "description": "Presión de los neumáticos",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "8.5",
+                          "observations": null
+                        },
+                        {
+                          "code": "ITV",
+                          "description": "Próxima ITV",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2027-06-30",
+                          "observations": null
+                        },
+                        {
+                          "code": "NOTA",
+                          "description": "Anotaciones",
+                          "type": "TEXT",
+                          "required": false,
+                          "value": "Sin incidencias",
+                          "observations": null
+                        },
+                        {
+                          "code": "LUGAR",
+                          "description": "Lugar de la inspección",
+                          "type": "GPS",
+                          "required": false,
+                          "value": "42.240600,-8.720700,12",
+                          "observations": null
+                        },
+                        {
+                          "code": "FOTO",
+                          "description": "Foto frontal",
+                          "type": "PHOTO",
+                          "required": true,
+                          "value": null,
+                          "observations": null
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "name": "Extintor",
+                          "quantity": 1,
+                          "units": [
+                            {
+                              "Número de serie": "EXT-001",
+                              "Caducidad": "2027-05-01",
+                              "Estado": "Bueno"
+                            }
+                          ]
+                        }
+                      ],
+                      "color": "orange",
+                      "icon": "wrench"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Hay datos no válidos. `message` y `errors` dicen cuáles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la ejecución o la inspección.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La ejecución está cerrada, la inspección no es la que está en curso o la ejecución ha cambiado desde `updatedAt`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "El contenido no se ha enviado como `application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/adjuntarFoto": {
+      "post": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "adjuntarFoto",
+        "summary": "Adjuntar una foto",
+        "description": "El cuerpo de la petición es la propia imagen: JPEG de hasta 5 MB y 6000 píxeles por lado. Sustituye a la foto anterior del item.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Identificador de la ejecución.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "inspection",
+            "in": "query",
+            "description": "Código de la inspección en curso.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "I-01"
+          },
+          {
+            "name": "item",
+            "in": "query",
+            "description": "Código del item de tipo `PHOTO`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "FOTO"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                },
+                "example": {
+                  "id": 7,
+                  "status": "IN_PROGRESS",
+                  "startDateTime": "2026-12-17T10:10:00",
+                  "endDateTime": null,
+                  "updatedAt": "2026-12-17T10:22:00",
+                  "checklist": {
+                    "id": 2,
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "version": 1,
+                    "color": "blue",
+                    "icon": "truck"
+                  },
+                  "url": "/executions/7",
+                  "inspections": [
+                    {
+                      "code": "I-00",
+                      "name": "Datos de cabecera",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:10:00",
+                      "observations": null,
+                      "headers": [
+                        {
+                          "code": "MAT",
+                          "label": "Matrícula",
+                          "type": "TEXT",
+                          "required": true,
+                          "value": "1234 ABC"
+                        },
+                        {
+                          "code": "KM",
+                          "label": "Kilómetros",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "120500"
+                        },
+                        {
+                          "code": "FEC",
+                          "label": "Fecha de salida",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2026-12-17"
+                        },
+                        {
+                          "code": "TUR",
+                          "label": "Turno",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Mañana"
+                        }
+                      ],
+                      "items": [],
+                      "elements": []
+                    },
+                    {
+                      "code": "I-01",
+                      "name": "Cabina",
+                      "status": "CURRENT",
+                      "inspector": "Ana López",
+                      "date": null,
+                      "observations": "Revisado en muelle 3",
+                      "headers": [],
+                      "items": [
+                        {
+                          "code": "CINT",
+                          "description": "Cinturones en buen estado",
+                          "type": "YES_NO_NA",
+                          "required": true,
+                          "value": "SI",
+                          "observations": null
+                        },
+                        {
+                          "code": "LIMP",
+                          "description": "Limpieza",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Regular",
+                          "observations": "Limpiar la alfombrilla"
+                        },
+                        {
+                          "code": "PRES",
+                          "description": "Presión de los neumáticos",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "8.5",
+                          "observations": null
+                        },
+                        {
+                          "code": "ITV",
+                          "description": "Próxima ITV",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2027-06-30",
+                          "observations": null
+                        },
+                        {
+                          "code": "NOTA",
+                          "description": "Anotaciones",
+                          "type": "TEXT",
+                          "required": false,
+                          "value": "Sin incidencias",
+                          "observations": null
+                        },
+                        {
+                          "code": "LUGAR",
+                          "description": "Lugar de la inspección",
+                          "type": "GPS",
+                          "required": false,
+                          "value": "42.240600,-8.720700,12",
+                          "observations": null
+                        },
+                        {
+                          "code": "FOTO",
+                          "description": "Foto frontal",
+                          "type": "PHOTO",
+                          "required": true,
+                          "value": "/api/verFoto?id=5",
+                          "observations": null
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "name": "Extintor",
+                          "quantity": 1,
+                          "units": [
+                            {
+                              "Número de serie": "EXT-001",
+                              "Caducidad": "2027-05-01",
+                              "Estado": "Bueno"
+                            }
+                          ]
+                        }
+                      ],
+                      "color": "orange",
+                      "icon": "wrench"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No es un JPEG válido, es demasiado grande o el item no es de foto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la ejecución o la inspección.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La ejecución está cerrada o la inspección no es la que está en curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "La imagen no se ha enviado como `image/jpeg`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/completarInspeccion": {
+      "post": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "completarInspeccion",
+        "summary": "Completar una inspección",
+        "description": "Cierra la inspección en curso y abre la siguiente. Al cerrar la última, la ejecución queda completada. Si faltan datos obligatorios no la cierra y dice cuáles.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectionComplete"
+              },
+              "example": {
+                "id": 7,
+                "inspection": "I-01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                },
+                "example": {
+                  "id": 7,
+                  "status": "COMPLETED",
+                  "startDateTime": "2026-12-17T10:10:00",
+                  "endDateTime": "2026-12-17T10:25:00",
+                  "updatedAt": "2026-12-17T10:25:00",
+                  "checklist": {
+                    "id": 2,
+                    "code": "LST-001",
+                    "name": "Camión 12",
+                    "version": 1,
+                    "color": "blue",
+                    "icon": "truck"
+                  },
+                  "url": "/executions/7",
+                  "inspections": [
+                    {
+                      "code": "I-00",
+                      "name": "Datos de cabecera",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:10:00",
+                      "observations": null,
+                      "headers": [
+                        {
+                          "code": "MAT",
+                          "label": "Matrícula",
+                          "type": "TEXT",
+                          "required": true,
+                          "value": "1234 ABC"
+                        },
+                        {
+                          "code": "KM",
+                          "label": "Kilómetros",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "120500"
+                        },
+                        {
+                          "code": "FEC",
+                          "label": "Fecha de salida",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2026-12-17"
+                        },
+                        {
+                          "code": "TUR",
+                          "label": "Turno",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Mañana"
+                        }
+                      ],
+                      "items": [],
+                      "elements": []
+                    },
+                    {
+                      "code": "I-01",
+                      "name": "Cabina",
+                      "status": "COMPLETED",
+                      "inspector": "Ana López",
+                      "date": "2026-12-17T10:25:00",
+                      "observations": "Revisado en muelle 3",
+                      "headers": [],
+                      "items": [
+                        {
+                          "code": "CINT",
+                          "description": "Cinturones en buen estado",
+                          "type": "YES_NO_NA",
+                          "required": true,
+                          "value": "SI",
+                          "observations": null
+                        },
+                        {
+                          "code": "LIMP",
+                          "description": "Limpieza",
+                          "type": "SELECT",
+                          "required": false,
+                          "value": "Regular",
+                          "observations": "Limpiar la alfombrilla"
+                        },
+                        {
+                          "code": "PRES",
+                          "description": "Presión de los neumáticos",
+                          "type": "NUMBER",
+                          "required": false,
+                          "value": "8.5",
+                          "observations": null
+                        },
+                        {
+                          "code": "ITV",
+                          "description": "Próxima ITV",
+                          "type": "DATE",
+                          "required": false,
+                          "value": "2027-06-30",
+                          "observations": null
+                        },
+                        {
+                          "code": "NOTA",
+                          "description": "Anotaciones",
+                          "type": "TEXT",
+                          "required": false,
+                          "value": "Sin incidencias",
+                          "observations": null
+                        },
+                        {
+                          "code": "LUGAR",
+                          "description": "Lugar de la inspección",
+                          "type": "GPS",
+                          "required": false,
+                          "value": "42.240600,-8.720700,12",
+                          "observations": null
+                        },
+                        {
+                          "code": "FOTO",
+                          "description": "Foto frontal",
+                          "type": "PHOTO",
+                          "required": true,
+                          "value": "/api/verFoto?id=5",
+                          "observations": null
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "name": "Extintor",
+                          "quantity": 1,
+                          "units": [
+                            {
+                              "Número de serie": "EXT-001",
+                              "Caducidad": "2027-05-01",
+                              "Estado": "Bueno"
+                            }
+                          ]
+                        }
+                      ],
+                      "color": "orange",
+                      "icon": "wrench"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltan datos obligatorios.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la ejecución o la inspección.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La ejecución está cerrada, la inspección no es la que está en curso o la ejecución ha cambiado desde `updatedAt`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "El contenido no se ha enviado como `application/json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verFoto": {
+      "get": {
+        "tags": [
+          "Ejecuciones"
+        ],
+        "operationId": "verFoto",
+        "summary": "Ver una foto",
+        "description": "La imagen. Su dirección es el `value` de los items `PHOTO` en `verEjecucion`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Identificador de la foto, no de la ejecución.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el identificador o no es un número.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la foto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/descargarPdf": {
+      "get": {
+        "tags": [
+          "Informes"
+        ],
+        "operationId": "descargarPdf",
+        "summary": "Descargar el PDF",
+        "description": "El informe de una ejecución. Se genera en el momento y no se guarda en el servidor.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Identificador de la ejecución.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "description": "`avanzado` usa el diseño de la lista; `advancedPdf`, en `buscarEjecuciones`, dice si lo tiene.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "basico",
+                "avanzado"
+              ],
+              "default": "basico"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el identificador, o `tipo` no es válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la ejecución, o su lista no tiene diseño de PDF avanzado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/descargarExcel": {
+      "get": {
+        "tags": [
+          "Informes"
+        ],
+        "operationId": "descargarExcel",
+        "summary": "Descargar un Excel",
+        "description": "Un Excel con las ejecuciones indicadas. Se genera en el momento y no se guarda en el servidor.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Identificadores separados por comas, de 1 a 200.",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "minItems": 1,
+              "maxItems": 200
+            },
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correcto.",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No se ha indicado ninguna ejecución o son más de 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta la clave o no es válida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Alguna ejecución no existe. El mensaje dice cuáles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "clave": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "La clave de la API. No se guarda: se pierde al cerrar o recargar la página."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "Formato de todos los errores.",
+        "required": [
+          "message",
+          "errors"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Qué ha pasado, en español."
+          },
+          "errors": {
+            "type": "object",
+            "description": "Detalle por campo, si lo hay. Vacío en los demás casos.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "example": {
+          "message": "Qué ha pasado",
+          "errors": {
+            "campo": "Qué le pasa a ese campo"
+          }
+        }
+      },
+      "Color": {
+        "type": "string",
+        "description": "Color para distinguirla en pantalla.",
+        "enum": [
+          "blue",
+          "green",
+          "red",
+          "orange",
+          "yellow",
+          "purple",
+          "teal",
+          "grey"
+        ]
+      },
+      "Icon": {
+        "type": "string",
+        "description": "Icono para distinguirla en pantalla.",
+        "enum": [
+          "truck",
+          "truck-moving",
+          "trailer",
+          "van-shuttle",
+          "bus",
+          "car",
+          "motorcycle",
+          "train",
+          "plane",
+          "ship",
+          "gas-pump",
+          "oil-can",
+          "car-battery",
+          "lightbulb",
+          "wrench",
+          "screwdriver-wrench",
+          "fire-extinguisher",
+          "shield-halved",
+          "snowflake",
+          "box",
+          "clipboard-check",
+          "triangle-exclamation"
+        ]
+      },
+      "Header": {
+        "type": "object",
+        "description": "Dato de cabecera, como la matrícula.",
+        "required": [
+          "code",
+          "label",
+          "headerType"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Único en la plantilla o lista.",
+            "maxLength": 20
+          },
+          "label": {
+            "type": "string",
+            "description": "Nombre visible.",
+            "maxLength": 200
+          },
+          "headerType": {
+            "type": "string",
+            "description": "Tipo de dato.",
+            "enum": [
+              "TEXT",
+              "NUMBER",
+              "DATE",
+              "SELECT"
+            ]
+          },
+          "options": {
+            "type": "string",
+            "description": "Solo en `SELECT`, obligatorio: una opción por línea (`\\n`).",
+            "nullable": true
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Si hay que rellenarla al crear la ejecución.",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "Item": {
+        "type": "object",
+        "description": "Comprobación de una fase.",
+        "required": [
+          "code",
+          "description",
+          "itemType"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Único dentro de la fase.",
+            "maxLength": 20
+          },
+          "description": {
+            "type": "string",
+            "description": "Qué se comprueba.",
+            "maxLength": 500
+          },
+          "itemType": {
+            "type": "string",
+            "description": "Tipo de respuesta.",
+            "enum": [
+              "YES_NO_NA",
+              "SELECT",
+              "TEXT",
+              "NUMBER",
+              "DATE",
+              "PHOTO",
+              "GPS"
+            ]
+          },
+          "options": {
+            "type": "string",
+            "description": "Solo en `SELECT`, obligatorio: dos o más opciones distintas, separadas por guion.",
+            "nullable": true
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Si hay que responderlo para completar la inspección.",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "Characteristic": {
+        "type": "object",
+        "description": "Dato que se anota de cada unidad.",
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Único en el elemento."
+          },
+          "type": {
+            "type": "string",
+            "description": "Tipo de dato.",
+            "enum": [
+              "TEXT",
+              "NUMBER",
+              "DATE",
+              "SELECT"
+            ]
+          },
+          "options": {
+            "type": "string",
+            "description": "Solo en `SELECT`, obligatorio: opciones separadas por guion.",
+            "nullable": true
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Si hay que rellenarla en cada unidad.",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "Element": {
+        "type": "object",
+        "description": "Elemento del que se anotan varias unidades, como los extintores.",
+        "required": [
+          "name",
+          "characteristics"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Único en la fase."
+          },
+          "characteristics": {
+            "type": "array",
+            "description": "Al menos una.",
+            "items": {
+              "$ref": "#/components/schemas/Characteristic"
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "Phase": {
+        "type": "object",
+        "description": "Fase. Cada una da lugar a una inspección de la ejecución.",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Único en la plantilla o lista.",
+            "maxLength": 20
+          },
+          "name": {
+            "type": "string",
+            "description": "Nombre visible.",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "items": {
+            "type": "array",
+            "description": "Comprobaciones, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "elements": {
+            "type": "array",
+            "description": "Elementos, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Element"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateCreate": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Único entre las plantillas.",
+            "maxLength": 20
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "headers": {
+            "type": "array",
+            "description": "Datos de cabecera, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            }
+          },
+          "phases": {
+            "type": "array",
+            "description": "Fases, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Phase"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChecklistCreate": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Único entre las listas.",
+            "maxLength": 20
+          },
+          "name": {
+            "type": "string",
+            "description": "Obligatorio, salvo con `templateCode`.",
+            "maxLength": 200
+          },
+          "templateCode": {
+            "type": "string",
+            "description": "Código de una plantilla activa de la que copiar el contenido. No se admite junto con `headers`, `phases`, `color` ni `icon`.",
+            "nullable": true
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "headers": {
+            "type": "array",
+            "description": "Datos de cabecera, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            }
+          },
+          "phases": {
+            "type": "array",
+            "description": "Fases, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Phase"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Created": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador, para las demás llamadas.",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla en la aplicación."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Content": {
+        "type": "object",
+        "description": "Contenido de la versión actual. Tiene el formato del alta: cambiando el código se puede enviar para crear una copia.",
+        "required": [
+          "code",
+          "name",
+          "headers",
+          "phases"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "headers": {
+            "type": "array",
+            "description": "Datos de cabecera, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            }
+          },
+          "phases": {
+            "type": "array",
+            "description": "Fases, en su orden.",
+            "items": {
+              "$ref": "#/components/schemas/Phase"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "version",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador.",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "`false` si está desactivada."
+          },
+          "version": {
+            "type": "integer",
+            "description": "Versión actual."
+          },
+          "versionDate": {
+            "type": "string",
+            "description": "Fecha de la versión.",
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Cuándo se creó.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Template": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "version",
+          "url",
+          "content"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador.",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "`false` si está desactivada."
+          },
+          "version": {
+            "type": "integer",
+            "description": "Versión actual."
+          },
+          "versionDate": {
+            "type": "string",
+            "description": "Fecha de la versión.",
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Cuándo se creó.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla."
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChecklistSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "version",
+          "headerCount",
+          "phaseCount",
+          "itemCount",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador. Es el `checklistId` de `crearEjecucion`.",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Versión actual."
+          },
+          "headerCount": {
+            "type": "integer",
+            "description": "Número de cabeceras."
+          },
+          "phaseCount": {
+            "type": "integer",
+            "description": "Número de fases."
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "Número de items."
+          },
+          "template": {
+            "type": "object",
+            "description": "Plantilla de la que se copió, si la hay.",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Identificador de la plantilla.",
+                "format": "int64"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "description": "Versión que se copió."
+              }
+            },
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Cuándo se creó.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Checklist": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "version",
+          "headerCount",
+          "phaseCount",
+          "itemCount",
+          "url",
+          "content"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador. Es el `checklistId` de `crearEjecucion`.",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Versión actual."
+          },
+          "headerCount": {
+            "type": "integer",
+            "description": "Número de cabeceras."
+          },
+          "phaseCount": {
+            "type": "integer",
+            "description": "Número de fases."
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "Número de items."
+          },
+          "template": {
+            "type": "object",
+            "description": "Plantilla de la que se copió, si la hay.",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Identificador de la plantilla.",
+                "format": "int64"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "description": "Versión que se copió."
+              }
+            },
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Cuándo se creó.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla."
+          },
+          "content": {
+            "$ref": "#/components/schemas/Content"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplatePage": {
+        "type": "object",
+        "required": [
+          "page",
+          "size",
+          "totalElements",
+          "totalPages",
+          "items"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "Página devuelta, desde 0."
+          },
+          "size": {
+            "type": "integer",
+            "description": "Resultados por página."
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total de resultados.",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total de páginas."
+          },
+          "items": {
+            "type": "array",
+            "description": "Resultados. Vacío si la página no existe.",
+            "items": {
+              "$ref": "#/components/schemas/TemplateSummary"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChecklistPage": {
+        "type": "object",
+        "required": [
+          "page",
+          "size",
+          "totalElements",
+          "totalPages",
+          "items"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "Página devuelta, desde 0."
+          },
+          "size": {
+            "type": "integer",
+            "description": "Resultados por página."
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total de resultados.",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total de páginas."
+          },
+          "items": {
+            "type": "array",
+            "description": "Resultados. Vacío si la página no existe.",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistSummary"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExecutionPage": {
+        "type": "object",
+        "required": [
+          "page",
+          "size",
+          "totalElements",
+          "totalPages",
+          "items"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "Página devuelta, desde 0."
+          },
+          "size": {
+            "type": "integer",
+            "description": "Resultados por página."
+          },
+          "totalElements": {
+            "type": "integer",
+            "description": "Total de resultados.",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "description": "Total de páginas."
+          },
+          "items": {
+            "type": "array",
+            "description": "Resultados. Vacío si la página no existe.",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionSummary"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExecutionCreate": {
+        "type": "object",
+        "required": [
+          "checklistId",
+          "inspector"
+        ],
+        "properties": {
+          "checklistId": {
+            "type": "integer",
+            "description": "Identificador de la lista. Se usa su versión actual.",
+            "format": "int64"
+          },
+          "inspector": {
+            "type": "string",
+            "description": "Nombre de quien inspecciona.",
+            "maxLength": 100
+          },
+          "headers": {
+            "type": "object",
+            "description": "Datos de cabecera: el código de cada uno y su valor. Las fechas, `aaaa-mm-dd`. «s/a» significa «según aplique».",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Execution": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "startDateTime",
+          "endDateTime",
+          "updatedAt",
+          "checklist",
+          "url",
+          "inspections"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador de la ejecución.",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "description": "`IN_PROGRESS`, en curso; `COMPLETED`, completada; `APPROVED`, aprobada; `REJECTED`, rechazada.",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "startDateTime": {
+            "type": "string",
+            "description": "Inicio.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "endDateTime": {
+            "type": "string",
+            "description": "Fin, o `null` si no ha terminado.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio. Se puede devolver al guardar o completar para no pisar cambios de otros.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "checklist": {
+            "type": "object",
+            "description": "Lista ejecutada.",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "version"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Identificador.",
+                "format": "int64"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "description": "Versión de la lista que se usa."
+              },
+              "color": {
+                "$ref": "#/components/schemas/Color"
+              },
+              "icon": {
+                "$ref": "#/components/schemas/Icon"
+              }
+            },
+            "additionalProperties": false
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla."
+          },
+          "inspections": {
+            "type": "array",
+            "description": "`I-00`, los datos de cabecera, si la lista los tiene; `I-01`, la primera fase; `I-02`, la segunda, etc.",
+            "items": {
+              "$ref": "#/components/schemas/Inspection"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Inspection": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "status",
+          "inspector",
+          "date",
+          "observations",
+          "headers",
+          "items",
+          "elements"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código para guardar, adjuntar y completar.",
+            "example": "I-01"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`COMPLETED`, cerrada; `CURRENT`, la que está en curso; `PENDING`, todavía no se puede rellenar.",
+            "enum": [
+              "COMPLETED",
+              "CURRENT",
+              "PENDING"
+            ]
+          },
+          "inspector": {
+            "type": "string",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Fecha de la inspección.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "observations": {
+            "type": "string",
+            "nullable": true
+          },
+          "headers": {
+            "type": "array",
+            "description": "Solo en `I-00`.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "label",
+                "type",
+                "required",
+                "value"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "TEXT",
+                    "NUMBER",
+                    "DATE",
+                    "SELECT"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "description",
+                "type",
+                "required",
+                "value",
+                "observations"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "YES_NO_NA",
+                    "SELECT",
+                    "TEXT",
+                    "NUMBER",
+                    "DATE",
+                    "PHOTO",
+                    "GPS"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Siempre texto. En `PHOTO`, la dirección de la imagen; en `GPS`, `latitud,longitud,precisión`. `null` si no se ha respondido.",
+                  "nullable": true
+                },
+                "observations": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "quantity",
+                "units"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "description": "Número de unidades.",
+                  "nullable": true
+                },
+                "units": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Característica y valor.",
+                    "additionalProperties": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExecutionSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "startDateTime",
+          "endDateTime",
+          "updatedAt",
+          "checklist",
+          "headers",
+          "inspectors",
+          "completedInspections",
+          "totalInspections",
+          "advancedPdf",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador de la ejecución.",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "description": "`IN_PROGRESS`, en curso; `COMPLETED`, completada; `APPROVED`, aprobada; `REJECTED`, rechazada.",
+            "enum": [
+              "IN_PROGRESS",
+              "COMPLETED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "startDateTime": {
+            "type": "string",
+            "description": "Inicio.",
+            "example": "2026-12-17T10:00:00"
+          },
+          "endDateTime": {
+            "type": "string",
+            "description": "Fin, o `null` si no ha terminado.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Último cambio. Se puede devolver al guardar o completar para no pisar cambios de otros.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "checklist": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "version"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Identificador.",
+                "format": "int64"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "description": "Versión usada."
+              }
+            },
+            "additionalProperties": false
+          },
+          "headers": {
+            "type": "object",
+            "description": "Datos de cabecera, por código.",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "inspectors": {
+            "type": "array",
+            "description": "Quienes han participado.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completedInspections": {
+            "type": "integer",
+            "description": "Inspecciones cerradas.",
+            "format": "int64"
+          },
+          "totalInspections": {
+            "type": "integer",
+            "description": "Inspecciones en total."
+          },
+          "advancedPdf": {
+            "type": "boolean",
+            "description": "Si se puede pedir el PDF avanzado."
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección de su pantalla."
+          }
+        },
+        "additionalProperties": false
+      },
+      "InspectionSave": {
+        "type": "object",
+        "required": [
+          "id",
+          "inspection"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador de la ejecución.",
+            "format": "int64"
+          },
+          "inspection": {
+            "type": "string",
+            "description": "Código de la inspección en curso.",
+            "example": "I-01"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "El `updatedAt` de la última lectura. Si la ejecución ha cambiado desde entonces se responde `409` y no se guarda nada.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "inspector": {
+            "type": "string",
+            "description": "Nombre de quien inspecciona.",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Fecha de la inspección. Si no se envía nunca, al completar se pone la del momento.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          },
+          "observations": {
+            "type": "string",
+            "description": "Observaciones generales.",
+            "nullable": true
+          },
+          "headers": {
+            "type": "object",
+            "description": "Solo para corregir `I-00` si alguien la ha reabierto: código y valor.",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "nullable": true
+          },
+          "items": {
+            "type": "object",
+            "description": "Respuestas, por código de item. Las fotos se envían con `adjuntarFoto`.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "`YES_NO_NA`: `SI`, `NO` o `NA`. `SELECT`: una de sus opciones. `DATE`: `aaaa-mm-dd`. `NUMBER`: con punto decimal; también se admite sin comillas. `null` borra la respuesta, también una foto o una ubicación."
+                },
+                "location": {
+                  "type": "object",
+                  "description": "Solo en items `GPS`. `null` la borra.",
+                  "required": [
+                    "latitude",
+                    "longitude",
+                    "accuracy"
+                  ],
+                  "properties": {
+                    "latitude": {
+                      "type": "number",
+                      "description": "Grados, de -90 a 90."
+                    },
+                    "longitude": {
+                      "type": "number",
+                      "description": "Grados, de -180 a 180."
+                    },
+                    "accuracy": {
+                      "type": "number",
+                      "description": "Precisión en metros."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "observations": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "additionalProperties": false
+            },
+            "nullable": true
+          },
+          "elements": {
+            "type": "object",
+            "description": "Elementos, por nombre.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "nullable": true,
+                  "description": "Número de unidades."
+                },
+                "units": {
+                  "type": "array",
+                  "description": "Datos de cada unidad, en orden. No puede haber más que `quantity`.",
+                  "items": {
+                    "type": "object",
+                    "description": "Característica y valor.",
+                    "additionalProperties": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "nullable": true
+                }
+              },
+              "additionalProperties": false
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "InspectionComplete": {
+        "type": "object",
+        "required": [
+          "id",
+          "inspection"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador de la ejecución.",
+            "format": "int64"
+          },
+          "inspection": {
+            "type": "string",
+            "description": "Código de la inspección en curso.",
+            "example": "I-01"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "El `updatedAt` de la última lectura. Si la ejecución ha cambiado desde entonces se responde `409` y no se guarda nada.",
+            "nullable": true,
+            "example": "2026-12-17T10:00:00"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
