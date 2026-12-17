@@ -1,10 +1,25 @@
 package es.araujo.checktrans.controller;
 
+import es.araujo.checktrans.domain.enums.ExecutionStatus;
+import es.araujo.checktrans.dto.ApiPageDTO;
+import es.araujo.checktrans.dto.ChecklistExecutionDTO;
 import es.araujo.checktrans.dto.ExecutionCreateDTO;
+import es.araujo.checktrans.dto.ExecutionFilterDTO;
+import es.araujo.checktrans.dto.ExecutionSummaryDTO;
 import es.araujo.checktrans.dto.ExecutionViewDTO;
+import es.araujo.checktrans.exception.InvalidParameterException;
 import es.araujo.checktrans.service.ChecklistExecutionService;
+import es.araujo.checktrans.service.ExecutionExcelService;
+import es.araujo.checktrans.service.ExecutionPdfService;
+import es.araujo.checktrans.service.PdfLayoutService;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,10 +33,60 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class ExecutionApiController {
 
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "startDateTime", "id");
+
     private final ChecklistExecutionService executionService;
 
-    public ExecutionApiController(ChecklistExecutionService executionService) {
+    private final PdfLayoutService layoutService;
+
+    private final ExecutionPdfService pdfService;
+
+    private final ExecutionExcelService excelService;
+
+    public ExecutionApiController(ChecklistExecutionService executionService, PdfLayoutService layoutService,
+                                  ExecutionPdfService pdfService, ExecutionExcelService excelService) {
         this.executionService = executionService;
+        this.layoutService = layoutService;
+        this.pdfService = pdfService;
+        this.excelService = excelService;
+    }
+
+    @GetMapping("/buscarEjecuciones")
+    public ApiPageDTO<ExecutionSummaryDTO> search(
+            @RequestParam(required = false) String text,
+            @RequestParam(required = false) String inspector,
+            @RequestParam(required = false) ExecutionStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Long checklistId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidParameterException("from", "es posterior a 'to'");
+        }
+        Page<ChecklistExecutionDTO> executions = executionService.search(
+                new ExecutionFilterDTO(text, inspector, status, from, to, checklistId),
+                ApiPageDTO.request(page, size, NEWEST_FIRST));
+        Set<Long> designed = layoutService.findDesigned(executions.stream()
+                .map(ChecklistExecutionDTO::getChecklistId)
+                .distinct()
+                .toList());
+        return ApiPageDTO.from(executions, execution -> ExecutionSummaryDTO.from(execution,
+                designed.contains(execution.getChecklistId())));
+    }
+
+    @GetMapping("/descargarPdf")
+    public ResponseEntity<byte[]> pdf(@RequestParam Long id, @RequestParam(defaultValue = "basico") String tipo) {
+        return FileResponse.of(switch (tipo) {
+            case "basico" -> pdfService.basic(id);
+            case "avanzado" -> pdfService.advanced(id);
+            default -> throw new InvalidParameterException("tipo", "use 'basico' o 'avanzado'");
+        });
+    }
+
+    @GetMapping("/descargarExcel")
+    public ResponseEntity<byte[]> excel(@RequestParam List<Long> ids) {
+        return FileResponse.of(excelService.exportComplete(ids));
     }
 
     @PostMapping("/crearEjecucion")

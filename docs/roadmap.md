@@ -285,7 +285,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G3 hechos) e I (I1 e I2 hechos)
-**Siguiente tarea:** cerrar G4 (falta comprobar la copia nocturna); después, H2
+**Fase activa:** G (G1 a G4 hechos) e I (I1 a I3 hechos)
+**Siguiente tarea:** I4 (rellenar inspecciones por la API)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 308 tests, BUILD SUCCESS
+**Tests:** 390 tests, BUILD SUCCESS

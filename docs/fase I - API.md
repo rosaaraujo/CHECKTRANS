@@ -8,7 +8,7 @@ Permite que otras aplicaciones (un ERP, un programa de flotas, n8n, una app prop
 |---|---|---|---|---|---|
 | I1 | Consultar y listar plantillas | Hecho | 16/12/2026 | 377 en verde | Probado en la imagen de producción |
 | I2 | Consultar y listar listas | Hecho | 16/12/2026 | 384 en verde | Probado en la imagen de producción |
-| I3 | Buscar ejecuciones y descargar sus informes | Pendiente | | | Informes incluidos el 16/12/2026 |
+| I3 | Buscar ejecuciones y descargar sus informes | Hecho | 16/12/2026 | 390 en verde | Con descarga de PDF y Excel; probado en la imagen de producción |
 | I4 | Rellenar y completar inspecciones | Pendiente | | | |
 | I5 | Documentación OpenAPI/Swagger | Pendiente | | | |
 
@@ -216,7 +216,102 @@ Versiones anteriores, modificar o borrar listas por API, los diseños de PDF y l
 
 Listado, páginas, límites, texto con acentos, lista con y sin plantilla, varias versiones, lista sin contenido, errores y clave. Además, leer una lista, cambiarle el código y enviarla: la copia debe ser igual; y usar solo los datos leídos para iniciar una ejecución con `crearEjecucion`. A mano, en la imagen Docker de producción con PostgreSQL y listas grandes, para medir el tiempo del listado.
 
+## I3 en detalle: buscar ejecuciones y descargar sus informes
+
+Objetivo: que otra aplicación encuentre ejecuciones por matrícula, fechas o estado, y se lleve sus informes. Solo lectura.
+
+### `GET /api/buscarEjecuciones`
+
+Todos los filtros son opcionales y se combinan, como en el histórico:
+
+| Parámetro | Qué hace |
+|---|---|
+| `text` | Busca en la lista, las cabeceras, las respuestas y las observaciones, sin distinguir mayúsculas ni acentos |
+| `checklistId` | Solo las de esa lista |
+| `inspector` | Ejecuciones en las que participó |
+| `status` | `IN_PROGRESS`, `COMPLETED`, `APPROVED` o `REJECTED` |
+| `from`, `to` | Día de inicio (`aaaa-mm-dd`), los dos incluidos |
+| `page`, `size` | Como en I1 e I2: 20 por página, 100 como máximo |
+
+```json
+{
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1,
+  "items": [
+    {
+      "id": 7, "status": "COMPLETED",
+      "startDateTime": "2026-12-14T08:00:00", "endDateTime": "2026-12-14T08:25:00",
+      "updatedAt": "2026-12-14T08:25:00",
+      "checklist": { "id": 2, "code": "LST-001", "name": "Camión 12", "version": 1 },
+      "headers": { "MAT": "1234ABC", "KM": "1500" },
+      "inspectors": ["Ana López", "Luis Gómez"],
+      "completedInspections": 3, "totalInspections": 3,
+      "advancedPdf": true,
+      "url": "/executions/7"
+    }
+  ]
+}
+```
+
+Es un resumen: las respuestas se piden con `verEjecucion`. `headers` va por código, igual que en `crearEjecucion`, para reconocer el vehículo sin otra consulta. `advancedPdf` indica si la lista tiene un diseño de PDF.
+
+Orden: de la más reciente a la más antigua. Si se crean ejecuciones mientras se recorren las páginas, alguna puede salir repetida.
+
+### Descargas
+
+| Ruta | Devuelve |
+|---|---|
+| `GET /api/descargarPdf?id=7` | PDF básico (H2) |
+| `GET /api/descargarPdf?id=7&tipo=avanzado` | PDF avanzado (H3), si la lista tiene diseño |
+| `GET /api/descargarExcel?ids=7,8,9` | Un Excel con esas ejecuciones (H4), de 1 a 200 |
+
+Los mismos archivos y nombres que en pantalla. Se generan en cada petición y no se guardan en el servidor.
+
+En pantalla, el Excel deja fuera sin avisar las ejecuciones que ya no existen. Por API se rechaza y se dice cuáles faltan, porque nadie revisa el archivo en ese momento.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `400` | Filtro o `tipo` no válido, `from` posterior a `to`, Excel sin ejecuciones o con más de 200 |
+| `401` | Sin clave o con una incorrecta |
+| `404` | La ejecución no existe, la lista no tiene diseño de PDF avanzado o faltan ejecuciones del Excel |
+
+Siempre en JSON, también cuando se pedía un PDF o un Excel.
+
+### Código
+
+- `ExecutionApiController`: las tres rutas nuevas, junto a las actuales.
+- `ExecutionSummaryDTO` para el resumen y `ApiPageDTO` para las páginas.
+- Se reutilizan la búsqueda del histórico, `ExecutionPdfService` y `ExecutionExcelService`.
+- `ApiExceptionHandler`: errores del Excel, y respuesta siempre en JSON aunque se pida otro formato.
+- Sin cambios en pantallas ni en la base de datos.
+
+### Cómo quedó
+
+- `FileResponse`: la descarga de archivos, común a las pantallas y a la API.
+- `ExecutionExcelService.exportComplete`: comprueba que existen todas antes de generar el Excel. La pantalla sigue usando `export`.
+- Una cabecera sin rellenar sale en `headers` con valor `null`.
+- `completedInspections` y `totalInspections` cuentan también los datos de cabecera (I-00), igual que `verEjecucion`.
+- Los errores de toda la API salen en JSON aunque se pida otro formato, si la petición llega a una de sus rutas.
+
+### Fuera de I3
+
+Varios PDF en un zip, Excel directamente desde un filtro (se busca primero y se envían los ids), guardar o enviar informes, los indicadores (H5) y avisar cuando cambia una ejecución (J3).
+
+### Tests y comprobación
+
+Cada filtro y combinados, páginas, límites, resumen con y sin cabeceras, ejecución sin terminar, descargas iguales que en pantalla, lista sin diseño, errores y clave. A mano, en la imagen Docker de producción con PostgreSQL y miles de ejecuciones: tiempos, memoria, apertura de los archivos y recorrido completo (crear, buscar por matrícula y descargar).
+
 ## Comprobaciones
+
+I3, 16/12/2026, en la imagen Docker de producción limitada a 768 MB, con PostgreSQL 16 y 5.002 ejecuciones, la mayoría de 128 items:
+
+- Búsqueda: entre 0,1 y 0,3 s con 20 por página y hasta 0,5 s con 100. Buscar una matrícula entre todas, 0,25 s.
+- Recorrer las 51 páginas devuelve las 5.002 ejecuciones sin repetir ninguna.
+- PDF básico en 0,9 s el primero. Excel de 200 ejecuciones (unos 25.500 items) en 0,8 s; se abre y tiene todas las filas.
+- Tres búsquedas, un Excel y dos PDF a la vez: todo en 1 s, sin errores ni falta de memoria.
+- Pidiendo un PDF, los errores `400` y `404` llegan en JSON y en español.
+- El PDF avanzado se comprobó en los tests, no en esta imagen.
 
 I2, 16/12/2026, en la imagen Docker de producción con PostgreSQL 16 y 153 listas, 150 de ellas con 100 items:
 

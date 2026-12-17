@@ -51,6 +51,9 @@ public interface ChecklistExecutionRepository extends JpaRepository<ChecklistExe
 
     Optional<ChecklistExecution> findTopByChecklistIdOrderByCreatedAtDescIdDesc(Long checklistId);
 
+    @Query("select e.id from ChecklistExecution e where e.id in :ids")
+    List<Long> findExistingIds(@Param("ids") Collection<Long> ids);
+
     boolean existsByChecklistId(Long checklistId);
 
     Optional<ChecklistExecution> findFirstByChecklistIdAndStatusOrderByCreatedAtDescIdDesc(Long checklistId, ExecutionStatus status);

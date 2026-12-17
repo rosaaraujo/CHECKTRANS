@@ -40,12 +40,14 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -111,6 +113,12 @@ public class ChecklistExecutionService {
                 .sorted(Comparator.comparing(ChecklistExecution::getId))
                 .map(this::toDTO)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> findMissing(Collection<Long> ids) {
+        Set<Long> found = new HashSet<>(executionRepository.findExistingIds(ids));
+        return ids.stream().filter(id -> !found.contains(id)).sorted().toList();
     }
 
     private Page<ChecklistExecution> searchEntities(ExecutionFilterDTO filter, Pageable pageable) {

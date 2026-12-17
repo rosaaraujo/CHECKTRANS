@@ -9,6 +9,8 @@ import es.araujo.checktrans.dto.ChecklistExecutionItemDTO;
 import es.araujo.checktrans.dto.ChecklistExecutionPhaseDTO;
 import es.araujo.checktrans.dto.ExcelFileDTO;
 import es.araujo.checktrans.exception.ExcelExportException;
+import es.araujo.checktrans.exception.InvalidParameterException;
+import es.araujo.checktrans.exception.ResourceNotFoundException;
 import es.araujo.checktrans.service.ExcelSheet.Column;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -22,7 +24,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.dhatim.fastexcel.Workbook;
 import org.springframework.stereotype.Service;
 
@@ -70,6 +74,22 @@ public class ExecutionExcelService {
             }
             return new ExcelFileDTO(fileName(executions), write(executions));
         }
+    }
+
+    public ExcelFileDTO exportComplete(Collection<Long> executionIds) {
+        Set<Long> ids = executionIds.stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (ids.isEmpty() || ids.size() > MAX_EXECUTIONS) {
+            throw new InvalidParameterException("ids", "indique entre 1 y " + MAX_EXECUTIONS + " ejecuciones");
+        }
+        List<Long> missing = executionService.findMissing(ids);
+        if (!missing.isEmpty()) {
+            throw new ResourceNotFoundException("No existen estas ejecuciones: " + missing.stream()
+                    .map(String::valueOf)
+                    .collect(Collectors.joining(", ")));
+        }
+        return export(ids);
     }
 
     private static byte[] write(List<ChecklistExecutionDTO> executions) {
