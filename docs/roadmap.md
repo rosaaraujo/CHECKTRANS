@@ -285,7 +285,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G4 hechos) e I (I1 a I3 hechos)
-**Siguiente tarea:** I4 (rellenar inspecciones por la API)
+**Fase activa:** G (G1 a G4 hechos) e I (I1 a I4 hechos)
+**Siguiente tarea:** I5 (documentación de la API)
 **Versión:** 2.0.0-SNAPSHOT
-**Tests:** 390 tests, BUILD SUCCESS
+**Tests:** 400 tests, BUILD SUCCESS
