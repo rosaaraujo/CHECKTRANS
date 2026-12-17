@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}"
+      lang="es">
+<head>
+    <title>CHECKTRANS - Dise&ntilde;o del PDF</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists}">Listas</a></li>
+                        <li class="breadcrumb-item"><a th:href="@{/checklists/{id}(id=${checklist.id})}" th:text="${checklist.code}">CT-001</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Dise&ntilde;o del PDF</li>
+                    </ol>
+                </nav>
+                <h1>Dise&ntilde;o del PDF</h1>
+                <p class="text-muted mb-0" th:text="${checklist.name}">Lista</p>
+            </div>
+            <form th:action="@{/checklists/{id}/pdf-layout(id=${checklist.id})}" method="post" data-layout-form
+                  class="page-actions d-flex gap-2">
+                <input type="hidden" name="revision" th:value="${pdfLayout.revision}" autocomplete="off">
+                <input type="hidden" name="content" th:value="${pdfLayout.content}" autocomplete="off">
+                <a th:href="@{/checklists/{id}(id=${checklist.id})}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Volver
+                </a>
+                <button type="submit" class="btn btn-outline-primary" formtarget="_blank" data-preview
+                        th:formaction="@{/checklists/{id}/pdf-layout/preview(id=${checklist.id})}">
+                    <i class="fas fa-eye me-1"></i>Vista previa
+                </button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Guardar</button>
+            </form>
+        </div>
+
+        <div class="alert alert-danger" role="alert" th:if="${formError}" th:text="${formError}" data-layout-error></div>
+        <div class="alert alert-danger" role="alert" th:if="${copyError}" th:text="${copyError}"></div>
+        <div class="alert alert-success" role="status" th:if="${copy}" data-layout-unsaved>
+            Se ha copiado el dise&ntilde;o de <strong th:text="${copy.source}">Lista</strong>. Piezas copiadas: <span th:text="${copy.copied}">0</span>.
+            <span th:if="${copy.discarded > 0}">Descartadas, porque no existen en esta lista: <span th:text="${copy.discarded}">0</span>.</span>
+            Todav&iacute;a no est&aacute; guardado: rev&iacute;selo y pulse &laquo;Guardar&raquo;.
+        </div>
+        <div class="alert alert-warning" role="alert" th:if="${changes != null and copy == null}">
+            El dise&ntilde;o del PDF se hizo con la versi&oacute;n <span th:text="${changes.designedVersion}">1</span> de la lista y ahora est&aacute; en la <span th:text="${changes.currentVersion}">2</span>.
+            <div th:unless="${changes.newNames.isEmpty()}"><strong>Partes nuevas sin colocar:</strong> <span th:text="${#strings.listJoin(changes.newNames, '; ')}">Parte</span>.</div>
+            <div th:unless="${changes.missingNames.isEmpty()}"><strong>Partes que ya no existen:</strong> <span th:text="${#strings.listJoin(changes.missingNames, '; ')}">Parte</span>.</div>
+            Al guardar el dise&ntilde;o, este aviso desaparece.
+        </div>
+
+        <div class="alert alert-info d-lg-none">El dise&ntilde;ador est&aacute; pensado para la pantalla de un ordenador.</div>
+
+        <div class="row g-3">
+            <aside class="col-lg-3">
+                <div class="card card-checktrans layout-panel">
+                    <div class="card-body p-3">
+                        <p class="small text-muted mb-2">Arrastre una parte a la hoja, o p&uacute;lsela para a&ntilde;adirla.</p>
+                        <details class="mb-2" th:each="group, g : ${groups}" th:attr="open=${g.index lt 3 ? 'open' : null}">
+                            <summary class="fw-bold" th:text="${group.name}">Grupo</summary>
+                            <div class="layout-parts">
+                                <button type="button" th:each="part : ${group.parts}" data-part
+                                        th:data-type="${part.type}" th:data-phase="${part.phase}" th:data-code="${part.code}"
+                                        th:data-label="${part.label}" th:data-group="${part.phase != null ? group.name : null}"
+                                        th:data-width="${part.width}" th:data-height="${part.height}"
+                                        th:data-rows="${#strings.listJoin(part.rows, '&#10;')}" th:data-images="${#strings.listJoin(part.imageRows, ',')}" th:title="${part.label}">
+                                    <i class="fas" th:classappend="${part.icon}"></i>
+                                    <span th:text="${part.label}">Parte</span>
+                                    <span class="badge text-bg-warning layout-new" th:if="${changes != null and changes.newParts.contains(part)}">Nueva</span>
+                                    <i class="fas fa-check layout-placed" title="Ya est&aacute; en la hoja"></i>
+                                </button>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="col-lg-6">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-auto>
+                        <i class="fas fa-wand-magic-sparkles me-1"></i>Dise&ntilde;o autom&aacute;tico
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-undo disabled>
+                        <i class="fas fa-undo me-1"></i>Deshacer
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-clear>
+                        <i class="fas fa-eraser me-1"></i>Vaciar
+                    </button>
+                    <div class="form-check ms-auto mb-0">
+                        <input type="checkbox" class="form-check-input" id="snap" checked data-snap autocomplete="off">
+                        <label class="form-check-label small" for="snap">Ajustar a la cuadr&iacute;cula</label>
+                    </div>
+                </div>
+                <div class="small mb-2 layout-message" role="status" data-layout-message></div>
+                <div class="layout-sheet snapping" data-sheet role="group" aria-label="Hoja A4"></div>
+            </div>
+
+            <aside class="col-lg-3">
+                <div class="card card-checktrans layout-panel">
+                    <div class="card-body p-3">
+                        <p class="text-muted small mb-0" data-nothing>Elija una pieza de la hoja para ver su posici&oacute;n y su tama&ntilde;o.</p>
+                        <div class="d-none" data-properties>
+                            <p class="fw-bold mb-2" data-name></p>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceX">Izquierda (mm)</label>
+                                    <input type="number" class="form-control" id="pieceX" step="0.1" min="0" max="205" data-field="x">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceY">Arriba (mm)</label>
+                                    <input type="number" class="form-control" id="pieceY" step="0.1" min="0" max="292" data-field="y">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceWidth">Ancho (mm)</label>
+                                    <input type="number" class="form-control" id="pieceWidth" step="0.1" min="5" max="210" data-field="width">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1" for="pieceHeight">Alto (mm)</label>
+                                    <input type="number" class="form-control" id="pieceHeight" step="0.1" min="5" max="297" data-field="height">
+                                </div>
+                            </div>
+                            <p class="small mt-2 mb-0" data-letter></p>
+                            <hr class="my-2">
+                            <div class="mb-2" data-only="text">
+                                <label class="form-label small mb-1" for="pieceText">Texto</label>
+                                <textarea class="form-control" id="pieceText" rows="3" maxlength="2000" data-text autocomplete="off"></textarea>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6" data-only="size">
+                                    <label class="form-label small mb-1" for="pieceSize">Letra m&aacute;xima</label>
+                                    <input type="number" class="form-control" id="pieceSize" step="0.5" min="4" max="40" data-style="size" autocomplete="off">
+                                </div>
+                                <div class="col-6" data-only="align">
+                                    <label class="form-label small mb-1" for="pieceAlign">Alineaci&oacute;n</label>
+                                    <select class="form-select" id="pieceAlign" data-style="align" autocomplete="off">
+                                        <option value="">Izquierda</option>
+                                        <option value="CENTER">Centro</option>
+                                        <option value="RIGHT">Derecha</option>
+                                    </select>
+                                </div>
+                                <div class="col-6" data-only="color">
+                                    <label class="form-label small mb-1" for="pieceColor">Color</label>
+                                    <div class="d-flex gap-1">
+                                        <input type="color" class="form-control form-control-color flex-fill" id="pieceColor" data-style="color" autocomplete="off">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-reset="color" title="Quitar el color" aria-label="Quitar el color"><i class="fas fa-xmark"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-6" data-only="background">
+                                    <label class="form-label small mb-1" for="pieceBackground">Fondo</label>
+                                    <div class="d-flex gap-1">
+                                        <input type="color" class="form-control form-control-color flex-fill" id="pieceBackground" data-style="background" autocomplete="off">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-reset="background" title="Quitar el fondo" aria-label="Quitar el fondo"><i class="fas fa-xmark"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-12" data-only="border">
+                                    <label class="form-label small mb-1" for="pieceBorder" data-border-name>Borde</label>
+                                    <select class="form-select" id="pieceBorder" data-style="border" autocomplete="off">
+                                        <option value="0">Sin borde</option>
+                                        <option value="0.5">Muy fino (0,5 pt)</option>
+                                        <option value="1">Fino (1 pt)</option>
+                                        <option value="2">Medio (2 pt)</option>
+                                        <option value="4">Grueso (4 pt)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-check mt-2 mb-0" data-only="bold">
+                                <input type="checkbox" class="form-check-input" id="pieceBold" data-style="bold" autocomplete="off">
+                                <label class="form-check-label small" for="pieceBold">Negrita</label>
+                            </div>
+                            <div class="form-check mb-0" data-only="label">
+                                <input type="checkbox" class="form-check-input" id="pieceLabel" data-style="label" autocomplete="off">
+                                <label class="form-check-label small" for="pieceLabel">Mostrar la etiqueta</label>
+                            </div>
+                            <p class="text-muted small mt-2 mb-2">Con las flechas del teclado se mueve 1 mm; con May&uacute;s, 5 mm.</p>
+                            <button type="button" class="btn btn-outline-danger w-100" data-remove>
+                                <i class="fas fa-trash me-1"></i>Quitar de la hoja
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card card-checktrans mt-3" th:unless="${sources.isEmpty()}">
+                    <div class="card-body p-3">
+                        <form th:action="@{/checklists/{id}/pdf-layout/copy(id=${checklist.id})}" method="post">
+                            <label class="form-label fw-bold mb-1" for="sourceId">Copiar el dise&ntilde;o de otra lista</label>
+                            <select class="form-select mb-2" id="sourceId" name="sourceId" required autocomplete="off">
+                                <option value="">Elija una lista</option>
+                                <option th:each="source : ${sources}" th:value="${source.checklistId}" th:text="|${source.code} - ${source.name}|">Lista</option>
+                            </select>
+                            <p class="text-muted small mb-2">Se copian las partes con el mismo c&oacute;digo, los textos y las im&aacute;genes. Sustituye lo que hay en la hoja, sin guardarlo.</p>
+                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-copy me-1"></i>Copiar</button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <input type="file" class="d-none" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true" data-image-file
+               th:data-url="@{/checklists/{id}/pdf-layout/images(id=${checklist.id})}" autocomplete="off">
+        <script th:src="@{/js/pdf-layout.js}"></script>
+    </div>
+</body>
+</html>

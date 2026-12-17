@@ -38,7 +38,7 @@ class RolePermissionsTest {
     private static final List<String> ADMIN_PAGES = List.of("/users", "/users/new", "/demo-ui",
             "/templates/new", "/templates/999999/edit", "/checklists/new", "/checklists/from-template/999999",
             "/builder", "/builder/template/999999", "/builder/list/999999",
-            "/checklists/999999/edit");
+            "/checklists/999999/edit", "/checklists/999999/pdf-layout");
 
     private static final List<String> FILL_ACTIONS = List.of("/executions/start/999999",
             "/executions/999999/inspections/1/save", "/executions/999999/inspections/1/complete",
@@ -47,6 +47,7 @@ class RolePermissionsTest {
     private static final List<String> ADMIN_ACTIONS = List.of("/users", "/users/999999/edit",
             "/users/999999/password", "/templates", "/templates/999999/edit", "/templates/999999/deactivate",
             "/checklists", "/checklists/999999/edit", "/checklists/999999/delete",
+            "/checklists/999999/pdf-layout",
             "/executions/999999/status", "/una/pantalla/futura");
 
     @Autowired

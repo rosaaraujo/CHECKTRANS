@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <style type="text/css" th:fragment="styles">
+        body { font-family: "Liberation Sans", sans-serif; font-size: 9.5pt; color: #222222; margin: 0; line-height: 1.35; }
+        .text { white-space: pre-wrap; word-wrap: break-word; }
+        .label { font-weight: bold; color: #1e3c78; }
+        .heading { color: #1e3c78; }
+        .colored .label, .colored .heading { color: inherit; }
+        .si { color: #15803d; font-weight: bold; }
+        .no { color: #b91c1c; font-weight: bold; }
+        .na { color: #555555; font-weight: bold; }
+        .empty { color: #777777; }
+        .credit { color: #555555; font-size: 0.7em; line-height: 1.2; }
+        a { color: #1e3c78; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 0.5pt solid #c3c9d4; padding: 0.21em 0.36em; text-align: inherit; vertical-align: top;
+            word-wrap: break-word; }
+        th { background-color: #e8ecf4; color: #1e3c78; }
+        th.name { background-color: #1e3c78; color: #ffffff; }
+    </style>
+</head>
+<body>
+    <th:block th:fragment="text(block)"><div class="text"><span th:if="${block.label() != null}" class="label" th:text="|${block.label()}: |">Campo: </span><span th:if="${block.value() != null and block.value().text() != null}" th:class="${block.heading() ? 'heading' : (block.value().style() ?: 'value')}" th:text="${block.value().text()}">Valor</span><th:block th:if="${block.value() != null and block.value().note() != null}" th:text="| · ${block.value().note()} · |"> </th:block><a th:if="${block.value() != null and block.value().link() != null}" th:href="${block.value().link()}">Ver en el mapa</a></div><div class="text" th:if="${block.observations() != null}"><span class="label">Observaciones: </span><span th:text="${block.observations()}">Observaciones</span></div></th:block>
+
+    <table th:fragment="table(block, rows, width, size, rowId)">
+        <colgroup><col th:each="column : ${block.table().columns()}" th:style="${column.width() != null ? 'width: ' + column.width() + '%' : null}" /></colgroup>
+        <thead>
+            <tr th:if="${block.label() != null}"><th class="name" th:colspan="${#lists.size(block.table().columns())}" th:text="${block.label()}">Nombre</th></tr>
+            <tr><th th:each="column : ${block.table().columns()}" th:text="${column.name()}">Columna</th></tr>
+        </thead>
+        <tbody>
+            <tr th:each="row, r : ${block.table().rows()}" th:if="${r.index lt rows}" th:id="${rowId != null ? rowId + r.index : null}">
+                <td th:each="cell : ${row}"><th:block th:if="${cell.hasImage()}"><img th:style="${cell.thumbnail(width, size)}" th:src="${cell.image()}" alt="Imagen" /><div class="credit" th:if="${cell.credit() != null}" th:text="${cell.credit()}">Autor</div></th:block><span th:if="${cell.text() != null}" class="text" th:classappend="${cell.style()}" th:text="${cell.text()}">Texto</span><div th:if="${cell.note() != null}" th:text="${cell.note()}">Nota</div><a th:if="${cell.link() != null}" th:href="${cell.link()}">Ver en el mapa</a></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
