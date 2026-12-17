@@ -79,7 +79,55 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
 ## 5. Actualizaciones y copias
 
 - Para actualizar: push a `main` y **Deploy**, o activar el despliegue automático.
-- Copia periódica de la base con `pg_dump` (o la opción de copias del servicio Postgres), guardada fuera del VPS. Hacer una antes de cada actualización que traiga migraciones.
+- Copia diaria de la base: `scripts/copia-diaria.sh`, instalado en el VPS como `/usr/local/bin/checktrans-copia` y lanzado por `/etc/cron.d/checktrans-copia` a las 02:00 UTC. Conserva 14 copias y anota el resultado en `/var/log/checktrans-copia.log`:
+
+  ```
+  0 2 * * * root /usr/local/bin/checktrans-copia >> /var/log/checktrans-copia.log 2>&1
+  ```
+
+- La copia programada de Easypanel no se ejecuta en esta instalación (16/12/2026); solo funciona la manual.
+- Antes de cada actualización que traiga migraciones, hacer una copia con `sudo /usr/local/bin/checktrans-copia`.
+- Las copias quedan en el disco del VPS (`/etc/easypanel/backups/checktrans/db/`) y se pierden con él: hace falta otra fuera.
+- Las variables del servicio `app` no van en la copia: guardarlas en un gestor de contraseñas.
+
+### Copia diaria en un equipo con Windows
+
+1. Crear una clave solo para las copias:
+
+   ```powershell
+   ssh-keygen -t ed25519 -N '""' -C checktrans-copias -f "$HOME\.ssh\checktrans_copias"
+   ```
+
+2. En el VPS, añadir a `~/.ssh/authorized_keys` una línea que limite la clave a entregar la última copia, cambiando `CLAVE_PUBLICA` por el contenido de `checktrans_copias.pub`:
+
+   ```
+   restrict,command="cat \"$(ls /etc/easypanel/backups/checktrans/db/*.sql.gz | tail -n 1)\"" CLAVE_PUBLICA
+   ```
+
+3. Copiar `scripts/copia-vps.ps1` a `%USERPROFILE%\checktrans-copias` y programarlo cada día con el Programador de tareas de Windows:
+
+   ```
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "RUTA\copia-vps.ps1" -Servidor IP_DEL_VPS
+   ```
+
+El resultado de cada día queda en `registro.txt`: `OK`, `AVISO` (el VPS no tiene una copia nueva) o `ERROR`. Se conservan 30 copias (`-Conservar`). El equipo tiene que haberse conectado antes al VPS por `ssh` para reconocerlo.
+
+### Restaurar una copia
+
+Sustituye todos los datos actuales por los de la copia. El archivo se llama `.sql.gz`, pero se restaura con `pg_restore`, no con `psql`. El comando está probado en un Postgres 16 aparte, no en el VPS.
+
+1. Lanzar una copia del estado actual, por si hay que volver atrás.
+2. Parar el servicio `app` en Easypanel.
+3. En el VPS, cambiando `ARCHIVO` por el nombre de la copia:
+
+   ```bash
+   sudo zcat "/etc/easypanel/backups/checktrans/db/ARCHIVO" | sudo docker exec -i "$(sudo docker ps -qf name=checktrans_db)" pg_restore -U postgres -d checktrans --clean --if-exists --no-owner --single-transaction
+   ```
+
+   Si algo falla, no se aplica ningún cambio.
+4. Arrancar `app` y comprobar el inicio de sesión y los datos.
+
+La copia contiene los usuarios con sus contraseñas cifradas: no añadirla al repositorio ni compartirla.
 
 ## 6. Comprobaciones
 
