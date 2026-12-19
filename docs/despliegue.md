@@ -22,7 +22,7 @@ En Easypanel: proyecto `checktrans` → **+ Service → Postgres**.
 
 ## 3. (Opcional) Llevar los datos locales
 
-Se hace antes de arrancar la aplicación por primera vez. Si se omite, Flyway (`V1` a `V11`) crea la base vacía.
+Se hace antes de arrancar la aplicación por primera vez. Si se omite, Flyway crea la base vacía.
 
 En el PC:
 
@@ -78,7 +78,7 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
 
 ## 5. Actualizaciones y copias
 
-- Para actualizar: push a `main` y **Deploy**, o activar el despliegue automático.
+- Para actualizar: fusionar en `main`. Si pasan los tests en GitHub, se adelanta la rama `produccion` y el VPS la despliega solo tras una copia (ver "Despliegue automático"). El botón **Deploy** sigue funcionando.
 - Copia diaria de la base: `scripts/copia-diaria.sh`, instalado en el VPS como `/usr/local/bin/checktrans-copia` y lanzado por `/etc/cron.d/checktrans-copia` a las 02:00 UTC. Conserva 14 copias y anota el resultado en `/var/log/checktrans-copia.log`:
 
   ```
@@ -89,6 +89,47 @@ El fichero `checktrans.dump` contiene los datos: no añadirlo al repositorio y b
 - Antes de cada actualización que traiga migraciones, hacer una copia con `sudo /usr/local/bin/checktrans-copia`.
 - Las copias quedan en el disco del VPS (`/etc/easypanel/backups/checktrans/db/`) y se pierden con él: hace falta otra fuera.
 - Las variables del servicio `app` no van en la copia: guardarlas en un gestor de contraseñas.
+
+### Despliegue automático
+
+1. **GitHub.** El workflow `.github/workflows/tests.yml` pasa los tests en cada PR y en cada cambio de `main`. Si pasan en `main`, adelanta la rama `produccion`, salvo que solo cambien `docs/`, `scripts/`, `.github/` o archivos `.md` de la raíz. Comprobar en la pestaña **Actions** que sale en verde y que existe la rama `produccion`. Si el paso «Adelantar la rama produccion» falla por permisos: **Settings → Actions → General → Workflow permissions → Read and write permissions**.
+2. **Easypanel**, servicio `app`:
+   - **Source:** rama `produccion` en vez de `main`, y guardar.
+   - **Deployments:** copiar la dirección de **Deployment Trigger**. Lleva un código secreto: no se guarda en el repositorio ni se comparte.
+3. **VPS**, con `sudo`:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/rosaaraujo/CHECKTRANS/main/scripts/despliegue-vps.sh -o /tmp/despliegue-vps.sh
+   install -m 755 /tmp/despliegue-vps.sh /usr/local/bin/checktrans-despliegue
+   mkdir -p /etc/checktrans
+   install -m 600 /dev/null /etc/checktrans/despliegue.conf
+   nano /etc/checktrans/despliegue.conf
+   ```
+
+   Contenido de `/etc/checktrans/despliegue.conf`, con los valores entre comillas simples:
+
+   ```
+   URL_DESPLIEGUE='dirección del Deployment Trigger'
+   URL_SALUD='https://dominio-de-la-aplicacion/actuator/health'
+   SERVICIO_APP='checktrans_app'
+   ```
+
+   `SERVICIO_APP` es el principio del nombre del contenedor de la aplicación: `docker ps --format '{{.Names}}' | grep '^checktrans_'`.
+4. **Primera ejecución a mano**, `sudo checktrans-despliegue`: anota `INICIO` y toma la versión de `produccion` como desplegada, sin desplegar.
+5. **Programarlo cada 5 minutos** en `/etc/cron.d/checktrans-despliegue`:
+
+   ```
+   */5 * * * * root /usr/local/bin/checktrans-despliegue >> /var/log/checktrans-despliegue.log 2>&1
+   ```
+
+Funcionamiento:
+
+- Sin cambios en `produccion` no hace nada ni escribe en el registro.
+- Con cambios: `NUEVA`, copia con `checktrans-copia`, petición a Easypanel (`DESPLIEGUE`) y espera de hasta 20 minutos a que haya un contenedor nuevo y `URL_SALUD` responda `UP` (`OK`).
+- Si falla la copia, la petición o el arranque, anota `ERROR` y no lo reintenta con esa versión. `sudo checktrans-despliegue --forzar` repite el despliegue de la versión actual, con su copia.
+- Si GitHub no responde, anota `ERROR` en cada intento hasta que vuelva.
+- Para pausarlo, comentar la línea de `/etc/cron.d/checktrans-despliegue`.
+- Consultar: `tail -n 20 /var/log/checktrans-despliegue.log`.
 
 ### Copia diaria en un equipo con Windows
 
