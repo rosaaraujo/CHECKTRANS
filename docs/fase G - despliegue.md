@@ -8,7 +8,7 @@ Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
 | G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Hecho | 15/12/2026 | Sin cambios de código | Base vacía; en marcha sin dominio |
 | G3 | Dominio y HTTPS | Hecho | 15/12/2026 | Sin cambios de código | Subdominio de Easypanel con HTTPS; puerto de destino 8080 |
 | G4 | Copias de seguridad y prueba de restauración | Hecho | 17/12/2026 | Sin cambios de código | Copia diaria en el VPS, descarga automática al equipo de la propietaria y restauración probada |
-| G5 | Despliegue automático desde `main` | Implementado, pendiente de instalar en GitHub y el VPS | 18/12/2026 | Script con servidor simulado (9 casos) | Opción completa: tests en GitHub, rama `produccion` y script en el VPS |
+| G5 | Despliegue automático desde `main` | Instalado; pendiente de ver llegar solo un cambio | 19/12/2026 | Script con servidor simulado (9 casos) | Opción completa: tests en GitHub, rama `produccion` y script en el VPS |
 
 ## G1: configuración de producción
 
@@ -307,11 +307,17 @@ Elegida la opción completa.
 - Tests de Maven en Windows y en un contenedor Linux limpio con Java 21, como en GitHub: 409 en verde en los dos.
 - El `mvnw` para Linux del repositorio no arranca (falta el `maven-wrapper.jar`, que `.gitignore` excluye): el workflow usa el Maven que trae GitHub.
 
+- 18/12/2026, PR 31 en GitHub: tests en verde y el paso `produccion` omitido, como corresponde a una PR. Tras fusionar en `main`, tests en verde y rama `produccion` creada en `616932f`. No ha hecho falta cambiar los permisos de Actions.
+- 19/12/2026, en el VPS: Easypanel construye desde `produccion`; script y configuración instalados.
+  - Primera ejecución: `INICIO: se toma 616932f como versión desplegada`.
+  - `--forzar`: copia (548.468 bytes), petición aceptada por Easypanel y `OK: 616932f en marcha en 197 s`.
+  - Queda probada toda la cadena real: dirección de despliegue, detección del contenedor nuevo y respuesta de salud.
+  - Programado en `/etc/cron.d/checktrans-despliegue` cada 5 minutos.
+
 ### Pendiente
 
-- Que el workflow pase en GitHub tras la PR y cree la rama `produccion`.
+- Un primer cambio pequeño que llegue solo.
 - Una PR de prueba con un test roto: sale en rojo y `produccion` no se mueve.
-- Instalación en el VPS (cambio de rama en Easypanel, script, configuración y `cron`) y un primer cambio pequeño que llegue solo.
 
 ## Actualizaciones del servidor
 

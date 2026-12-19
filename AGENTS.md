@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-**Fase G** (despliegue): G1 a G4 hechos; G5 implementado, pendiente de instalar en GitHub y el VPS; `docs/fase G - despliegue.md`.
+**Fase G** (despliegue): G1 a G4 hechos; G5 instalado en GitHub y el VPS, pendiente de ver llegar solo un cambio; `docs/fase G - despliegue.md`.
 
 **Fase I** (API): completada (I1 a I5); `docs/fase I - API.md`.
 
