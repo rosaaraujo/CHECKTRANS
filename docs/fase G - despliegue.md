@@ -8,7 +8,7 @@ Guía de instalación: `docs/despliegue.md`. No se publica nada en G1.
 | G2 | Base de datos y aplicación en Easypanel, con traspaso de datos | Hecho | 15/12/2026 | Sin cambios de código | Base vacía; en marcha sin dominio |
 | G3 | Dominio y HTTPS | Hecho | 15/12/2026 | Sin cambios de código | Subdominio de Easypanel con HTTPS; puerto de destino 8080 |
 | G4 | Copias de seguridad y prueba de restauración | Hecho | 17/12/2026 | Sin cambios de código | Copia diaria en el VPS, descarga automática al equipo de la propietaria y restauración probada |
-| G5 | Despliegue automático desde `main` | Pendiente | | | |
+| G5 | Despliegue automático desde `main` | Implementado, pendiente de instalar en GitHub y el VPS | 18/12/2026 | Script con servidor simulado (9 casos) | Opción completa: tests en GitHub, rama `produccion` y script en el VPS |
 
 ## G1: configuración de producción
 
@@ -228,3 +228,96 @@ La dirección del VPS y la clave no se guardan en el repositorio.
 ### Sin probar
 
 - La restauración en el propio VPS no se ha probado, ni el botón de restaurar de Easypanel.
+
+## G5: despliegue automático desde `main`
+
+Objetivo: que al fusionar un cambio en `main` el servidor se actualice solo, pero únicamente si pasan los tests y después de hacer una copia de la base de datos.
+
+### Por qué no basta el «Auto Deploy» de Easypanel
+
+Easypanel puede desplegar con cada cambio en `main`, pero lo hace al momento: sin pasar los tests y sin copia previa. Además necesita un token de GitHub guardado en el servidor. Una migración defectuosa llegaría a los datos reales sin copia reciente.
+
+### Propuesta
+
+1. **GitHub pasa los tests** con cada cambio en `main` y en cada PR (GitHub Actions, sin coste en un repositorio público).
+2. **Si pasan**, GitHub adelanta una rama nueva, `produccion`, hasta ese punto. Si fallan, `produccion` no se mueve y el servidor no se entera. Los cambios que solo tocan documentación tampoco la mueven.
+3. **El servidor mira `produccion` cada 5 minutos.** Si ha cambiado:
+   1. hace la copia con `checktrans-copia`; si falla, no actualiza;
+   2. pide a Easypanel que despliegue, con su dirección de despliegue («Deployment Trigger»);
+   3. espera a que arranque la versión nueva y responda;
+   4. anota el resultado en `/var/log/checktrans-despliegue.log`.
+
+Easypanel pasa a construir desde `produccion` en vez de desde `main`.
+
+El servidor pregunta a GitHub, y no al revés. Así no hay que guardar en GitHub ninguna clave ni dirección del servidor, ni abrir ningún puerto.
+
+### Si algo falla
+
+- **Tests:** GitHub avisa por correo y el servidor sigue como estaba.
+- **Copia, construcción o arranque:** queda `ERROR` en el registro y no se reintenta con esa misma versión hasta que haya otra o se lance a mano. Nadie recibe un aviso: hay que mirar el registro.
+- **Volver atrás no es automático.** Las migraciones no se deshacen solas: se corrige con otro cambio en `main` o se restaura la copia, como en `docs/despliegue.md`.
+
+### Quién hace qué
+
+- **En el repositorio:** `.github/workflows/tests.yml` y `scripts/despliegue-vps.sh`, con su documentación.
+- **La propietaria:** permitir en GitHub que la acción escriba en el repositorio, si no lo está; cambiar la rama en Easypanel; e instalar el script en el VPS. La dirección de despliegue lleva un código secreto: se guarda solo en el VPS, en un archivo que únicamente lee `root`, y no se pega en la conversación.
+
+### Lo que cambia en el día a día
+
+- Fusionar en `main` equivale a publicar: llega al servidor en unos 10 o 15 minutos, con un corte breve al reiniciar, sea la hora que sea.
+- Para pausarlo, se comenta la línea de `cron` en el VPS. El botón **Deploy** sigue funcionando.
+- Más copias: cada actualización cuenta entre las 14 que se conservan.
+
+### Alternativa más sencilla
+
+Dejar solo los tests en GitHub (paso 1) y seguir pulsando **Deploy** a mano tras la copia. Menos piezas, y la actualización ocurre cuando se decide.
+
+### Fuera de G5
+
+Volver atrás automáticamente, avisos por correo o móvil y un servidor de pruebas.
+
+### Comprobaciones previstas
+
+- Los tests pasan en GitHub; con un test roto en una rama de prueba, la PR sale en rojo y `produccion` no se mueve.
+- El script, con un servidor simulado: sin cambios no hace nada; con cambios, copia y despliega; si la copia o el arranque fallan, lo anota y no insiste; dos ejecuciones a la vez no se pisan.
+- En el VPS: un cambio pequeño llega solo, con su copia previa y los datos intactos.
+
+### Implementación (18/12/2026)
+
+Elegida la opción completa.
+
+- `.github/workflows/tests.yml`: tests con Java 21 en cada PR, en cada cambio de `main` y a mano; si fallan, guarda los informes 7 días. Tras pasar en `main`, el trabajo `produccion` adelanta esa rama sin forzar: la crea la primera vez, no la mueve si ya incluye el cambio y la deja quieta si solo cambian `docs/`, `scripts/`, `.github/` o `.md` de la raíz, que no entran en la imagen.
+- `scripts/despliegue-vps.sh`, instalado como `/usr/local/bin/checktrans-despliegue`: cerrojo con `flock`, configuración en `/etc/checktrans/despliegue.conf` (solo `root`, 600, o no sigue), última versión tratada en `/var/lib/checktrans/desplegado` y opción `--forzar`. La primera ejecución solo toma nota de la versión. La versión se anota antes de intentar el despliegue, para no repetir uno fallido.
+- La documentación de Easypanel no dice qué método admite la dirección de despliegue: el script prueba `POST` y, si falla, `GET`.
+- Se da por arrancada la versión nueva cuando hay un contenedor del servicio que antes no estaba y la dirección de salud responde `UP`.
+- Instalación y uso: `docs/despliegue.md`, apartado "Despliegue automático".
+
+### Comprobaciones
+
+- 18/12/2026, script en un Ubuntu 24.04 desechable con `git`, `docker`, `curl` y `checktrans-copia` simulados:
+  - configuración con permisos 644: `ERROR`, sin hacer nada;
+  - primera vez: `INICIO`, sin copia ni despliegue; sin cambios: nada, ni una línea en el registro;
+  - cambio: copia, petición y `OK`;
+  - copia fallida: `ERROR` y no despliega; la siguiente ejecución no insiste; `--forzar` la repite y despliega;
+  - Easypanel rechaza la petición (`POST` y `GET`): `ERROR`;
+  - la versión nueva no arranca: `ERROR` al agotar la espera;
+  - GitHub no responde: `ERROR`, sin copia;
+  - dos ejecuciones a la vez: la segunda sale sin hacer nada y la primera despliega una sola vez.
+- Paso «Adelantar la rama produccion» ensayado con un repositorio local: la crea, no la mueve con un cambio solo de documentación, la adelanta con uno de código y no retrocede con un commit anterior.
+- Tests de Maven en Windows y en un contenedor Linux limpio con Java 21, como en GitHub: 409 en verde en los dos.
+- El `mvnw` para Linux del repositorio no arranca (falta el `maven-wrapper.jar`, que `.gitignore` excluye): el workflow usa el Maven que trae GitHub.
+
+### Pendiente
+
+- Que el workflow pase en GitHub tras la PR y cree la rama `produccion`.
+- Una PR de prueba con un test roto: sale en rojo y `produccion` no se mueve.
+- Instalación en el VPS (cambio de rama en Easypanel, script, configuración y `cron`) y un primer cambio pequeño que llegue solo.
+
+## Actualizaciones del servidor
+
+### 17/12/2026: fases H e I
+
+De la versión con 11 migraciones a `main` (`67cf31c`), con informes, indicadores y API completa.
+
+- Ensayo previo en el equipo, con la copia de ese día y la imagen de producción: se aplican `V12` a `V15`, arranca en 14 segundos y se conservan 1 plantilla, 1 lista, 3 ejecuciones, 3 fotos y 2 usuarios. Las tres ejecuciones generan su PDF y no hay errores en el registro.
+- En el servidor, la propietaria hizo la copia con `checktrans-copia`, pulsó **Deploy** y confirmó que todo está bien: menú, datos, PDF, Excel, indicadores y consulta por la API.

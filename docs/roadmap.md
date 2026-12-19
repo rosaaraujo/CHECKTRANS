@@ -216,7 +216,7 @@ Supuestos: el constructor es una pantalla nueva y el editor actual se mantiene; 
 | G4 | Copias de seguridad y prueba de restauración |
 | G5 | Despliegue automático desde `main` |
 
-Detalle en `docs/despliegue.md`. G1 a G4 hechos: la aplicación está en el VPS con HTTPS y copias de seguridad diarias.
+Detalle en `docs/despliegue.md`. G1 a G4 hechos: la aplicación está en el VPS con HTTPS y copias de seguridad diarias. G5 implementado (tests en GitHub, rama `produccion` y script de despliegue en el VPS), pendiente de instalar.
 
 ## Fase H — Informes y dashboard (antes 8)
 | Tarea | Contenido |
@@ -285,7 +285,7 @@ Las fases siguientes aún no tienen versión publicada: la versión del proyecto
 
 ## Estado Actual
 
-**Fase activa:** G (G1 a G4 hechos). Fase I completada
-**Siguiente tarea:** por decidir entre G5, J y K
+**Fase activa:** G (G1 a G4 hechos; G5 implementado, pendiente de instalar). Fase I completada
+**Siguiente tarea:** instalar G5; después, por decidir entre J y K
 **Versión:** 2.0.0-SNAPSHOT
 **Tests:** 409 tests, BUILD SUCCESS
